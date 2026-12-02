@@ -42,6 +42,9 @@ observed_for_plot <- function(observed, observed_y, divide_by) {
 #'   subject and population: the part of the x axis shown (e.g. the last dosing
 #'   interval); sensitivity: shaded under each curve; batch: the window of the
 #'   exposure metric.
+#' @param target Optional value drawn as a dashed horizontal line, e.g. a
+#'   target concentration (see [mvp_target()] for the percentage of subjects
+#'   above it).
 #' @param type Batch: `"tornado"` or `"spider"`.
 #' @param metric Batch: exposure metric, one of `"AUC"`, `"Cmax"`, `"Cmin"`,
 #'   `"Cavg"`, `"Clast"`, `"Tmax"`, `"Tmin"`.
@@ -63,7 +66,7 @@ observed_for_plot <- function(observed, observed_y, divide_by) {
 mvp_plot <- function(x, var = NULL, log_y = FALSE, log_x = FALSE, title = NULL, xlab = NULL, ylab = NULL,
                      points = FALSE, observed = NULL, observed_y = "DV",
                      interval = c(0.025, 0.975), individuals = FALSE, mean = FALSE,
-                     window = NULL, type = c("tornado", "spider"), metric = "AUC",
+                     window = NULL, target = NULL, type = c("tornado", "spider"), metric = "AUC",
                      display = c("Percentage", "Ratio", "Value"), top = 20) {
   if (!inherits(x, "mvp_sim")) stop("`x` must be a result of mvp_simulate(), mvp_sensitivity() or mvp_batch().", call. = FALSE)
   var  <- default_output(x, var)
@@ -76,6 +79,7 @@ mvp_plot <- function(x, var = NULL, log_y = FALSE, log_x = FALSE, title = NULL, 
     stop("`window` must be c(start, end) with start < end (model time units).", call. = FALSE)
   }
   zoom <- function(p) {
+    if (!is.null(target) && x$type != "batch") p <- p + ggplot2::geom_hline(yintercept = target, linetype = "longdash", alpha = 0.5)
     if (is.null(window) || !x$type %in% c("typical", "population")) return(p)
     p + ggplot2::coord_cartesian(xlim = window / x$settings$divide_by)
   }

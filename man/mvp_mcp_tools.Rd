@@ -61,10 +61,12 @@ fixing prompt. For NONMEM models, the loaded model is compared with the
 final estimates in the \code{.ext} file. Translated code is saved in
 \code{output_dir}.
 
-The tools: \code{mvp_list_templates}, \code{mvp_load_model}, \code{mvp_simulate},
-\code{mvp_sensitivity}, \code{mvp_batch}, \code{mvp_exposures}, \code{mvp_plot},
-\code{mvp_save_data}, \code{mvp_bundle}, \code{mvp_nca} and \code{mvp_plot_dataset}. Each
-calls the scripting function of the same name (see \code{\link[=mvp_simulate]{mvp_simulate()}}).
+The tools: \code{mvp_guide}, \code{mvp_list_templates}, \code{mvp_load_model},
+\code{mvp_simulate}, \code{mvp_sensitivity}, \code{mvp_batch}, \code{mvp_exposures},
+\code{mvp_target}, \code{mvp_compare}, \code{mvp_plot}, \code{mvp_save_data}, \code{mvp_bundle},
+\code{mvp_open_in_app}, \code{mvp_nca} and \code{mvp_plot_dataset}. Each calls the
+scripting function of the same name (see \code{\link[=mvp_simulate]{mvp_simulate()}});
+\code{mvp_guide} returns the assistant guide (\code{SKILL.md}).
 }
 \section{Configuration}{
 
@@ -79,6 +81,9 @@ Claude Desktop (\code{claude_desktop_config.json}):
   \}
 \}
 }\if{html}{\out{</div>}}
+
+On Windows, R is usually not on the \code{PATH}: use the full path of
+\code{Rscript.exe}. \code{\link[=mvp_mcp_config]{mvp_mcp_config()}} writes these settings for you.
 
 Claude Code (in a terminal):
 

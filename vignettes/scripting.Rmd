@@ -205,6 +205,81 @@ the covariates. Random seeds (`seed` in both functions) make the results reprodu
 leave the random number state of your R session unchanged. As in the app, population outputs
 are rounded to 5 significant digits to keep large simulations small.
 
+### Your own covariates
+
+The app's "Covariate Distributions" are `mvp_covariate()`: give each extra covariate a name
+(as in the model) and a distribution. They are added to the database covariates:
+
+```{r}
+pop2 <- mvp_population(200, db = "NHANES", age = c(18, 65), seed = 42,
+  covariates = list(
+    CRCL = mvp_covariate("normal", mean = 100, sd = 20),       # mL/min
+    ALB  = mvp_covariate("lognormal", gmean = 40, gsd = 1.1),  # median 40 g/L
+    JAP  = mvp_covariate("binary", percent = 30)                # 30% have 1, the rest 0
+  ))
+```
+
+To use the covariates of real subjects instead, sample them from a dataset (one row per
+subject is used): `mvp_population(200, data = my_data, data_columns = c("WT", "CRCL"))`.
+
+### Observed data and targets
+
+`observed` overlays a NONMEM-style dataset (columns `ID`, `TIME` and `DV`) on the plot, and
+`target` draws a dashed line. `mvp_target()` is the app's "Threshold Calculations": the
+percentage of subjects above a target at given times, or for an exposure metric in a time
+window:
+
+```{r}
+obs <- read.csv("my_observed_data.csv")      # columns ID, TIME, DV
+mvp_plot(popsim, "CP", observed = obs, target = 0.1)
+mvp_target(popsim, target = 0.1, at = c(144, 168))
+#>   simulation output time target n_above   n percent
+#> 1 Simulation     CP  144    0.1      43 200    21.5
+#> 2 Simulation     CP  168    0.1      48 200    24.0
+mvp_target(popsim, target = 0.1, metric = "Cmin", start = 144, end = 168)
+#>   simulation output metric     window target n_above   n percent
+#> 1 Simulation     CP   Cmin [144, 168]    0.1      31 200    15.5
+```
+
+## Comparing simulations (Model 1 vs Model 2)
+
+`mvp_compare()` puts two or more simulations in one plot, as the app does with Model 1 and
+Model 2: different doses, regimens, populations or models. Give each a name for the legend.
+Use the same population and sampling times so that only what you compare differs:
+
+```{r}
+qd  <- mvp_simulate(mod, dose = mvp_dose(200, ii = 24, n = 7), times = mvp_times(168, 1),
+                    population = pop, seed = 1)
+bid <- mvp_simulate(mod, dose = mvp_dose(100, ii = 12, n = 14), times = mvp_times(168, 1),
+                    population = pop, seed = 1)
+mvp_compare("200 mg QD" = qd, "100 mg BID" = bid, var = "CP", target = 0.5)
+mvp_compare("200 mg QD" = qd, "100 mg BID" = bid, var = "CP", type = "exposure",
+            metric = "Cmin", start = 144, end = 168)            # box plots
+mvp_compare("200 mg QD" = qd, "100 mg BID" = bid, var = "CP", type = "table",
+            start = 144, end = 168)                              # numbers
+mvp_target(list("200 mg QD" = qd, "100 mg BID" = bid), target = 0.5,
+           metric = "Cmin", start = 144, end = 168)
+#>   simulation output metric     window target n_above   n percent
+#> 1  200 mg QD     CP   Cmin [144, 168]    0.5      10 200     5.0
+#> 2 100 mg BID     CP   Cmin [144, 168]    0.5      57 200    28.5
+```
+
+The same daily dose gives a similar AUC either way, but splitting it keeps more subjects above
+0.5 at the trough.
+
+## Carry on in the app
+
+`mvp_open_in_app()` opens the app with a simulation already loaded: the model code and
+parameter values, OMEGA and SIGMA, dosing, sampling, the population settings and, optionally,
+observed data. A second simulation becomes Model 2:
+
+```{r}
+mvp_open_in_app(qd, x2 = bid, observed = obs)
+```
+
+`mvp_save_session(qd, "qd.rds")` writes the same as a session file for the app's "Load
+Session" button, e.g. to send to a colleague.
+
 ## Parameter sensitivity
 
 `mvp_sensitivity()` varies one parameter (the min / mid / max of the Parameter Sensitivity
@@ -288,15 +363,41 @@ C:/runs/run12.ctl at 200 mg once daily": MVPapp translates it (with nonmem2mrgso
 assistant translates it with the app's prompts), compiles it and compares it with the run's
 final estimates before simulating.
 
-There are two ways to connect an assistant.
+The assistant can compare regimens or models, report target attainment, overlay your data
+and, when you want to explore further yourself, open the result in the app.
 
-**MCP server.** `mvp_mcp_server()` starts a [Model Context Protocol](https://modelcontextprotocol.io)
-server (it needs the mcptools and ellmer packages) whose tools (`mvp_load_model`,
-`mvp_simulate`, `mvp_plot`, `mvp_bundle`, ...) wrap the functions above. Compiled models and
-results stay in the server's memory, and plots are returned to the assistant as images.
-No API key is needed for translating models: the assistant translates them itself, with the
-app's prompts (or your own, with `mvp_mcp_server(prompts_path = ...)`). For
-Claude Desktop, add this to `claude_desktop_config.json`:
+There are three ways to connect an assistant, from the most to the least convenient.
+
+**The MVPapp plugin (Claude).** The plugin adds the MCP server and the skill (below) in one
+step; you only need MVPapp installed in R.
+
+- Claude app: Customize > Plugins > Add > Add marketplace, enter `stevechoy/MVPapp`, then
+  install **mvpapp**. It asks for the path to `Rscript` and an output folder.
+- Claude Code: run in a terminal
+
+  ```bash
+  claude plugin marketplace add stevechoy/MVPapp
+  claude plugin install mvpapp@mvpapp
+  ```
+
+On Windows, `Rscript` is usually not on the PATH: give the full path, which
+`MVPapp::mvp_mcp_config()` prints (e.g. `C:/Program Files/R/R-4.5.1/bin/Rscript.exe`).
+
+**MCP server, set up by hand.** `mvp_mcp_server()` starts a
+[Model Context Protocol](https://modelcontextprotocol.io) server (it needs the mcptools and
+ellmer packages) whose tools (`mvp_load_model`, `mvp_simulate`, `mvp_compare`, `mvp_target`,
+`mvp_plot`, `mvp_open_in_app`, ...) wrap the functions above. Compiled models and results stay
+in the server's memory, and plots are returned to the assistant as images. No API key is
+needed for translating models: the assistant translates them itself, with the app's prompts
+(or your own, with `mvp_mcp_server(prompts_path = ...)`). The `mvp_guide` tool gives the
+assistant the skill's advice. `mvp_mcp_config()` prints the settings for your computer:
+
+```{r}
+mvp_mcp_config(output_dir = "~/MVP-outputs")                 # prints the settings
+mvp_mcp_config(output_dir = "~/MVP-outputs", install = TRUE) # adds them to Claude Desktop
+```
+
+For Claude Desktop the settings look like this (`claude_desktop_config.json`):
 
 ```json
 {
@@ -309,7 +410,7 @@ Claude Desktop, add this to `claude_desktop_config.json`:
 }
 ```
 
-and for Claude Code, run in a terminal:
+and for Claude Code:
 
 ```bash
 claude mcp add mvpapp -- Rscript -e "MVPapp::mvp_mcp_server(output_dir = '~/MVP-outputs')"
@@ -317,9 +418,9 @@ claude mcp add mvpapp -- Rscript -e "MVPapp::mvp_mcp_server(output_dir = '~/MVP-
 
 Files (plots, bundles, data) are written to `output_dir`.
 
-**Skill file.** Assistants that can run R code themselves (e.g. Claude Code) can instead use
-the skill shipped with the package. It explains how to map a request to these functions and
-which assumptions to state (dosing route, start of maintenance doses, parameters left at
+**Skill file.** Assistants that can run R code themselves can instead use the skill shipped
+with the package (the plugin includes it). It explains how to map a request to these functions
+and which assumptions to state (dosing route, start of maintenance doses, parameters left at
 template values, the weight effects in the templates):
 
 ```{r}

@@ -1,6 +1,6 @@
 Package: MVPapp
 Title: Interactive Platform for Pharmacometrics Model Visualization and Simulation
-Version: 1.0.0.9000
+Version: 1.1.0
 Authors@R: c(
     person("Steve", "Choy", email = "steve.choy@outlook.com", role = c("aut", "cre", "cph")),
     person("Jin Gyu", "Kim", role = "aut"),
@@ -56,6 +56,7 @@ Suggests: curl,
           ellmer (>= 0.4.0),
           GGally,
           httr2,
+          jsonlite,
           knitr,
           mcptools,
           mime,
@@ -89,6 +90,8 @@ Collate: "utils-pipe.R"
          "run_mvp.R"
          "api.R"
          "api_plots.R"
+         "compare.R"
+         "app_session.R"
          "translate.R"
          "mcp.R"
          "zzz.R"

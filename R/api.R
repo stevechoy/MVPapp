@@ -387,18 +387,27 @@ mvp_times <- function(end = 24, every = 1, times = NULL, add_zero = TRUE) {
 #' @param prop_male Proportion of males (`SEX = 0`), between 0 and 1.
 #' @param seed Random seed for the sampling. The random number state of the R
 #'   session is left unchanged.
+#' @param covariates Extra covariates drawn from distributions, as the app's
+#'   "Covariate Distributions" tab: a named list of [mvp_covariate()], e.g.
+#'   `list(CRCL = mvp_covariate("normal", mean = 110, sd = 20))`.
+#' @param data,data_columns Covariates sampled from a dataset's subjects, as
+#'   the app's "Use dataset covariate distributions": a data frame with an `ID`
+#'   column (one value per subject is used) and the columns to take. Sampled
+#'   without replacement when the dataset has exactly `n` subjects, otherwise
+#'   with replacement. They replace database columns of the same name.
 #'
 #' @returns A data frame with one row per subject: `ID` (1 to `n`) and, from a
 #'   database, `SEX`, `AGEMO`, `AGE` (years), `WT` (kg), `HT` (cm), `BMI` and
-#'   `BSA` (m^2). Columns named as model parameters replace those parameters in
-#'   [mvp_simulate()] (e.g. `WT`).
+#'   `BSA` (m^2), plus any extra covariates. Columns named as model parameters
+#'   replace those parameters in [mvp_simulate()] (e.g. `WT`, `CRCL`).
 #' @seealso [mvp_simulate()]
 #' @examples
 #' pop <- mvp_population(100, db = "NHANES", age = c(6, 12), seed = 1)
 #' summary(pop$WT)
 #' @export
 mvp_population <- function(n = 20, db = c("None", "NHANES", "CDC", "WHO"), age = NULL,
-                           wt = c(0, 200), bmi = c(0, 70), prop_male = 0.5, seed = 1234) {
+                           wt = c(0, 200), bmi = c(0, 70), prop_male = 0.5, seed = 1234,
+                           covariates = NULL, data = NULL, data_columns = NULL) {
   db <- if (is.character(db) && length(db) == 1) toupper(db) else "NONE"
   db <- switch(db, NONE = "None", NHANES = "NHANES", CDC = "CDC", WHO = "WHO",
                stop("`db` must be one of \"None\", \"NHANES\", \"CDC\" or \"WHO\".", call. = FALSE))
@@ -431,7 +440,128 @@ mvp_population <- function(n = 20, db = c("None", "NHANES", "CDC", "WHO"), age =
     sample_age_wt(df_name = db, nsubj = n, lower.agemo = age[1] * 12, upper.agemo = age[2] * 12,
                   lower.wt = wt[1], upper.wt = wt[2], lower.bmi = bmi[1], upper.bmi = bmi[2],
                   prop.male = prop_male, seed.number = seed))
-  as.data.frame(pop)
+  pop <- as.data.frame(pop)
+  if (!is.null(data)) pop <- add_data_covariates(pop, data, data_columns, seed)
+  if (!is.null(covariates)) pop <- add_custom_covariates(pop, covariates, seed)
+  attr(pop, "mvp_population") <- list(n = n, db = db, age = age, wt = wt, bmi = bmi, prop_male = prop_male,
+                                      seed = seed, covariates = covariates,
+                                      data_columns = if (!is.null(data)) data_columns)
+  pop
+}
+
+#' A covariate distribution
+#'
+#' A covariate drawn for each subject of [mvp_population()], as on the app's
+#' "Covariate Distributions" tab.
+#'
+#' @param dist `"normal"`, `"lognormal"`, `"uniform"` or `"binary"`.
+#' @param mean,sd Normal: mean and standard deviation.
+#' @param gmean,gsd Log-normal: geometric mean (median) and geometric standard
+#'   deviation (>= 1), on the normal scale, as in the app.
+#' @param min,max Uniform: limits.
+#' @param percent,values Binary: percentage of subjects (0-100) with
+#'   `values[1]`; the others get `values[2]`.
+#'
+#' @details Values are rounded to 2 decimals, as in the app. With the same
+#'   seed, the first three covariates are the same as the app's covariates 1-3.
+#' @returns An object of class `mvp_covariate`.
+#' @seealso [mvp_population()]
+#' @examples
+#' pop <- mvp_population(50, db = "NHANES", seed = 1,
+#'   covariates = list(CRCL = mvp_covariate("normal", mean = 110, sd = 20),
+#'                     ALB  = mvp_covariate("lognormal", gmean = 40, gsd = 1.1),
+#'                     JAPANESE = mvp_covariate("binary", percent = 30)))
+#' summary(pop[c("CRCL", "ALB", "JAPANESE")])
+#' @export
+mvp_covariate <- function(dist = c("normal", "lognormal", "uniform", "binary"), mean = NULL, sd = NULL,
+                          gmean = NULL, gsd = NULL, min = NULL, max = NULL, percent = 50, values = c(1, 0)) {
+  dist <- match.arg(dist)
+  num <- function(v, nm, ok = function(v) TRUE, what = "a number") {
+    if (is.null(v) || !is.numeric(v) || length(v) != 1 || !is.finite(v) || !ok(v)) {
+      stop("A ", dist, " covariate needs `", nm, "` (", what, ").", call. = FALSE)
+    }
+    v
+  }
+  args <- switch(dist,
+    normal    = list(mean = num(mean, "mean"), sd = num(sd, "sd", function(v) v >= 0, "a number >= 0")),
+    lognormal = list(gmean = num(gmean, "gmean", function(v) v > 0, "a number > 0"),
+                     gsd = num(gsd, "gsd", function(v) v >= 1, "a number >= 1")),
+    uniform   = {
+      lo <- num(min, "min"); hi <- num(max, "max")
+      if (lo > hi) stop("A uniform covariate needs `min` <= `max`.", call. = FALSE)
+      list(min = lo, max = hi)
+    },
+    binary    = {
+      if (!is.numeric(values) || length(values) != 2) stop("A binary covariate needs two `values`.", call. = FALSE)
+      list(percent = num(percent, "percent", function(v) v >= 0 && v <= 100, "between 0 and 100"), values = values)
+    })
+  structure(c(list(dist = dist), args), class = "mvp_covariate")
+}
+
+#' @export
+print.mvp_covariate <- function(x, ...) {
+  detail <- switch(x$dist,
+                   normal    = paste0("mean ", x$mean, ", SD ", x$sd),
+                   lognormal = paste0("geometric mean ", x$gmean, ", geometric SD ", x$gsd),
+                   uniform   = paste0("from ", x$min, " to ", x$max),
+                   binary    = paste0(x$percent, "% ", x$values[1], ", otherwise ", x$values[2]))
+  cat("<mvp_covariate>", x$dist, "-", detail, "\n")
+  invisible(x)
+}
+
+reserved_covariates <- c("AGE", "AGEMO", "SEX", "WT", "HT", "BMI", "BSA", "ID", "USUBJID")
+
+# The app's custom covariates (seed + 10000 * i, values rounded to 2 decimals)
+add_custom_covariates <- function(pop, covariates, seed) {
+  if (!is.list(covariates) || is.null(names(covariates)) || any(!nzchar(names(covariates))) ||
+      !all(vapply(covariates, inherits, logical(1), "mvp_covariate"))) {
+    stop("`covariates` must be a named list of mvp_covariate(), e.g. list(CRCL = mvp_covariate(\"normal\", mean = 110, sd = 20)).",
+         call. = FALSE)
+  }
+  nms <- names(covariates)
+  if (anyDuplicated(nms)) stop("Covariate names must be different from each other.", call. = FALSE)
+  bad <- intersect(toupper(nms), reserved_covariates)
+  if (length(bad)) {
+    stop("Covariate names ", paste(bad, collapse = ", "), " are reserved (they come from the databases). ",
+         "Use another name, or the `wt`/`age`/`bmi` ranges of mvp_population().", call. = FALSE)
+  }
+  n <- nrow(pop)
+  for (i in seq_along(covariates)) {
+    cv <- covariates[[i]]
+    pop[[nms[i]]] <- with_preserved_seed({
+      set.seed(seed + 10000 * i)
+      round(switch(cv$dist,
+                   normal    = stats::rnorm(n, mean = cv$mean, sd = cv$sd),
+                   lognormal = stats::rlnorm(n, meanlog = log(cv$gmean), sdlog = log(cv$gsd)),
+                   uniform   = stats::runif(n, min = cv$min, max = cv$max),
+                   binary    = binary_cat_dist(n = n, percent = cv$percent, catvalue1 = cv$values[1],
+                                               catvalue2 = cv$values[2])), digits = 2)
+    })
+  }
+  pop
+}
+
+# The app's covariates from a dataset (one row per subject, seed + 40000)
+add_data_covariates <- function(pop, data, columns, seed) {
+  data <- as.data.frame(data)
+  if (!"ID" %in% names(data)) stop("`data` needs an ID column.", call. = FALSE)
+  if (is.null(columns) || length(columns) == 0) stop("Give the covariate columns to take from `data` in `data_columns`.", call. = FALSE)
+  missing <- setdiff(columns, names(data))
+  if (length(missing)) stop("Column(s) not in `data`: ", paste(missing, collapse = ", "), call. = FALSE)
+  columns <- setdiff(columns, "ID")
+  subj <- data[!duplicated(data$ID), columns, drop = FALSE]
+  subj[] <- lapply(subj, function(v) suppressWarnings(as.numeric(as.character(v))))
+  n <- nrow(pop)
+  idx <- with_preserved_seed({
+    set.seed(seed + 40000)
+    sample(seq_len(nrow(subj)), size = n, replace = nrow(subj) != n)
+  })
+  sampled <- subj[idx, , drop = FALSE]
+  rownames(sampled) <- NULL
+  replaced <- intersect(names(pop), columns)
+  if (length(replaced)) message(paste(replaced, collapse = ", "), " from the database replaced by the values from `data`.")
+  pop <- pop[setdiff(names(pop), replaced)]
+  cbind(pop, sampled)
 }
 
 # Covariate table for run_single_sim(): IDs 1..N
@@ -441,12 +571,15 @@ as_population <- function(population) {
   if (!is.data.frame(population) || nrow(population) == 0) {
     stop("`population` must be a number of subjects or a data frame from mvp_population().", call. = FALSE)
   }
+  how <- attr(population, "mvp_population")
   population <- as.data.frame(population)
   if (!"ID" %in% names(population) || !identical(as.numeric(population$ID), as.numeric(seq_len(nrow(population))))) {
     if ("ID" %in% names(population)) message("`population`: IDs renumbered 1 to ", nrow(population), ".")
     population$ID <- seq_len(nrow(population))
   }
-  population[c("ID", setdiff(names(population), "ID"))]
+  population <- population[c("ID", setdiff(names(population), "ID"))]
+  attr(population, "mvp_population") <- how # how it was sampled, for mvp_open_in_app()
+  population
 }
 
 # Run code without changing the session's random number state
@@ -501,7 +634,8 @@ sim_setup <- function(model, dose, times, params, omega, sigma, model_dur, model
   ev   <- as_mvp_events(dose, mod, pred_model = pred)
   if (is.null(times)) times <- mvp_times()
   if (!is.numeric(times) || length(times) < 1) stop("`times` must be sampling times, see mvp_times().", call. = FALSE)
-  c(list(model = mod, events = ev, times = sort(unique(times)), pred_model = pred),
+  dose_table <- if (is.null(dose)) NULL else if (inherits(dose, "ev")) as.data.frame(dose) else as.data.frame(dose)
+  c(list(model = mod, events = ev, times = sort(unique(times)), pred_model = pred, dose = dose_table),
     model_infusion_flags(mod, ev, model_dur, model_rate))
 }
 
@@ -525,7 +659,7 @@ run_sim_or_stop <- function(...) {
 
 new_mvp_sim <- function(data, type, setup, settings, ...) {
   structure(c(list(data = data, type = type, model = setup$model, events = setup$events,
-                   times = setup$times, settings = settings), list(...)),
+                   times = setup$times, settings = settings, dose = setup$dose), list(...)),
             class = "mvp_sim")
 }
 

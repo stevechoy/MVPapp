@@ -1,15 +1,18 @@
-# MVPapp (development version)
+# MVPapp 1.1.0
 
 ## New features
 
 * A scripting interface runs MVPapp's analyses from R code, without the app. It uses the app's own simulation, exposure, plot and bundle code, so results match the app:
   * Models: `mvp_templates()` lists the built-in models by id (e.g. `"2cmt"`), `mvp_model()` compiles a template, mrgsolve code or a `.cpp` file (optionally with new parameter values), and `mvp_params()` shows its parameters, compartments, outputs, OMEGA and SIGMA.
-  * Inputs: `mvp_dose()` (dosing regimens, combined with `c()`), `mvp_times()` (sampling times) and `mvp_population()` (subjects sampled from the NHANES, CDC or WHO databases).
+  * Inputs: `mvp_dose()` (dosing regimens, combined with `c()`), `mvp_times()` (sampling times) and `mvp_population()` (subjects sampled from the NHANES, CDC or WHO databases, with extra covariates from `mvp_covariate()` distributions, as the app's Covariate Distributions, or sampled from a dataset's subjects).
   * Simulation: `mvp_simulate()` simulates a typical subject or, with a `population`, a population with variability; `mvp_sensitivity()` varies one parameter; `mvp_batch()` runs the batch (tornado/spider) analysis; `mvp_exposures()` gives Cmin, Cmax, Cavg, AUC, Tmax, etc. per subject or run; `mvp_bundle()` writes the reproducible bundle.
-  * Plots and NCA: `mvp_plot()` draws the simulation, variability, sensitivity, tornado and spider plots; `mvp_data_plot()` and `mvp_ind_plot()` draw the Data Exploration general and individual plots; `mvp_nca()` runs the NCA (with an optional PDF report).
+  * Plots and NCA: `mvp_plot()` draws the simulation, variability, sensitivity, tornado and spider plots, with observed data and a target line; `mvp_data_plot()` and `mvp_ind_plot()` draw the Data Exploration general and individual plots; `mvp_nca()` runs the NCA (with an optional PDF report).
+  * Comparisons and targets: `mvp_compare()` compares two or more simulations (as Model 1 and Model 2 in the app) in one plot, as exposure box plots or as a table; `mvp_target()` gives the percentage of subjects above or below a target at given times or for an exposure metric, as the app's Threshold Calculations.
+  * Back to the app: `mvp_open_in_app()` opens the app with one or two simulations (and optional observed data) loaded; `mvp_save_session()` writes them as a session file for "Load Session". `run_mvp()` and `mvp_app()` gain `session_file` to open a saved session at launch.
 * The random seed arguments of these functions leave the R session's random number state unchanged.
 * Your own models: `mvp_model()` reads mrgsolve files, code saved from the app's editor and NONMEM control streams (translated with 'nonmem2mrgsolve' when the run's `.ext` file is next to them), and its error message now shows the compiler's errors. `mvp_translate()` runs the app's AI translation (translate, compile, fix) from R with an 'ellmer' chat; `mvp_translation_prompt()` gives the app's translation and fixing prompts for any AI tool; `mvp_translate_nonmem()` and `mvp_nonmem_estimates()` translate with nonmem2mrgsolve and read a run's final estimates.
-* MCP server for AI assistants: `mvp_mcp_server()` (with the 'mcptools' and 'ellmer' packages, both optional) lets an assistant such as Claude Desktop or Claude Code load models (templates, mrgsolve code or files, NONMEM control streams and model descriptions, which the assistant translates with the app's prompts, without an API key), simulate, run sensitivity analyses and NCA, and return plots (as images), data and reproducible bundles. Translated NONMEM models are compared with the run's final estimates. `mvp_mcp_tools()` returns the tools for use with an 'ellmer' chat.
+* MCP server for AI assistants: `mvp_mcp_server()` (with the 'mcptools' and 'ellmer' packages, both optional) lets an assistant such as Claude Desktop or Claude Code load models (templates, mrgsolve code or files, NONMEM control streams and model descriptions, which the assistant translates with the app's prompts, without an API key), simulate, run sensitivity analyses and NCA, compare simulations, report target attainment, open results in the app, and return plots (as images), data and reproducible bundles. Translated NONMEM models are compared with the run's final estimates. `mvp_mcp_tools()` returns the tools for use with an 'ellmer' chat, and `mvp_mcp_config()` prints (or installs) the settings for Claude Desktop and Claude Code.
+* Claude plugin: the GitHub repository is a Claude plugin marketplace. The `mvpapp` plugin adds the MCP server and the skill in one step (Claude app: Customize > Plugins > Add marketplace `stevechoy/MVPapp`; Claude Code: `claude plugin marketplace add stevechoy/MVPapp`).
 * A skill file for AI assistants that run R code (`system.file("ai", "SKILL.md", package = "MVPapp")`) explains how to turn a plain-language request into these functions and which assumptions to state.
 * New vignette "Scripting MVPapp" (`vignette("scripting", package = "MVPapp")`).
 
@@ -19,6 +22,7 @@
 
 ## Bug fixes
 
+* Loading a session restored neither the parameter values nor the custom covariate settings on tabs that had not been opened yet; they are now restored.
 * OMEGA/SIGMA values edited on the Variability page are no longer reset when a parameter is changed on the Simulation page; the model's own matrices are read when the model is compiled (#44).
 * A successful AI translation no longer compiles the model twice: the test compile and "Generate Model" now share one build (`mrgsolve::mcode_cache()`) (#66).
 * Compiled models are unloaded when they are replaced and when a session ends, so a long-running server no longer reaches R's limit on loaded DLLs. AI translation retries reuse one model name instead of adding a library per attempt (#80).

@@ -11,7 +11,10 @@ mvp_population(
   wt = c(0, 200),
   bmi = c(0, 70),
   prop_male = 0.5,
-  seed = 1234
+  seed = 1234,
+  covariates = NULL,
+  data = NULL,
+  data_columns = NULL
 )
 }
 \arguments{
@@ -32,12 +35,22 @@ NHANES (as in the app), the whole database for CDC and WHO.}
 
 \item{seed}{Random seed for the sampling. The random number state of the R
 session is left unchanged.}
+
+\item{covariates}{Extra covariates drawn from distributions, as the app's
+"Covariate Distributions" tab: a named list of \code{\link[=mvp_covariate]{mvp_covariate()}}, e.g.
+\code{list(CRCL = mvp_covariate("normal", mean = 110, sd = 20))}.}
+
+\item{data, data_columns}{Covariates sampled from a dataset's subjects, as
+the app's "Use dataset covariate distributions": a data frame with an \code{ID}
+column (one value per subject is used) and the columns to take. Sampled
+without replacement when the dataset has exactly \code{n} subjects, otherwise
+with replacement. They replace database columns of the same name.}
 }
 \value{
 A data frame with one row per subject: \code{ID} (1 to \code{n}) and, from a
 database, \code{SEX}, \code{AGEMO}, \code{AGE} (years), \code{WT} (kg), \code{HT} (cm), \code{BMI} and
-\code{BSA} (m^2). Columns named as model parameters replace those parameters in
-\code{\link[=mvp_simulate]{mvp_simulate()}} (e.g. \code{WT}).
+\code{BSA} (m^2), plus any extra covariates. Columns named as model parameters
+replace those parameters in \code{\link[=mvp_simulate]{mvp_simulate()}} (e.g. \code{WT}, \code{CRCL}).
 }
 \description{
 Samples subjects from one of the app's virtual patient databases (NHANES,

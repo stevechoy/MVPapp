@@ -83,10 +83,29 @@ mcp_population <- function(population) {
     c(p[[lo]] %||% default[1], p[[hi]] %||% default[2])
   }
   db <- p$db %||% "None"
+  covs <- NULL
+  if (length(p$covariates)) {
+    rows <- p$covariates
+    if (is.data.frame(rows)) rows <- split(rows, seq_len(nrow(rows)))
+    covs <- lapply(rows, function(r) {
+      r <- lapply(as.list(r), function(v) if (length(v) == 1 && is.na(v)) NULL else v)
+      mvp_covariate(r$dist %||% "normal", mean = r$mean, sd = r$sd, gmean = r$gmean, gsd = r$gsd, min = r$min,
+                    max = r$max, percent = r$percent %||% 50, values = c(r$value1 %||% 1, r$value2 %||% 0))
+    })
+    names(covs) <- vapply(rows, function(r) as.character(r$name %||% ""), character(1))
+  }
+  data <- if (!is.null(p$data_file) && nzchar(p$data_file)) read_csv_file(p$data_file)
   mvp_population(n = p$n %||% 20, db = db,
                  age = if (is.null(p$age_min) && is.null(p$age_max)) NULL else c(p$age_min %||% 0, p$age_max %||% 120),
                  wt = rng("wt_min", "wt_max", c(0, 200)), bmi = rng("bmi_min", "bmi_max", c(0, 70)),
-                 prop_male = p$prop_male %||% 0.5, seed = p$seed %||% 1234)
+                 prop_male = p$prop_male %||% 0.5, seed = p$seed %||% 1234, covariates = covs,
+                 data = data, data_columns = if (!is.null(data)) unlist(p$data_columns))
+}
+
+read_csv_file <- function(path) {
+  path <- path.expand(path)
+  if (!file.exists(path)) stop("File not found: ", path, call. = FALSE)
+  as.data.frame(data.table::fread(path))
 }
 
 # What was simulated, so that the assistant can report its assumptions
@@ -103,7 +122,7 @@ mcp_settings_text <- function(sim) {
            paste0("Sampling: ", length(t), " times from ", min(t), " to ", max(t), " (model time units)"))
   if (!is.null(sim$population) && ncol(sim$population) > 1) {
     pop <- sim$population
-    covs <- intersect(c("AGE", "WT", "BMI"), names(pop))
+    covs <- setdiff(names(pop)[vapply(pop, is.numeric, logical(1))], c("ID", "AGEMO", "HT", "BSA", "SEX"))
     out <- c(out, paste0("Population: ", nrow(pop), " subjects; ",
                          paste(vapply(covs, function(v) paste0(v, " ", paste(signif(range(pop[[v]]), 3), collapse = "-")),
                                       character(1)), collapse = ", ")))
@@ -150,10 +169,12 @@ mcp_settings_text <- function(sim) {
 #'   final estimates in the `.ext` file. Translated code is saved in
 #'   `output_dir`.
 #'
-#'   The tools: `mvp_list_templates`, `mvp_load_model`, `mvp_simulate`,
-#'   `mvp_sensitivity`, `mvp_batch`, `mvp_exposures`, `mvp_plot`,
-#'   `mvp_save_data`, `mvp_bundle`, `mvp_nca` and `mvp_plot_dataset`. Each
-#'   calls the scripting function of the same name (see [mvp_simulate()]).
+#'   The tools: `mvp_guide`, `mvp_list_templates`, `mvp_load_model`,
+#'   `mvp_simulate`, `mvp_sensitivity`, `mvp_batch`, `mvp_exposures`,
+#'   `mvp_target`, `mvp_compare`, `mvp_plot`, `mvp_save_data`, `mvp_bundle`,
+#'   `mvp_open_in_app`, `mvp_nca` and `mvp_plot_dataset`. Each calls the
+#'   scripting function of the same name (see [mvp_simulate()]);
+#'   `mvp_guide` returns the assistant guide (`SKILL.md`).
 #'
 #' @section Configuration:
 #' Claude Desktop (`claude_desktop_config.json`):
@@ -167,6 +188,9 @@ mcp_settings_text <- function(sim) {
 #'   }
 #' }
 #' ```
+#' On Windows, R is usually not on the `PATH`: use the full path of
+#' `Rscript.exe`. [mvp_mcp_config()] writes these settings for you.
+#'
 #' Claude Code (in a terminal):
 #' ```bash
 #' claude mcp add mvpapp -- Rscript -e "MVPapp::mvp_mcp_server(output_dir = '~/MVP-outputs')"
@@ -215,9 +239,18 @@ mvp_mcp_tools <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts_
     state$results[[id]] <- x
     id
   }
-  read_data <- function(data_file) {
-    if (!file.exists(path.expand(data_file))) stop("File not found: ", data_file, call. = FALSE)
-    as.data.frame(data.table::fread(path.expand(data_file)))
+  read_data <- read_csv_file
+  save_plot <- function(p, file_name, default, width = 8, height = 5) {
+    path <- mcp_output_path(output_dir, file_name, default, "png")
+    ggplot2::ggsave(path, p, width = width %||% 8, height = height %||% 5, dpi = 150)
+    list(ellmer::ContentText(paste0("Plot saved to ", path)), ellmer::content_image_file(path, resize = "none"))
+  }
+  get_results <- function(result_ids, names = NULL) {
+    ids <- mcp_vector(result_ids)
+    sims <- lapply(ids, get_result)
+    nm <- mcp_vector(names)
+    names(sims) <- if (length(nm) == length(ids)) nm else ids
+    sims
   }
 
   t <- ellmer::type_string; n <- ellmer::type_number; b <- ellmer::type_boolean; i <- ellmer::type_integer
@@ -251,7 +284,7 @@ mvp_mcp_tools <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts_
   tools$templates <- ellmer::tool(
     function() mcp_table(mvp_templates()),
     name = "mvp_list_templates",
-    description = "List MVPapp's built-in model templates (id, name, description). Use an id with mvp_load_model."
+    description = "List MVPapp's built-in model templates (id, name, description). Use an id with mvp_load_model. (New to MVPapp? Read mvp_guide first.)"
   )
 
   # Instructions for the assistant to translate a model itself, with MVPapp's prompts
@@ -394,6 +427,17 @@ mvp_mcp_tools <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts_
         bmi_min = opt_n("Minimum BMI"), bmi_max = opt_n("Maximum BMI"),
         prop_male = opt_n("Proportion of males, 0-1 (default 0.5)"),
         seed = opt_n("Seed for sampling subjects (default 1234)"),
+        covariates = ellmer::type_array(ellmer::type_object(
+          name = t("Covariate name as in the model, e.g. 'CRCL'"),
+          dist = ellmer::type_enum(c("normal", "lognormal", "uniform", "binary"), "Distribution"),
+          mean = opt_n("normal: mean"), sd = opt_n("normal: SD"),
+          gmean = opt_n("lognormal: geometric mean (median)"), gsd = opt_n("lognormal: geometric SD (>= 1)"),
+          min = opt_n("uniform: minimum"), max = opt_n("uniform: maximum"),
+          percent = opt_n("binary: % of subjects with value1"), value1 = opt_n("binary: value 1 (default 1)"),
+          value2 = opt_n("binary: value 2 (default 0)")),
+          "Extra covariates drawn from distributions (the app's Covariate Distributions)", required = FALSE),
+        data_file = opt_t("CSV dataset to sample covariates from (one row per subject is used)"),
+        data_columns = ellmer::type_array(t(), "Columns of data_file to sample, e.g. ['WT', 'CRCL']", required = FALSE),
         .required = FALSE),
       omega = name_value("OMEGA variances (diagonal) to change, e.g. 'ECL = 0.1'"),
       wt_based_dosing = opt_b("Doses are per kg (multiplied by WT)"),
@@ -466,14 +510,13 @@ mvp_mcp_tools <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts_
   tools$plot <- ellmer::tool(
     function(result_id, var = NULL, log_y = FALSE, title = NULL, type = "tornado", metric = "AUC", display = "Percentage",
              window_start = NULL, window_end = NULL, interval_lower = 0.025, interval_upper = 0.975,
-             individuals = FALSE, file_name = NULL, width = 8, height = 5) {
+             individuals = FALSE, target = NULL, data_file = NULL, data_y = "DV", file_name = NULL, width = 8, height = 5) {
       x <- get_result(result_id)
       window <- if (!is.null(window_start) || !is.null(window_end)) c(window_start %||% 0, window_end %||% max(x$data$TIME))
       p <- mvp_plot(x, var, log_y = isTRUE(log_y), title = title, type = type, metric = metric, display = display,
-                    window = window, interval = c(interval_lower, interval_upper), individuals = isTRUE(individuals))
-      path <- mcp_output_path(output_dir, file_name, paste0(result_id, "_plot"), "png")
-      ggplot2::ggsave(path, p, width = width, height = height, dpi = 150)
-      list(ellmer::ContentText(paste0("Plot saved to ", path)), ellmer::content_image_file(path, resize = "none"))
+                    window = window, interval = c(interval_lower, interval_upper), individuals = isTRUE(individuals),
+                    target = target, observed = if (!is.null(data_file)) read_data(data_file), observed_y = data_y %||% "DV")
+      save_plot(p, file_name, paste0(result_id, "_plot"), width, height)
     },
     name = "mvp_plot",
     description = paste("Plot a result as in the app and save it as a PNG: typical-subject profile, population median and",
@@ -489,6 +532,9 @@ mvp_mcp_tools <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts_
                      interval_lower = opt_n("Population: lower quantile (default 0.025)"),
                      interval_upper = opt_n("Population: upper quantile (default 0.975)"),
                      individuals = opt_b("Population: individual profiles instead of the interval"),
+                     target = opt_n("Draw a target value as a dashed line (see mvp_target for % above it)"),
+                     data_file = opt_t("CSV of observed data to overlay (columns ID, TIME and data_y; TIME in model time units)"),
+                     data_y = opt_t("Observed column to overlay (default DV)"),
                      file_name = opt_t("File name (saved in the output folder)"),
                      width = opt_n("Width in inches (default 8)"), height = opt_n("Height in inches (default 5)"))
   )
@@ -576,6 +622,86 @@ mvp_mcp_tools <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts_
                      file_name = opt_t("File name"))
   )
 
+  tools$compare <- ellmer::tool(
+    function(result_ids, names = NULL, type = "profile", var = NULL, metric = "AUC", start = NULL, end = NULL,
+             target = NULL, log_y = FALSE, window_start = NULL, window_end = NULL, data_file = NULL, data_y = "DV",
+             title = NULL, file_name = NULL) {
+      sims <- get_results(result_ids, names)
+      if (identical(type, "table")) {
+        tab <- mvp_compare(sims, var = mcp_vector(var), type = "table", start = start, end = end)
+        return(mcp_lines(paste0("Exposure metrics in [", start %||% "start", ", ", end %||% "end", "]:"), mcp_table(tab, 60)))
+      }
+      window <- if (!is.null(window_start) || !is.null(window_end)) c(window_start %||% 0, window_end %||% max(sims[[1]]$data$TIME))
+      p <- mvp_compare(sims, var = mcp_vector(var), type = type, metric = metric, start = start, end = end, target = target,
+                       log_y = isTRUE(log_y), window = window, title = title,
+                       observed = if (!is.null(data_file)) read_data(data_file), observed_y = data_y %||% "DV")
+      save_plot(p, file_name, paste0("compare_", type, "_", paste(mcp_vector(result_ids), collapse = "_")))
+    },
+    name = "mvp_compare",
+    description = paste("Compare two or more mvp_simulate results (doses, regimens, populations or models), as the app's",
+                        "Model 1 vs Model 2: profiles in one plot, box plots of an exposure metric, or a table of metrics."),
+    arguments = list(result_ids = ellmer::type_array(t(), "Result ids to compare, e.g. ['s1', 's2']"),
+                     names = ellmer::type_array(t(), "Names in the legend, one per result, e.g. ['50 mg', '100 mg']", required = FALSE),
+                     type = ellmer::type_enum(c("profile", "exposure", "table"), "profile plot (default), exposure box plots, or a table", required = FALSE),
+                     var = opt_t("Output (default: each model's first output)"),
+                     metric = ellmer::type_enum(c("AUC", "Cmax", "Cmin", "Cavg", "Clast", "Tmax", "Tmin"), "Exposure box plots: metric", required = FALSE),
+                     start = opt_n("Exposure metric window start (model time units)"), end = opt_n("Window end"),
+                     target = opt_n("Profile plot: target value as a dashed line"), log_y = opt_b("Log y axis"),
+                     window_start = opt_n("Profile plot: x range shown, start"), window_end = opt_n("x range end"),
+                     data_file = opt_t("CSV of observed data to overlay"), data_y = opt_t("Observed column (default DV)"),
+                     title = opt_t("Plot title"), file_name = opt_t("File name"))
+  )
+
+  tools$target <- ellmer::tool(
+    function(result_ids, target, var = NULL, at = NULL, metric = NULL, start = NULL, end = NULL, below = FALSE) {
+      sims <- get_results(result_ids)
+      tab <- mvp_target(sims, target = target, var = var, at = if (length(at)) as.numeric(mcp_vector(at)),
+                        metric = metric, start = start, end = end, above = !isTRUE(below))
+      mcp_lines(paste0("Subjects ", if (isTRUE(below)) "below" else "above", " the target of ", target, ":"), mcp_table(tab, 60))
+    },
+    name = "mvp_target",
+    description = paste("Target attainment, as the app's Threshold Calculations: the % of subjects above (or below) a target",
+                        "value at given times (e.g. troughs), or for an exposure metric in a time window (e.g. Cmin in the",
+                        "last dosing interval). Give `at` or `metric`."),
+    arguments = list(result_ids = ellmer::type_array(t(), "Result ids, e.g. ['s1'] or ['s1', 's2'] to compare"),
+                     target = n("Target value, in the output's units"), var = opt_t("Output (default: first output)"),
+                     at = ellmer::type_array(n(), "Times (model time units, must be sampling times)", required = FALSE),
+                     metric = ellmer::type_enum(c("Cmin", "Cmax", "Cavg", "AUC", "Clast"), "Instead of `at`: exposure metric", required = FALSE),
+                     start = opt_n("Metric window start"), end = opt_n("Metric window end"),
+                     below = opt_b("Count subjects below the target instead of above"))
+  )
+
+  tools$open_in_app <- ellmer::tool(
+    function(result_id, result_id_2 = NULL, data_file = NULL, data_y = "DV") {
+      x  <- get_result(result_id)
+      x2 <- if (!is.null(result_id_2) && nzchar(result_id_2)) get_result(result_id_2)
+      notes <- character(0)
+      url <- withCallingHandlers(
+        mvp_open_in_app(x, x2 = x2, observed = if (!is.null(data_file)) read_data(data_file), observed_y = data_y %||% "DV",
+                        background = TRUE),
+        message = function(m) { notes <<- c(notes, trimws(conditionMessage(m))); invokeRestart("muffleMessage") },
+        warning = function(w) { notes <<- c(notes, conditionMessage(w)); invokeRestart("muffleWarning") })
+      mcp_lines(paste0("MVPapp is opening in the user's browser at ", url, " with ", result_id,
+                       if (!is.null(x2)) paste0(" as Model 1 and ", result_id_2, " as Model 2") else " loaded",
+                       ". It takes a few seconds to start and to compile the model."), notes)
+    },
+    name = "mvp_open_in_app",
+    description = paste("Open the MVPapp Shiny app in the user's browser with a result already loaded (model, parameters,",
+                        "dosing, sampling, population settings, optional observed data), so the user can carry on by hand.",
+                        "A second result becomes Model 2."),
+    arguments = list(result_id = t("Result id of an mvp_simulate result (Model 1)"),
+                     result_id_2 = opt_t("Optional second result (Model 2)"),
+                     data_file = opt_t("Optional CSV of observed data to load in the app"),
+                     data_y = opt_t("Observed column (default DV)"))
+  )
+
+  tools$guide <- ellmer::tool(
+    function() paste(readLines(system.file("ai", "SKILL.md", package = "MVPapp"), warn = FALSE), collapse = "\n"),
+    name = "mvp_guide",
+    description = paste("MVPapp's guide for assistants: how to turn a request into these tools, what to check and which",
+                        "assumptions to state. Read it once before your first simulation if you have not seen it.")
+  )
+
   unname(tools)
 }
 
@@ -587,4 +713,68 @@ mvp_mcp_server <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts
   # serve only MVPapp's tools (older mcptools versions have no `session_tools`)
   if ("session_tools" %in% names(formals(mcptools::mcp_server)) && is.null(args$session_tools)) args$session_tools <- FALSE
   do.call(mcptools::mcp_server, args)
+}
+
+#' Set up MVPapp's MCP server in Claude
+#'
+#' Gives the settings that connect Claude Desktop or Claude Code to MVPapp's
+#' MCP server, with the full path of this computer's `Rscript`, and can add
+#' them to Claude Desktop's configuration file for you.
+#'
+#' @param output_dir Folder for the files the tools write (plots, data,
+#'   bundles). Created if needed when the server writes its first file.
+#' @param install If `TRUE`, add (or update) the `mvpapp` server in Claude
+#'   Desktop's configuration file, keeping its other settings. Restart Claude
+#'   Desktop afterwards. Needs the 'jsonlite' package.
+#' @param config_file Claude Desktop's configuration file (default: its usual
+#'   place on Windows and macOS).
+#'
+#' @details The easiest way to get the server and the assistant guide
+#'   together is the MVPapp plugin: in Claude, Customize > Plugins > Add >
+#'   Add marketplace, `stevechoy/MVPapp`; in Claude Code,
+#'   `claude plugin marketplace add stevechoy/MVPapp` then
+#'   `claude plugin install mvpapp@mvpapp`. Use this function when you set up
+#'   the server by hand, or to find the `Rscript` path the plugin asks for.
+#'
+#' @returns Invisibly, a list with `rscript`, `desktop_json` (the
+#'   `mcpServers` entry for Claude Desktop), `claude_code` (the command for
+#'   Claude Code) and `config_file`. The settings are also printed.
+#' @seealso [mvp_mcp_server()]
+#' @examples
+#' cfg <- mvp_mcp_config(output_dir = "~/MVP-outputs")
+#' @export
+mvp_mcp_config <- function(output_dir = "~/MVP-outputs", install = FALSE, config_file = NULL) {
+  rscript <- normalizePath(file.path(R.home("bin"), if (.Platform$OS.type == "windows") "Rscript.exe" else "Rscript"),
+                           winslash = "/", mustWork = FALSE)
+  out_dir <- gsub("\\\\", "/", output_dir)
+  call    <- paste0("MVPapp::mvp_mcp_server(output_dir = '", out_dir, "')")
+  esc     <- function(x) gsub("\"", "\\\\\"", x, fixed = FALSE)
+  desktop_json <- paste0('{\n  "mcpServers": {\n    "mvpapp": {\n      "command": "', esc(rscript), '",\n',
+                         '      "args": ["-e", "', esc(call), '"]\n    }\n  }\n}')
+  claude_code <- paste0('claude mcp add mvpapp -- "', rscript, '" -e "', call, '"')
+  config_file <- config_file %||% claude_desktop_config_path()
+  cat("Rscript on this computer:\n  ", rscript, "\n\n", sep = "")
+  cat("Claude Desktop (", config_file %||% "claude_desktop_config.json", "):\n", desktop_json, "\n\n", sep = "")
+  cat("Claude Code (in a terminal):\n  ", claude_code, "\n", sep = "")
+  if (isTRUE(install)) {
+    rlang::check_installed("jsonlite", reason = "to update Claude Desktop's configuration file.")
+    if (is.null(config_file)) stop("Give `config_file`: Claude Desktop's configuration file was not found.", call. = FALSE)
+    cfg <- if (file.exists(config_file)) jsonlite::read_json(config_file) else list()
+    cfg$mcpServers$mvpapp <- list(command = rscript, args = list("-e", call))
+    dir.create(dirname(config_file), recursive = TRUE, showWarnings = FALSE)
+    jsonlite::write_json(cfg, config_file, auto_unbox = TRUE, pretty = TRUE)
+    cat("\nAdded the mvpapp server to ", config_file, ". Restart Claude Desktop to use it.\n", sep = "")
+  }
+  invisible(list(rscript = rscript, desktop_json = desktop_json, claude_code = claude_code, config_file = config_file))
+}
+
+claude_desktop_config_path <- function() {
+  sys <- Sys.info()[["sysname"]]
+  if (identical(sys, "Windows")) {
+    appdata <- Sys.getenv("APPDATA")
+    if (nzchar(appdata)) return(file.path(appdata, "Claude", "claude_desktop_config.json"))
+  } else if (identical(sys, "Darwin")) {
+    return(path.expand("~/Library/Application Support/Claude/claude_desktop_config.json"))
+  }
+  NULL
 }

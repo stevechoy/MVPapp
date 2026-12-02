@@ -2683,6 +2683,21 @@ server <- function(input, output, session) {
   observeEvent(input$upload_session,         load_session_file(input$upload_session$datapath))
   observeEvent(input$upload_session_model_2, load_session_file(input$upload_session_model_2$datapath))
   
+  # A session file given at launch (run_mvp(session_file = ...), e.g. from mvp_open_in_app()):
+  # loaded once the page is ready, on the Simulation page
+  if (is.character(session_file) && length(session_file) == 1 && !is.na(session_file) && nzchar(session_file)) {
+    session$onFlushed(function() {
+      shinyjs::delay(1000, {
+        updateNavbarPage(session, "main_nav", selected = "Simulation")
+        if (file.exists(session_file)) {
+          load_session_file(session_file)
+        } else {
+          showNotification(paste0("Session file not found: ", session_file), type = "error", duration = 10)
+        }
+      })
+    }, once = TRUE)
+  }
+  
   # Fires once model_1_checkpoint$sim_generated_model_1 flips to TRUE, and set to low priority
   observeEvent(c(model_1_checkpoint$sim_generated_model_1, model_2_checkpoint$sim_generated_model_2), {
     shiny::req(pending_session_restore())
@@ -10347,6 +10362,13 @@ server <- function(input, output, session) {
       )
     }
   )
+  # Inputs created by renderUI on tabs that may be hidden when a session is loaded (Model 2's
+  # parameters, the custom covariate settings) are rendered even while hidden, so that the
+  # restored values are not lost (previously they reverted to their defaults)
+  for (id in c("param_output_model_1", "param_output_model_2",
+               paste0("custom_cov_", 1:3, "_ui_model_", rep(1:2, each = 3)))) {
+    outputOptions(output, id, suspendWhenHidden = FALSE)
+  }
 } # end of server
 
 # Global options and the random-number state are set when the app starts and

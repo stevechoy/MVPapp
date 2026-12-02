@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "mvpapp": {
+      "command": "${user_config.rscript}",
+      "args": ["-e", "MVPapp::mvp_mcp_server(output_dir = '${user_config.output_dir}')"]
+    }
+  }
+}

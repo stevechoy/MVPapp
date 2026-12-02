@@ -20,3 +20,5 @@
 ^Claude outputs$
 ^CLAUDE\.md$
 ^CRAN-SUBMISSION$
+^\.claude-plugin$
+^claude-plugin$

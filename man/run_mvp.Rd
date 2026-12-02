@@ -37,6 +37,7 @@ mvp_app(
   brand_logo = NULL,
   brand_favicon = NULL,
   page_title = NULL,
+  session_file = NA_character_,
   ...
 )
 
@@ -72,6 +73,7 @@ run_mvp(
   brand_logo = NULL,
   brand_favicon = NULL,
   page_title = NULL,
+  session_file = NA_character_,
   ...
 )
 }
@@ -150,6 +152,9 @@ as the browser tab icon.}
 
 \item{page_title}{Character. Default NULL ("Model Visualization Platform (MVP)"). Title shown in the navbar. When
 set, it is also used as the browser tab title.}
+
+\item{session_file}{Character. Optional path to a session file (\code{.rds}) to load when the app starts, as with
+the "Load Session" button, e.g. from \code{\link[=mvp_save_session]{mvp_save_session()}}. \code{\link[=mvp_open_in_app]{mvp_open_in_app()}} uses it.}
 
 \item{...}{For \code{run_mvp()}, \code{\link[shiny:runApp]{shiny::runApp()}} arguments (e.g. \code{launch.browser},
 \code{port}). \code{launch.browser} defaults to \code{TRUE} here, so the app opens in your

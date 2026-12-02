@@ -42,7 +42,8 @@ test_that("mvp_mcp_tools() defines the tools", {
   tools <- mvp_mcp_tools(output_dir = tempfile())
   nms <- vapply(tools, function(t) t@name, character(1))
   expect_equal(nms, c("mvp_list_templates", "mvp_load_model", "mvp_simulate", "mvp_sensitivity", "mvp_batch",
-                      "mvp_exposures", "mvp_plot", "mvp_save_data", "mvp_bundle", "mvp_nca", "mvp_plot_dataset"))
+                      "mvp_exposures", "mvp_plot", "mvp_save_data", "mvp_bundle", "mvp_nca", "mvp_plot_dataset",
+                      "mvp_compare", "mvp_target", "mvp_open_in_app", "mvp_guide"))
   expect_true(all(nzchar(vapply(tools, function(t) t@description, character(1)))))
   expect_match(tools[[1]](), "2cmt")
 })
@@ -148,4 +149,56 @@ test_that("the MCP tools load the user's own models: files, NONMEM translation a
   auto <- tools$mvp_load_model(model_file = fixture("run1.ctl"))
   expect_match(auto, "translated from run1.ctl with nonmem2mrgsolve")
   expect_false(grepl("NOT FOUND", auto))
+})
+
+test_that("the plugin's copy of the assistant guide is the package's", {
+  plugin_skill <- test_path("..", "..", "claude-plugin", "skills", "mvpapp", "SKILL.md")
+  skip_if_not(file.exists(plugin_skill), "not in the source tree")
+  expect_identical(readLines(plugin_skill), readLines(system.file("ai", "SKILL.md", package = "MVPapp")))
+  mkt <- test_path("..", "..", ".claude-plugin", "marketplace.json")
+  expect_true(file.exists(mkt))
+})
+
+test_that("mvp_mcp_config() gives the settings and adds them to Claude Desktop's file", {
+  cfg <- utils::capture.output(res <- mvp_mcp_config("~/MVP-outputs", config_file = tempfile()))
+  expect_match(res$desktop_json, "\"mvpapp\"", fixed = TRUE)
+  expect_match(res$desktop_json, "mvp_mcp_server(output_dir = '~/MVP-outputs')", fixed = TRUE)
+  expect_match(res$claude_code, "^claude mcp add mvpapp -- ")
+  skip_if_not_installed("jsonlite")
+  f <- tempfile(fileext = ".json")
+  writeLines('{"mcpServers": {"other": {"command": "x"}}, "theme": "dark"}', f)
+  utils::capture.output(mvp_mcp_config("C:\\out", install = TRUE, config_file = f))
+  cfg <- jsonlite::read_json(f)
+  expect_equal(cfg$theme, "dark")                       # other settings kept
+  expect_equal(cfg$mcpServers$other$command, "x")
+  expect_equal(cfg$mcpServers$mvpapp$args[[2]], "MVPapp::mvp_mcp_server(output_dir = 'C:/out')")
+})
+
+test_that("the MCP tools compare results, give target attainment and the guide", {
+  skip_if_not_installed("ellmer")
+  skip_on_cran() # compiles an mrgsolve model
+  tools <- mvp_mcp_tools(output_dir = tempfile("mcp-out"))
+  names(tools) <- vapply(tools, function(t) t@name, character(1))
+  expect_match(tools$mvp_guide(), "^---\nname: mvpapp")
+  tools$mvp_load_model(template = "1cmt")
+  pop <- list(n = 15, db = "NHANES", age_min = 30, age_max = 50, seed = 2,
+              covariates = list(list(name = "CRCL", dist = "normal", mean = 100, sd = 20)))
+  expect_match(tools$mvp_simulate(model_id = "m1", doses = list(amt = list(50), ii = list(24), n = list(3)), end = 72,
+                                  population = pop), "CRCL")
+  tools$mvp_simulate(model_id = "m1", doses = list(amt = list(100), ii = list(24), n = list(3)), end = 72, population = pop)
+  expect_match(tools$mvp_target(result_ids = list("s1", "s2"), target = 1, at = list(48, 72)), "n_above")
+  expect_match(tools$mvp_compare(result_ids = list("s1", "s2"), names = list("50 mg", "100 mg"), type = "table"), "100 mg")
+  pdf(NULL); on.exit(grDevices::dev.off(), add = TRUE)
+  expect_s3_class(tools$mvp_compare(result_ids = list("s1", "s2"))[[2]], "ellmer::ContentImageInline")
+  expect_s3_class(tools$mvp_compare(result_ids = list("s1", "s2"), type = "exposure", metric = "Cmin")[[2]],
+                  "ellmer::ContentImageInline")
+  obs <- tempfile(fileext = ".csv")
+  utils::write.csv(data.frame(ID = 1, TIME = c(2, 12), DV = c(3, 1)), obs, row.names = FALSE)
+  expect_s3_class(tools$mvp_plot(result_id = "s1", target = 1, data_file = obs)[[2]], "ellmer::ContentImageInline")
+  # open in app: a session file is written and the app started in the background (not started here)
+  local_mocked_bindings(mvp_open_in_app = function(x, x2 = NULL, ..., background) {
+    expect_true(background)
+    "http://127.0.0.1:1234"
+  })
+  expect_match(tools$mvp_open_in_app(result_id = "s1", result_id_2 = "s2"), "s1 as Model 1 and s2 as Model 2")
 })

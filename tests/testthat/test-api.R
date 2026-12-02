@@ -73,7 +73,8 @@ test_that("mvp_population() samples a database without changing the session's ra
   expect_error(mvp_population(5, db = "XYZ"), "db")
   expect_error(mvp_population(5, db = "NHANES", age = c(0, 5)), "covers ages")
   # the same sampling as the app's Variability page
-  expect_equal(pop, as.data.frame(MVPapp:::sample_age_wt("NHANES", 40, 72, 144, seed.number = 3)))
+  expect_equal(pop, as.data.frame(MVPapp:::sample_age_wt("NHANES", 40, 72, 144, seed.number = 3)),
+               ignore_attr = "mvp_population")
 })
 
 test_that("mvp_simulate() gives the app's typical-subject simulation", {

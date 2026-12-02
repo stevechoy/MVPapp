@@ -1,6 +1,6 @@
 ---
 name: mvpapp
-description: Run pharmacometric simulations with the MVPapp R package (mrgsolve-based) from a plain-language request - built-in models or the user's own (mrgsolve code or .cpp files, NONMEM control streams, model descriptions in papers), typical-subject or population (NHANES/CDC/WHO) simulations, parameter sensitivity (single parameter, tornado/spider), exposure metrics, NCA, data plots and reproducible bundles. Use when a user asks to simulate a PK/PD model, a NONMEM model, a dosing regimen or a virtual population, or to run NCA or plot a NONMEM-style dataset, and MVPapp is installed or its MCP tools (mvp_*) are available.
+description: Run pharmacometric simulations with the MVPapp R package (mrgsolve-based) from a plain-language request - built-in models or the user's own (mrgsolve code or .cpp files, NONMEM control streams, model descriptions in papers), typical-subject or population (NHANES/CDC/WHO, custom covariates) simulations, comparing regimens or models, target attainment, parameter sensitivity (single parameter, tornado/spider), exposure metrics, observed-data overlays, NCA, data plots, reproducible bundles, and opening a result in the MVPapp Shiny app. Use when a user asks to simulate a PK/PD model, a NONMEM model, a dosing regimen or a virtual population, to compare doses or models, to find the % of subjects above a target, or to run NCA or plot a NONMEM-style dataset, and MVPapp is installed or its MCP tools (mvp_*) are available.
 ---
 
 # MVPapp: simulations from a plain-language request
@@ -13,6 +13,20 @@ numbers as the app. Use the MCP tools when they are available; otherwise write a
 MVPapp is built for convenience: the user should get from a request to a result with as few
 questions as possible. Make sensible choices, state them plainly, and ask only when a choice
 would change the result a lot and cannot be inferred (e.g. which of two models to use).
+
+Everything the app's main pages do is available here:
+
+| In the app | R | MCP tool |
+|---|---|---|
+| Model editor, templates, NONMEM translation | `mvp_model()`, `mvp_translation_prompt()` | `mvp_load_model` |
+| Simulation (Model 1 and Model 2) | `mvp_simulate()`, `mvp_compare()` | `mvp_simulate`, `mvp_compare` |
+| Variability: database, covariate distributions | `mvp_population()`, `mvp_covariate()` | `population` in `mvp_simulate` |
+| Threshold calculations (% above a target) | `mvp_target()` | `mvp_target` |
+| Parameter sensitivity, batch runs | `mvp_sensitivity()`, `mvp_batch()` | `mvp_sensitivity`, `mvp_batch` |
+| Exposures, plots, observed data overlay | `mvp_exposures()`, `mvp_plot()` | `mvp_exposures`, `mvp_plot` |
+| NCA, dataset plots | `mvp_nca()`, `mvp_data_plot()`, `mvp_ind_plot()` | `mvp_nca`, `mvp_plot_dataset` |
+| Download bundle | `mvp_bundle()` | `mvp_bundle` |
+| Carry on in the app | `mvp_open_in_app()` | `mvp_open_in_app` |
 
 ## Workflow
 
@@ -27,9 +41,12 @@ would change the result a lot and cannot be inferred (e.g. which of two models t
    "Reading a request" below). Write down every assumption as you make it.
 3. **Simulate** (`mvp_simulate()` / `mvp_simulate`), then look at the exposure summary it
    returns or ask for a time window (`mvp_exposures()`), e.g. the last dosing interval.
-4. **Deliver what was asked:** plots (`mvp_plot()`), the reproducible bundle (`mvp_bundle()`),
-   the data (`as.data.frame()` + `write.csv()` / `mvp_save_data`). Save files where the user can
-   find them (their working directory or a folder they named), not in a temporary directory.
+4. **Deliver what was asked:** plots (`mvp_plot()`), comparisons (`mvp_compare()`), target
+   attainment (`mvp_target()`), the reproducible bundle (`mvp_bundle()`), the data
+   (`as.data.frame()` + `write.csv()` / `mvp_save_data`). Save files where the user can find
+   them (their working directory or a folder they named), not in a temporary directory.
+   If the user wants to explore further by hand, offer to open the result in the app
+   (`mvp_open_in_app`).
 5. **Report** in a few lines: what was simulated (model, parameters, doses, sampling,
    population), **the assumptions you made**, the key numbers (median and a range across
    subjects, with units), and the file paths. Do not paste raw simulated rows.
@@ -85,6 +102,12 @@ for mrgsolve; do not improvise a different style.
 | "sampling every hour" | `mvp_times(end = ..., every = 1)`; end = last dose + one dosing interval unless told otherwise |
 | "100 children 6-12 years from NHANES" | `population = mvp_population(100, db = "NHANES", age = c(6, 12))` |
 | "100 subjects" (no database) | `population = 100` (variability, no covariates) |
+| "CrCL normally distributed, mean 100, SD 20" | `covariates = list(CRCL = mvp_covariate("normal", mean = 100, sd = 20))` in `mvp_population()` (MCP: `covariates: [{name: "CRCL", dist: "normal", mean: 100, sd: 20}]`) |
+| "30% Japanese" | `JAP = mvp_covariate("binary", percent = 30)` (values 1 and 0) |
+| "use the covariates of my dataset" | `mvp_population(n, data = d, data_columns = c("WT", "CRCL"))` (MCP: `data_file`, `data_columns`) |
+| "compare 50 mg and 100 mg", "Model 1 vs Model 2" | one simulation each, then `mvp_compare("50 mg" = s1, "100 mg" = s2)` |
+| "% of patients with trough above 2 mg/L" | `mvp_target(sim, target = 2, at = <trough times>)` or `metric = "Cmin"` with a window |
+| "overlay my data" | `mvp_plot(sim, observed = d)` (MCP: `data_file`) |
 | "typical patient", "no variability" | `population = NULL` (default) |
 | "IIV on CL of 30% CV" | `omega = c(ECL = log(1 + 0.3^2))` (about 0.086); check the OMEGA names with `mvp_params()` |
 | "mg/kg" | `wt_based_dosing = TRUE` (dose x `WT`) |
@@ -110,6 +133,13 @@ Times are in the model's time units (hours for all templates). `time_unit = "day
 - **Age range.** Ages are compared in months: `age = c(6, 12)` includes children up to exactly
   12.0 years; use `c(6, 13)` for "up to their 13th birthday" if that is meant.
 - **Seeds.** Results are reproducible with the given `seed` (sampling) and `seed` (variability).
+- **Comparisons.** Use the same population (same `mvp_population()` object or settings and seeds)
+  and the same sampling times for every simulation you compare, so only the dose or model differs.
+- **Target attainment.** Counts are strictly above (or below) the target, as in the app. Times
+  in `at` must be sampling times; a trough is the sample just before the next dose (e.g. 168
+  for QD dosing from 0, last dose at 144).
+- **Custom covariates** are drawn independently of each other and of the database covariates
+  (no correlation with WT or AGE). Say so if it matters (e.g. CrCL and age).
 
 ## Size and speed
 
@@ -147,12 +177,20 @@ Other analyses:
   NCA of a dataset (needs the NonCompart and ncar packages).
 - `mvp_data_plot(data, x = "TIME", y = "DV", color = "DOSE", median_line = TRUE)` and
   `mvp_ind_plot(data, "TIME", "DV", dose = "AMT", file = "individual_plots.pdf")`: dataset plots.
-- `mvp_plot(sim, observed = obs_data, observed_y = "DV")` overlays observed data
-  (columns `ID`, `TIME`, `DV`).
+- `mvp_plot(sim, observed = obs_data, observed_y = "DV", target = 2)` overlays observed data
+  (columns `ID`, `TIME`, `DV`) and a dashed target line.
+- `mvp_compare("50 mg" = s1, "100 mg" = s2)`: profiles in one plot; `type = "exposure",
+  metric = "Cmin", start = ..., end = ...` for box plots; `type = "table"` for numbers.
+- `mvp_target(list("50 mg" = s1, "100 mg" = s2), target = 2, at = c(144, 168))`: % of subjects
+  above 2 at those times; `metric = "Cmin", start = 144, end = 168` for a metric.
+- `mvp_open_in_app(s1, x2 = s2, observed = obs_data)`: opens the app with both simulations
+  loaded as Model 1 and Model 2 (interactive sessions only). `mvp_save_session(s1, "my.rds")`
+  writes a file for the app's "Load Session" button instead.
 
 Compiling a model needs a C++ compiler (Rtools on Windows) and takes a few seconds; reuse a
 loaded model for several simulations. Do not call internal functions (`MVPapp:::...`), and do
-not start the Shiny app (`run_mvp()`) in a non-interactive session: it blocks.
+not start the Shiny app (`run_mvp()`, `mvp_open_in_app()`) in a non-interactive session: it
+blocks. The MCP tool `mvp_open_in_app` starts it in a separate process and does not block.
 
 ## MCP tools
 
@@ -163,13 +201,24 @@ not start the Shiny app (`run_mvp()`) in a non-interactive session: it blocks.
 | `mvp_simulate` | typical or population run; returns id `s1`, settings used, exposures | `doses` as parallel arrays: `{amt: [100, 50], ii: [0, 168], n: [1, 12], start: [0, 168]}`; `population: {n, db, age_min, age_max, ...}` |
 | `mvp_sensitivity`, `mvp_batch` | sensitivity runs | `values: [1.5, 3, 6]`; `exclude: ["WTCL", "WTV"]` |
 | `mvp_exposures` | metrics in a time window | |
-| `mvp_plot` | PNG (returned as an image) | `type: tornado/spider` for batch results |
+| `mvp_plot` | PNG (returned as an image) | `type: tornado/spider` for batch results; `target`; `data_file` overlays observed data |
+| `mvp_compare` | several results in one plot or table | `result_ids: ["s1", "s2"]`, `names: ["50 mg", "100 mg"]`, `type: profile/exposure/table` |
+| `mvp_target` | % of subjects above/below a target | `at: [144, 168]` or `metric: "Cmin"` with `start`, `end`; several `result_ids` side by side |
+| `mvp_open_in_app` | opens the app in the user's browser with a result (and a second as Model 2) | needs the user's desktop; tell them it takes a few seconds |
+| `mvp_guide` | this guide | read it once if you have not seen it |
 | `mvp_bundle`, `mvp_save_data` | zip / CSV in the server's output folder | |
 | `mvp_nca`, `mvp_plot_dataset` | NCA and plots of a CSV file | |
 
 The tool results include "Dosing used" and "Parameters used": check them against the request
 before you report. Files are written to the folder set when the server was started
 (`MVPapp::mvp_mcp_server(output_dir = ...)`); give the user the full paths.
+
+**Setting up the tools** (if the user asks): the easiest way is the MVPapp plugin, which adds
+the MCP server and this guide together. In Claude: Customize > Plugins > Add > Add marketplace,
+enter `stevechoy/MVPapp`, then install `mvpapp`. In Claude Code: `claude plugin marketplace add
+stevechoy/MVPapp` then `claude plugin install mvpapp@mvpapp`. Either way MVPapp must be
+installed in R. `MVPapp::mvp_mcp_config()` prints the settings for a manual setup (and the full
+path to `Rscript`, needed on Windows).
 
 ## Example: the user's NONMEM model
 
@@ -184,6 +233,18 @@ before you report. Files are written to the folder set when the server was start
    `end = 336`, `population = {n: 500, db: "NHANES"}`.
 3. `mvp_exposures` over the last interval (`start = 312, end = 336`), `mvp_plot` with
    `window_start = 312, window_end = 336` (shows that interval), and offer the bundle.
+
+## Example: compare two regimens
+
+> "Would 200 mg QD or 100 mg BID keep more patients above 1 mg/L at steady state?"
+
+1. One population for both: `mvp_simulate` twice with the same `population` (including `seed`)
+   and the same `end` / `every`, e.g. 14 days: `doses = {amt: [200], ii: [24], n: [14]}` and
+   `{amt: [100], ii: [12], n: [28]}`, `end = 336`.
+2. `mvp_target(result_ids = ["s1", "s2"], target = 1, metric = "Cmin", start = 312, end = 336)`
+   (the % above 1 mg/L over the last day), and `mvp_compare(result_ids = ["s1", "s2"],
+   names = ["200 mg QD", "100 mg BID"], target = 1, window_start = 288, window_end = 336)`.
+3. Report both percentages, the plot path, and offer `mvp_open_in_app` with s1 and s2.
 
 ## Example reply
 

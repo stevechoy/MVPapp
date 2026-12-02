@@ -1,0 +1,29 @@
+{
+  "name": "mvpapp",
+  "displayName": "MVPapp",
+  "version": "1.1.0",
+  "description": "Simulate PK/PD models (templates, your mrgsolve code or NONMEM models), virtual populations, parameter sensitivity, target attainment and NCA with the MVPapp R package, from a plain-language request. Returns plots, tables and reproducible R code, and can open the MVPapp Shiny app with the result loaded. Needs R with the MVPapp package installed.",
+  "author": {
+    "name": "Steve Choy",
+    "email": "steve.choy@outlook.com",
+    "url": "https://github.com/stevechoy"
+  },
+  "homepage": "https://stevechoy.github.io/MVPapp/articles/scripting.html",
+  "repository": "https://github.com/stevechoy/MVPapp",
+  "license": "GPL-3.0-or-later",
+  "keywords": ["pharmacometrics", "pharmacokinetics", "mrgsolve", "simulation", "NONMEM", "R"],
+  "userConfig": {
+    "rscript": {
+      "type": "file",
+      "title": "Rscript",
+      "description": "Path to Rscript. On Windows usually C:/Program Files/R/R-4.x.x/bin/Rscript.exe; run MVPapp::mvp_mcp_config() in R to see yours. Leave as Rscript if R is on your PATH.",
+      "default": "Rscript"
+    },
+    "output_dir": {
+      "type": "directory",
+      "title": "Output folder",
+      "description": "Folder for the plots, data, translated models and reproducible bundles that MVPapp writes.",
+      "default": "~/MVP-outputs"
+    }
+  }
+}

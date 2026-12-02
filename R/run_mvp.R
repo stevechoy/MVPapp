@@ -58,6 +58,8 @@
 #'   as the browser tab icon.
 #' @param page_title Character. Default NULL ("Model Visualization Platform (MVP)"). Title shown in the navbar. When
 #'   set, it is also used as the browser tab title.
+#' @param session_file Character. Optional path to a session file (`.rds`) to load when the app starts, as with
+#'   the "Load Session" button, e.g. from [mvp_save_session()]. [mvp_open_in_app()] uses it.
 #' @param ... For `run_mvp()`, [shiny::runApp()] arguments (e.g. `launch.browser`,
 #'        `port`). `launch.browser` defaults to `TRUE` here, so the app opens in your
 #'        web browser (also from RStudio, which would otherwise use its viewer pane);
@@ -161,6 +163,7 @@ mvp_app <- function(appDir                  = system.file("shiny", package = "MV
                     brand_logo              = NULL,
                     brand_favicon           = NULL,
                     page_title              = NULL,
+                    session_file            = NA_character_,
                     ...) {
 
   # Collect the app settings (all named arguments except appDir) plus any extra

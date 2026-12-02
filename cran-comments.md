@@ -1,31 +1,17 @@
-## Resubmission
-
-This is a resubmission. In response to the review:
-
-* Writing to the user's home filespace: the internal NCA PDF report function
-  (`pdfNCA_wm()`) no longer has a default file name; the app always passes the
-  path of the Shiny download (a temporary file). A test that built a ggplot grob
-  without an open device wrote `Rplots.pdf` into the tests folder; it now uses
-  `pdf(NULL)`. All other files are written to `tempdir()`.
-* Changing options, par or the working directory: `pdfNCA_wm()` no longer calls
-  `setwd()`, and resets `options(width)` and the graphical parameters with an
-  immediate `on.exit()`; the page helper no longer sets options. A test that
-  changed the working directory now uses `source(chdir = TRUE)`. New tests check
-  that the working directory, options, graphical parameters and active device
-  are unchanged after the report is written.
-* The app itself (`inst/shiny/app.R`) sets `scipen`, `DT.options` and
-  `shiny.maxRequestSize` and the random seed when it starts; `on.exit()` cannot
-  be used for a running 'shiny' app, so they are restored with
-  `shiny::onStop()` when the app stops, including when it stops with an error.
-
 ## Submission
 
-First submission of MVPapp to CRAN: an interactive 'shiny' app for exploring
-pharmacometrics models with 'mrgsolve'. Only `run_mvp()` and `mvp_app()` are exported.
+Update of MVPapp from 1.0.0 to 1.1.0.
+
+* New: a scripting interface (`mvp_model()`, `mvp_simulate()`, `mvp_plot()`,
+  `mvp_compare()`, `mvp_target()`, ...) that runs the app's analyses from R code,
+  with a vignette; an optional MCP server for AI assistants (`mvp_mcp_server()`,
+  using the Suggests packages 'mcptools' and 'ellmer'); and `mvp_open_in_app()`
+  to open a scripted simulation in the app.
+* Bug fixes in the app (see NEWS.md).
 
 ## R CMD check results
 
-0 errors | 0 warnings | 1 note (CRAN incoming feasibility, new submission)
+0 errors | 0 warnings | 0 notes
 
 * Possibly misspelled words in DESCRIPTION (Pharmacometrics, pharmacometrics,
   NCA, Choy, et, al) are correct: the name of the field, a defined acronym,
@@ -34,23 +20,25 @@ pharmacometrics models with 'mrgsolve'. Only `run_mvp()` and `mvp_app()` are exp
   `Additional_repositories` (https://stevechoy.r-universe.dev). It is used only
   conditionally, via `requireNamespace()`, for an optional NONMEM translation feature.
 
-## Dependencies
-
-The package has 26 non-base Imports because it is a full 'shiny' application;
-each is used by the app. Optional features (NCA reports, AI-assisted model
-translation, PDF handling) use Suggests packages, checked at run time.
-
 ## Test environments
 
-* local Windows 11, R 4.6.1: 0 errors | 0 warnings | 0 notes
-* GitHub Actions: windows, macOS, ubuntu (devel, release, oldrel-1): all passing
-* win-builder R-devel and R-release: 0 errors | 0 warnings | 1 note (above)
+<!-- Fill in the results of the release checks before submitting. -->
+
+* local Windows 11, R 4.6.1
+* GitHub Actions: windows, macOS, ubuntu (devel, release, oldrel-1)
+* win-builder R-devel and R-release
 
 ## Other notes
 
-* Examples that launch the app are wrapped in `if (interactive())`.
-* Tests that compile an 'mrgsolve' model are skipped on CRAN. No tests or examples
-  make network calls; AI-assisted translation needs a user-supplied API key.
+* No function writes to the user's home filespace by default. `mvp_mcp_config()`
+  only writes the Claude Desktop settings file when called with `install = TRUE`;
+  the MCP server writes to the folder given as `output_dir` (default: a folder in
+  `tempdir()`).
+* Examples that launch the app or compile a model are wrapped in
+  `if (interactive())` and/or `\donttest{}`. Tests that compile an 'mrgsolve'
+  model are skipped on CRAN. No tests or examples make network calls.
+* The new functions set random seeds only temporarily: the user's random number
+  state is restored on exit.
 * The app runs model code written by the user. `?run_mvp` ("Hosting and security")
   states that the authentication options are not a security boundary.
 * Code in `run_mvp()` is adapted from the ShinyDemo package (GPL) by Jason Bryer,

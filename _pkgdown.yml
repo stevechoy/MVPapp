@@ -24,6 +24,7 @@ reference:
   - mvp_dose
   - mvp_times
   - mvp_population
+  - mvp_covariate
 - title: Simulation and sensitivity analysis
   desc: The Simulation, Variability and Parameter Sensitivity pages from R code.
   contents:
@@ -31,6 +32,8 @@ reference:
   - mvp_sensitivity
   - mvp_batch
   - mvp_exposures
+  - mvp_compare
+  - mvp_target
   - mvp_plot
   - mvp_bundle
 - title: Data exploration and NCA
@@ -38,10 +41,14 @@ reference:
   - mvp_data_plot
   - mvp_ind_plot
   - mvp_nca
+- title: Back to the app
+  contents:
+  - mvp_open_in_app
 - title: AI assistants (MCP)
   desc: Tools for AI assistants such as Claude; see vignette("scripting").
   contents:
   - mvp_mcp_tools
+  - mvp_mcp_config
 - title: Virtual patient databases
   contents:
   - nhanes.filtered

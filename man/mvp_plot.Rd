@@ -19,6 +19,7 @@ mvp_plot(
   individuals = FALSE,
   mean = FALSE,
   window = NULL,
+  target = NULL,
   type = c("tornado", "spider"),
   metric = "AUC",
   display = c("Percentage", "Ratio", "Value"),
@@ -53,6 +54,10 @@ prediction interval.}
 subject and population: the part of the x axis shown (e.g. the last dosing
 interval); sensitivity: shaded under each curve; batch: the window of the
 exposure metric.}
+
+\item{target}{Optional value drawn as a dashed horizontal line, e.g. a
+target concentration (see \code{\link[=mvp_target]{mvp_target()}} for the percentage of subjects
+above it).}
 
 \item{type}{Batch: \code{"tornado"} or \code{"spider"}.}
 
