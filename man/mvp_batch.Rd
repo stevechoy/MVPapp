@@ -19,6 +19,8 @@ mvp_batch(
   wt_name = "WT",
   model_dur = NULL,
   model_rate = NULL,
+  mw = NULL,
+  mw_factor = 1e+06,
   time_unit = "hours"
 )
 }
@@ -54,6 +56,13 @@ by the subject's weight (\code{wt_name}).}
 \item{model_dur, model_rate}{Infusion duration (\code{D_}) or rate (\code{R_}) set in
 the model code. \code{NULL} (default) turns them on when the model code sets
 them, as the app does.}
+
+\item{mw}{Molecular weight (g/mol) to convert doses, as the app's
+"Transform Dose" option: each dose is divided by \code{mw} and multiplied by
+\code{mw_factor}. \code{NULL} (default): doses are used as given.}
+
+\item{mw_factor}{Multiplication factor for \code{mw}. The default, \code{1e6},
+converts mg to nmol (and mg/kg to nmol/kg).}
 
 \item{time_unit}{Unit of the \code{TIMEADJ} column and of plot x-axes:
 \code{"hours"} (default), \code{"days"}, \code{"weeks"} or \code{"months"} (4 weeks, as in

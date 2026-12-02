@@ -464,7 +464,8 @@ MVPapp’s main features can also be run from R code without the app:
 simulations with your own model or a template (`mvp_model()`,
 `mvp_simulate()`), populations with your own covariate distributions,
 comparisons of regimens or models (`mvp_compare()`), target attainment
-(`mvp_target()`), sensitivity analyses, NCA and plots.
+(`mvp_target()`), sensitivity analyses, dataset preparation and
+summaries (`mvp_data()`), NCA and plots.
 `mvp_open_in_app()` opens a result in the app to carry on by hand. See
 the article on [Scripting
 MVPapp](https://stevechoy.github.io/MVPapp/articles/scripting.html)

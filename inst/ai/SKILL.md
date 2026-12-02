@@ -1,6 +1,6 @@
 ---
 name: mvpapp
-description: Run pharmacometric simulations with the MVPapp R package (mrgsolve-based) from a plain-language request - built-in models or the user's own (mrgsolve code or .cpp files, NONMEM control streams, model descriptions in papers), typical-subject or population (NHANES/CDC/WHO, custom covariates) simulations, comparing regimens or models, target attainment, parameter sensitivity (single parameter, tornado/spider), exposure metrics, observed-data overlays, NCA, data plots, reproducible bundles, and opening a result in the MVPapp Shiny app. Use when a user asks to simulate a PK/PD model, a NONMEM model, a dosing regimen or a virtual population, to compare doses or models, to find the % of subjects above a target, or to run NCA or plot a NONMEM-style dataset, and MVPapp is installed or its MCP tools (mvp_*) are available.
+description: Run pharmacometric simulations with the MVPapp R package (mrgsolve-based) from a plain-language request - built-in models or the user's own (mrgsolve code or .cpp files, NONMEM control streams, model descriptions in papers), typical-subject or population (NHANES/CDC/WHO, custom covariates) simulations, dose conversion by molecular weight, comparing regimens or models, target attainment, parameter sensitivity (single parameter, tornado/spider), exposure metrics, observed-data overlays, dataset preparation, summary statistics, NCA, data and population plots, reproducible bundles, and opening a result in the MVPapp Shiny app. Use when a user asks to simulate a PK/PD model, a NONMEM model, a dosing regimen or a virtual population, to compare doses or models, to find the % of subjects above a target, or to summarise, plot or run NCA on a NONMEM-style dataset, and MVPapp is installed or its MCP tools (mvp_*) are available.
 ---
 
 # MVPapp: simulations from a plain-language request
@@ -18,15 +18,23 @@ Everything the app's main pages do is available here:
 
 | In the app | R | MCP tool |
 |---|---|---|
+| Data Input (prepare, filter a dataset) | `mvp_data()` | `mvp_prepare_data` (other tools read files the same way) |
+| Data Exploration: summary statistics | `mvp_data_summary()` | `mvp_data_summary` |
+| Data Exploration: general, individual, correlation plots, histograms | `mvp_data_plot()`, `mvp_ind_plot()`, `mvp_corr_plot()`, `mvp_hist_plot()` | `mvp_plot_dataset` (`kind`) |
+| Data Exploration: NCA | `mvp_nca()` | `mvp_nca` |
 | Model editor, templates, NONMEM translation | `mvp_model()`, `mvp_translation_prompt()` | `mvp_load_model` |
 | Simulation (Model 1 and Model 2) | `mvp_simulate()`, `mvp_compare()` | `mvp_simulate`, `mvp_compare` |
+| Dosing: weight-based, molecular weight (Transform Dose) | `wt_based_dosing`, `mw` in `mvp_simulate()` | same arguments |
 | Variability: database, covariate distributions | `mvp_population()`, `mvp_covariate()` | `population` in `mvp_simulate` |
+| Variability: population summary and plots | `mvp_population_summary()`, `mvp_population_plot()` | `mvp_population` |
 | Threshold calculations (% above a target) | `mvp_target()` | `mvp_target` |
 | Parameter sensitivity, batch runs | `mvp_sensitivity()`, `mvp_batch()` | `mvp_sensitivity`, `mvp_batch` |
-| Exposures, plots, observed data overlay | `mvp_exposures()`, `mvp_plot()` | `mvp_exposures`, `mvp_plot` |
-| NCA, dataset plots | `mvp_nca()`, `mvp_data_plot()`, `mvp_ind_plot()` | `mvp_nca`, `mvp_plot_dataset` |
+| Exposures, plots, observed data overlay, target lines | `mvp_exposures()`, `mvp_plot()` | `mvp_exposures`, `mvp_plot` |
 | Download bundle | `mvp_bundle()` | `mvp_bundle` |
 | Carry on in the app | `mvp_open_in_app()` | `mvp_open_in_app` |
+
+Not available outside the app (yet): loading a session saved in the app, and the app's
+password-gated models.
 
 ## Workflow
 
@@ -108,6 +116,10 @@ for mrgsolve; do not improvise a different style.
 | "compare 50 mg and 100 mg", "Model 1 vs Model 2" | one simulation each, then `mvp_compare("50 mg" = s1, "100 mg" = s2)` |
 | "% of patients with trough above 2 mg/L" | `mvp_target(sim, target = 2, at = <trough times>)` or `metric = "Cmin"` with a window |
 | "overlay my data" | `mvp_plot(sim, observed = d)` (MCP: `data_file`) |
+| "only the plasma data", "colour by dose", "with the median" | `observed_cmt = 2`, `observed_color = "DOSE"`, `observed_median = TRUE` (MCP: `data_cmt`, `data_color`, `data_median`) |
+| "only the 100 mg arm" (a dataset) | `mvp_data(d, DOSE == 100)` (MCP: `filter: "DOSE == 100"`) |
+| "dose in mg, model in nmol, MW 150 kDa" | `mw = 150000` (dose / MW x 1e6; `mw_factor` to change the factor) |
+| "what does the population look like?" | `mvp_population_summary(sim)`, `mvp_population_plot(sim)` (MCP: `mvp_population`) |
 | "typical patient", "no variability" | `population = NULL` (default) |
 | "IIV on CL of 30% CV" | `omega = c(ECL = log(1 + 0.3^2))` (about 0.086); check the OMEGA names with `mvp_params()` |
 | "mg/kg" | `wt_based_dosing = TRUE` (dose x `WT`) |
@@ -138,6 +150,11 @@ Times are in the model's time units (hours for all templates). `time_unit = "day
 - **Target attainment.** Counts are strictly above (or below) the target, as in the app. Times
   in `at` must be sampling times; a trough is the sample just before the next dose (e.g. 168
   for QD dosing from 0, last dose at 144).
+- **Datasets** are read as on the app's Data Input page: upper-case column names, `ID`/`TIME`/`CMT`
+  created if missing (e.g. from `USUBJID`, `TAFD`), **BLQ rows removed**, change from baseline
+  columns added. Say so when it matters (e.g. NCA without BLQ samples). Use the upper-case names.
+- **Molecular weight.** With `mw`, every dose (and the bundle, and the app session) is converted;
+  report both the given dose and the converted amount ("Dosing used" shows the converted one).
 - **Custom covariates** are drawn independently of each other and of the database covariates
   (no correlation with WT or AGE). Say so if it matters (e.g. CrCL and age).
 
@@ -173,12 +190,19 @@ Other analyses:
   `mvp_exposures()`: one parameter, min/mid/max.
 - `mvp_batch(mod, dose = ..., times = ..., exclude = c("WTCL", "WTV"))` then
   `mvp_plot(b, type = "tornado", metric = "AUC")` or `type = "spider"`: all parameters x0.5 / x1.5.
-- `mvp_nca(data, subject = "ID", time = "TIME", conc = "DV", dose = "AMT", report = "nca.pdf")`:
+- `d <- mvp_data("my_data.csv", DOSE == 100)`: a dataset prepared as in the app, filtered.
+- `mvp_data_summary(d)`, `mvp_corr_plot(d, c("WT", "AGE", "CRCL"))`, `mvp_hist_plot(d, c("WT",
+  "AGE"))`: summary statistics, correlation plot and histograms (one row per subject).
+- `mvp_nca(d, subject = "ID", time = "TIME", conc = "DV", dose = "AMT", report = "nca.pdf")`:
   NCA of a dataset (needs the NonCompart and ncar packages).
-- `mvp_data_plot(data, x = "TIME", y = "DV", color = "DOSE", median_line = TRUE)` and
-  `mvp_ind_plot(data, "TIME", "DV", dose = "AMT", file = "individual_plots.pdf")`: dataset plots.
-- `mvp_plot(sim, observed = obs_data, observed_y = "DV", target = 2)` overlays observed data
-  (columns `ID`, `TIME`, `DV`) and a dashed target line.
+- `mvp_data_plot(d, x = "TIME", y = "DV", color = "DOSE", median_line = TRUE)` and
+  `mvp_ind_plot(d, "TIME", "DV", dose = "AMT", file = "individual_plots.pdf")`: dataset plots.
+- `mvp_population_summary(pop)` and `mvp_population_plot(pop)` (or `pop, "CRCL"`): the sampled
+  population, as the Variability page; `pop` can also be a population simulation.
+- `mvp_simulate(mod, dose = mvp_dose(10), mw = 150000)`: doses in mg converted to nmol.
+- `mvp_plot(sim, observed = d, observed_y = "DV", observed_cmt = 2, observed_median = TRUE,
+  target = 2, target_time = 168)` overlays observed data (columns `ID`, `TIME`, `DV`) with its
+  median, and draws dashed lines at the target and at a time.
 - `mvp_compare("50 mg" = s1, "100 mg" = s2)`: profiles in one plot; `type = "exposure",
   metric = "Cmin", start = ..., end = ...` for box plots; `type = "table"` for numbers.
 - `mvp_target(list("50 mg" = s1, "100 mg" = s2), target = 2, at = c(144, 168))`: % of subjects
@@ -198,16 +222,19 @@ blocks. The MCP tool `mvp_open_in_app` starts it in a separate process and does 
 |---|---|---|
 | `mvp_list_templates` | template ids | |
 | `mvp_load_model` | template, `code` or `model_file`; returns id `m1`, parameters, outputs (or TRANSLATION NEEDED / DID NOT COMPILE with instructions) | `params: "VC = 10, CL = 3"`; `translated_from` for your translation |
-| `mvp_simulate` | typical or population run; returns id `s1`, settings used, exposures | `doses` as parallel arrays: `{amt: [100, 50], ii: [0, 168], n: [1, 12], start: [0, 168]}`; `population: {n, db, age_min, age_max, ...}` |
+| `mvp_simulate` | typical or population run; returns id `s1`, settings used, exposures | `doses` as parallel arrays: `{amt: [100, 50], ii: [0, 168], n: [1, 12], start: [0, 168]}`; `population: {n, db, age_min, age_max, ...}`; `mw` |
+| `mvp_population` | summary statistics of a result's population; `plot: true` or `var: "CRCL"` adds a plot | |
 | `mvp_sensitivity`, `mvp_batch` | sensitivity runs | `values: [1.5, 3, 6]`; `exclude: ["WTCL", "WTV"]` |
 | `mvp_exposures` | metrics in a time window | |
-| `mvp_plot` | PNG (returned as an image) | `type: tornado/spider` for batch results; `target`; `data_file` overlays observed data |
+| `mvp_plot` | PNG (returned as an image) | `type: tornado/spider` for batch results; `target`, `target_time`; `data_file` overlays observed data (`data_filter`, `data_cmt`, `data_color`, `data_median`) |
 | `mvp_compare` | several results in one plot or table | `result_ids: ["s1", "s2"]`, `names: ["50 mg", "100 mg"]`, `type: profile/exposure/table` |
 | `mvp_target` | % of subjects above/below a target | `at: [144, 168]` or `metric: "Cmin"` with `start`, `end`; several `result_ids` side by side |
 | `mvp_open_in_app` | opens the app in the user's browser with a result (and a second as Model 2) | needs the user's desktop; tell them it takes a few seconds |
 | `mvp_guide` | this guide | read it once if you have not seen it |
 | `mvp_bundle`, `mvp_save_data` | zip / CSV in the server's output folder | |
-| `mvp_nca`, `mvp_plot_dataset` | NCA and plots of a CSV file | |
+| `mvp_prepare_data` | prepares (and filters) a CSV as the app's Data Input page; returns the new file and its columns | `filter: "DOSE == 100 & CMT == 2"` (also `in`, `not in`, `!=`, `<`, ...) |
+| `mvp_data_summary` | summary statistics of a CSV file | `columns`, `filter` |
+| `mvp_nca`, `mvp_plot_dataset` | NCA and plots of a CSV file | `kind: general/individual/correlation/histogram`; `filter` |
 
 The tool results include "Dosing used" and "Parameters used": check them against the request
 before you report. Files are written to the folder set when the server was started

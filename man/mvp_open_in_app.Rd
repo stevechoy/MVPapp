@@ -10,11 +10,23 @@ mvp_open_in_app(
   x2 = NULL,
   observed = NULL,
   observed_y = "DV",
+  observed_cmt = NULL,
+  target = NULL,
+  target_time = NULL,
   background = FALSE,
   ...
 )
 
-mvp_save_session(x, file, x2 = NULL, observed = NULL, observed_y = "DV")
+mvp_save_session(
+  x,
+  file,
+  x2 = NULL,
+  observed = NULL,
+  observed_y = "DV",
+  observed_cmt = NULL,
+  target = NULL,
+  target_time = NULL
+)
 }
 \arguments{
 \item{x}{A result of \code{\link[=mvp_simulate]{mvp_simulate()}} (Model 1).}
@@ -25,6 +37,11 @@ mvp_save_session(x, file, x2 = NULL, observed = NULL, observed_y = "DV")
 as the app's dataset and overlaid on the simulation plots.}
 
 \item{observed_y}{Column of \code{observed} to overlay.}
+
+\item{observed_cmt}{Only overlay observed rows with these \code{CMT} values.}
+
+\item{target, target_time}{Optional target value and time, shown in the
+app's threshold calculations (Variability page).}
 
 \item{background}{If \code{TRUE}, start the app in a separate R process and
 return at once (used by the MCP tools); if \code{FALSE} (default), run it in

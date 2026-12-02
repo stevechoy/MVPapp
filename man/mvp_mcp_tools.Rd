@@ -62,11 +62,20 @@ final estimates in the \code{.ext} file. Translated code is saved in
 \code{output_dir}.
 
 The tools: \code{mvp_guide}, \code{mvp_list_templates}, \code{mvp_load_model},
-\code{mvp_simulate}, \code{mvp_sensitivity}, \code{mvp_batch}, \code{mvp_exposures},
-\code{mvp_target}, \code{mvp_compare}, \code{mvp_plot}, \code{mvp_save_data}, \code{mvp_bundle},
-\code{mvp_open_in_app}, \code{mvp_nca} and \code{mvp_plot_dataset}. Each calls the
+\code{mvp_simulate}, \code{mvp_population}, \code{mvp_sensitivity}, \code{mvp_batch},
+\code{mvp_exposures}, \code{mvp_target}, \code{mvp_compare}, \code{mvp_plot},
+\code{mvp_save_data}, \code{mvp_bundle}, \code{mvp_open_in_app}, \code{mvp_prepare_data},
+\code{mvp_data_summary}, \code{mvp_plot_dataset} and \code{mvp_nca}. Most call the
 scripting function of the same name (see \code{\link[=mvp_simulate]{mvp_simulate()}});
+\code{mvp_population} gives \code{\link[=mvp_population_summary]{mvp_population_summary()}} and
+\code{\link[=mvp_population_plot]{mvp_population_plot()}}, \code{mvp_prepare_data} \code{\link[=mvp_data]{mvp_data()}}, and
+\code{mvp_plot_dataset} also draws \code{\link[=mvp_corr_plot]{mvp_corr_plot()}} and \code{\link[=mvp_hist_plot]{mvp_hist_plot()}}.
 \code{mvp_guide} returns the assistant guide (\code{SKILL.md}).
+
+Data files are read as on the app's Data Input page (\code{\link[=mvp_data]{mvp_data()}}:
+upper-case column names, BLQ rows removed, ...). Filters are given as
+text, e.g. \code{"DOSE == 100 & CMT == 2"}, and are parsed, never evaluated as
+R code.
 }
 \section{Configuration}{
 

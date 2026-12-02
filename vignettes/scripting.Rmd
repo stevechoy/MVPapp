@@ -124,6 +124,16 @@ c(mvp_dose(100), mvp_dose(50, ii = 168, n = 12, start = 168))
 `cmt = NULL` (shown as `NA`) doses into the model's first compartment: the absorption
 compartment for oral templates, the central compartment otherwise. Use `tinf` for infusions.
 
+The app's "Transform Dose" options are arguments of `mvp_simulate()` (and of
+`mvp_sensitivity()` and `mvp_batch()`): `wt_based_dosing = TRUE` for doses per kg, and `mw` to
+convert doses by molecular weight, e.g. mg to nmol for a model in nmol (each dose is divided by
+`mw` and multiplied by `mw_factor`, 10^6 by default):
+
+```{r}
+# mod_nmol: a model with amounts in nmol; 10 mg Q2W of a 150 kDa antibody
+mvp_simulate(mod_nmol, dose = mvp_dose(10, ii = 336, n = 6), mw = 150000)
+```
+
 `mvp_times(end, every)` gives the sampling times, as the app's "Max Sampling Time" and
 "Sampling Frequency" options (with time 0 added):
 
@@ -222,6 +232,30 @@ pop2 <- mvp_population(200, db = "NHANES", age = c(18, 65), seed = 42,
 To use the covariates of real subjects instead, sample them from a dataset (one row per
 subject is used): `mvp_population(200, data = my_data, data_columns = c("WT", "CRCL"))`.
 
+To check what was sampled, as on the Variability page's "Summary Statistics" and "Plots"
+tabs (also for a population simulation, e.g. `mvp_population_summary(popsim)`):
+
+```{r}
+s <- mvp_population_summary(pop2)               # all subjects, then males and females
+s[s$group == "All (n = 200)", c("group", "variable", "Min", "Median", "Mean", "Max", "CV%")]
+#>           group    variable   Min Median  Mean   Max   CV%
+#> 1 All (n = 200)     AGE (y)  18.0   41.0  40.6  65.0  36.0
+#> 2 All (n = 200)     WT (kg)  37.7   80.3  82.5 162.1  26.3
+#> 3 All (n = 200)     HT (cm) 133.0  167.5 167.3 191.8   6.2
+#> 4 All (n = 200) BMI (kg/m2)  15.9   28.5  29.5  57.9  24.8
+#> 5 All (n = 200)    BSA (m2)   1.3    1.9   1.9   2.7  13.4
+#> 6 All (n = 200)        CRCL  52.4   96.6  98.1 149.2  20.1
+#> 7 All (n = 200)         ALB  28.3   38.9  39.3  52.0  10.3
+#> 8 All (n = 200)         JAP   0.0    0.0   0.3   1.0 153.1
+mvp_population_plot(pop2)                       # age and weight by sex
+mvp_population_plot(pop2, "CRCL")               # one covariate: median and 95% range
+```
+
+![](figures/scripting-demographics.png){width=100%}
+
+Custom covariates are drawn independently of each other and of age and weight.
+`mvp_corr_plot(pop2, c("AGE", "WT", "CRCL"))` shows this (see "Datasets" below).
+
 ### Observed data and targets
 
 `observed` overlays a NONMEM-style dataset (columns `ID`, `TIME` and `DV`) on the plot, and
@@ -230,7 +264,7 @@ percentage of subjects above a target at given times, or for an exposure metric 
 window:
 
 ```{r}
-obs <- read.csv("my_observed_data.csv")      # columns ID, TIME, DV
+obs <- mvp_data("my_observed_data.csv")      # columns ID, TIME, DV (see "Datasets" below)
 mvp_plot(popsim, "CP", observed = obs, target = 0.1)
 mvp_target(popsim, target = 0.1, at = c(144, 168))
 #>   simulation output time target n_above   n percent
@@ -239,6 +273,16 @@ mvp_target(popsim, target = 0.1, at = c(144, 168))
 mvp_target(popsim, target = 0.1, metric = "Cmin", start = 144, end = 168)
 #>   simulation output metric     window target n_above   n percent
 #> 1 Simulation     CP   Cmin [144, 168]    0.1      31 200    15.5
+```
+
+The overlay has the app's options: `observed_cmt` keeps only some compartments (e.g. plasma),
+`observed_median = TRUE` adds the median of the observed data, and, for a typical subject,
+`observed_color = "DOSE"` colours the data by dose and `observed_median_by = "DOSE"` draws one
+median per dose. `target_time` draws a dashed vertical line, e.g. at the time of a target:
+
+```{r}
+mvp_plot(popsim, "CP", observed = obs, observed_cmt = 2, observed_median = TRUE,
+         target = 0.1, target_time = 168)
 ```
 
 ## Comparing simulations (Model 1 vs Model 2)
@@ -312,10 +356,33 @@ mvp_plot(b, "CP", type = "spider", metric = "Cmax", window = c(144, 168))
 
 ## Datasets: plots and NCA
 
+`mvp_data()` reads a dataset (a `.csv` file or a data frame) and prepares it as the app's Data
+Input page: column names in upper case and without `#` or `@`; `ID`, `TIME` and `CMT` created
+when missing (from e.g. `USUBJID` and `TAFD`); BLQ rows removed (`remove_blq = FALSE` keeps
+them); change from baseline columns `DV_CFB` and `DV_CFBPCT` added. Filters work as in
+`dplyr::filter()`, like the app's code editor:
+
+```{r}
+d <- mvp_data("my_data.csv")
+d100 <- mvp_data("my_data.csv", DOSE == 100, CMT == 2)
+d_obs <- mvp_data("my_data.csv", remove_dosing = TRUE)     # observations only
+```
+
+The Data Exploration page's summary statistics, correlation plot and covariate histograms use
+one row per subject. They work on a population too:
+
+```{r}
+mvp_data_summary(d, c("WT", "AGE"))
+mvp_hist_plot(d, c("WT", "AGE"), binwidth = 5)
+mvp_corr_plot(pop2, c("AGE", "WT", "CRCL"))      # needs the GGally package
+```
+
+![](figures/scripting-corr.png){width=80%}
+
 The Data Exploration plots work on any data frame with an `ID` column (dosing rows with
 `EVID >= 1` are left out of the general plot). As an example dataset, take sparse samples
 of the first 12 subjects of the population simulation above (in practice, read your own data
-with `read.csv()`):
+with `mvp_data()`):
 
 ```{r}
 obs <- as.data.frame(popsim)

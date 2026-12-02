@@ -4,15 +4,26 @@
 # Plots of simulations
 #-------------------------------------------------------------------------------
 
-observed_for_plot <- function(observed, observed_y, divide_by) {
+observed_for_plot <- function(observed, observed_y, divide_by, cmt = NULL, color = NULL, median_by = NULL) {
   if (is.null(observed)) return(NULL)
   observed <- as.data.frame(observed)
-  need <- c("ID", "TIME", observed_y)
+  need <- c("ID", "TIME", observed_y, if (!is.null(cmt)) "CMT", color, median_by)
   if (!all(need %in% names(observed))) {
-    stop("`observed` needs the columns ", paste(need, collapse = ", "), ".", call. = FALSE)
+    stop("`observed` needs the columns ", paste(setdiff(need, names(observed)), collapse = ", "),
+         ". mvp_data() prepares a dataset as the app does (e.g. upper-case names, ID and TIME columns).", call. = FALSE)
+  }
+  if (!is.null(cmt)) {
+    observed <- observed[observed$CMT %in% cmt, , drop = FALSE]
+    if (!nrow(observed)) stop("`observed` has no rows with CMT ", paste(cmt, collapse = ", "), ".", call. = FALSE)
   }
   observed$TIMEADJ <- observed$TIME / divide_by
   observed
+}
+
+check_target_time <- function(target_time) {
+  if (!is.null(target_time) && (!is.numeric(target_time) || length(target_time) != 1 || !is.finite(target_time))) {
+    stop("`target_time` must be one time (model time units).", call. = FALSE)
+  }
 }
 
 #' Plot a simulation
@@ -33,6 +44,15 @@ observed_for_plot <- function(observed, observed_y, divide_by) {
 #' @param observed Optional observed data to overlay (columns `ID`, `TIME` and
 #'   `observed_y`; `TIME` in model time units), as the app's "Overlay Dataset".
 #' @param observed_y Column of `observed` to plot.
+#' @param observed_cmt Only overlay observed rows with these `CMT` values
+#'   (e.g. the plasma compartment), as the app's "Filter CMT".
+#' @param observed_color Typical subject: colour the observed data by this
+#'   column (e.g. `"DOSE"`).
+#' @param observed_median Add the median of the observed data over time.
+#' @param observed_median_by Typical subject: one median line per value of
+#'   this column (e.g. `"DOSE"`).
+#' @param observed_points Show the observed data as points (default) as well
+#'   as lines.
 #' @param interval Population: lower and upper quantiles of the prediction
 #'   interval (default 2.5th to 97.5th percentile, as in the app).
 #' @param individuals Population: show individual profiles instead of the
@@ -45,6 +65,9 @@ observed_for_plot <- function(observed, observed_y, divide_by) {
 #' @param target Optional value drawn as a dashed horizontal line, e.g. a
 #'   target concentration (see [mvp_target()] for the percentage of subjects
 #'   above it).
+#' @param target_time Optional time (model time units) drawn as a dashed
+#'   vertical line, e.g. the time of a target, as the app's "Show
+#'   X-intercept".
 #' @param type Batch: `"tornado"` or `"spider"`.
 #' @param metric Batch: exposure metric, one of `"AUC"`, `"Cmax"`, `"Cmin"`,
 #'   `"Cavg"`, `"Clast"`, `"Tmax"`, `"Tmin"`.
@@ -64,36 +87,51 @@ observed_for_plot <- function(observed, observed_y, divide_by) {
 #' }
 #' @export
 mvp_plot <- function(x, var = NULL, log_y = FALSE, log_x = FALSE, title = NULL, xlab = NULL, ylab = NULL,
-                     points = FALSE, observed = NULL, observed_y = "DV",
-                     interval = c(0.025, 0.975), individuals = FALSE, mean = FALSE,
-                     window = NULL, target = NULL, type = c("tornado", "spider"), metric = "AUC",
+                     points = FALSE, observed = NULL, observed_y = "DV", observed_cmt = NULL,
+                     observed_color = NULL, observed_median = FALSE, observed_median_by = NULL,
+                     observed_points = TRUE, interval = c(0.025, 0.975), individuals = FALSE, mean = FALSE,
+                     window = NULL, target = NULL, target_time = NULL, type = c("tornado", "spider"), metric = "AUC",
                      display = c("Percentage", "Ratio", "Value"), top = 20) {
   if (!inherits(x, "mvp_sim")) stop("`x` must be a result of mvp_simulate(), mvp_sensitivity() or mvp_batch().", call. = FALSE)
   var  <- default_output(x, var)
   xlab <- xlab %||% x$settings$time_label
   ylab <- ylab %||% var
-  obs  <- observed_for_plot(observed, observed_y, x$settings$divide_by)
+  obs  <- observed_for_plot(observed, observed_y, x$settings$divide_by, observed_cmt, observed_color, observed_median_by)
   data <- x$data
+  check_target_time(target_time)
+  if (!is.null(observed) && x$type %in% c("population", "sensitivity", "batch") && !is.null(observed_color)) {
+    warning("`observed_color` is used for typical-subject plots (as in the app); ignored.", call. = FALSE)
+  }
+  if (!is.null(observed) && x$type != "typical" && !is.null(observed_median_by)) {
+    warning("`observed_median_by` is used for typical-subject plots (as in the app); one median line is drawn.", call. = FALSE)
+  }
+  obs_points <- !is.null(obs) && isTRUE(observed_points)
 
   if (!is.null(window) && (!is.numeric(window) || length(window) != 2 || window[1] >= window[2])) {
     stop("`window` must be c(start, end) with start < end (model time units).", call. = FALSE)
   }
   zoom <- function(p) {
     if (!is.null(target) && x$type != "batch") p <- p + ggplot2::geom_hline(yintercept = target, linetype = "longdash", alpha = 0.5)
+    if (!is.null(target_time) && x$type != "batch") {
+      p <- p + ggplot2::geom_vline(xintercept = target_time / x$settings$divide_by, linetype = "longdash", alpha = 0.5)
+    }
     if (is.null(window) || !x$type %in% c("typical", "population")) return(p)
     p + ggplot2::coord_cartesian(xlim = window / x$settings$divide_by)
   }
   zoom(switch(x$type,
     typical = plot_data_with_nm(
-      input_dataset1         = data,
-      nonmem_dataset         = obs,
-      xvar                   = "TIMEADJ",
-      yvar                   = var,
-      log_x_axis             = log_x,
-      log_y_axis             = log_y,
-      geom_point_sim_option  = points,
-      geom_point_data_option = !is.null(obs),
-      nm_yvar                = observed_y,
+      input_dataset1           = data,
+      nonmem_dataset           = obs,
+      color_data_by            = observed_color,
+      xvar                     = "TIMEADJ",
+      yvar                     = var,
+      log_x_axis               = log_x,
+      log_y_axis               = log_y,
+      geom_point_sim_option    = points,
+      geom_point_data_option   = obs_points,
+      stat_summary_data_option = !is.null(obs) && (isTRUE(observed_median) || !is.null(observed_median_by)),
+      stat_summary_data_by     = observed_median_by,
+      nm_yvar                  = observed_y,
       xlabel                 = xlab,
       ylabel                 = ylab,
       title                  = title,
@@ -113,7 +151,8 @@ mvp_plot <- function(x, var = NULL, log_y = FALSE, log_x = FALSE, title = NULL, 
         yvar                   = "yvar",
         log_x_axis             = log_x,
         log_y_axis             = log_y,
-        geom_point_data_option = !is.null(obs),
+        geom_point_data_option = obs_points,
+        stat_summary_data_option = !is.null(obs) && (isTRUE(observed_median) || !is.null(observed_median_by)),
         nm_yvar                = observed_y,
         show_ind_profiles      = individuals,
         y_median               = "median_yvar",
@@ -126,13 +165,15 @@ mvp_plot <- function(x, var = NULL, log_y = FALSE, log_x = FALSE, title = NULL, 
         ylabel                 = ylab)
     },
 
-    sensitivity = plot_sensitivity(x, data, var, obs, observed_y, log_x, log_y, points, window, xlab, ylab, title),
+    sensitivity = plot_sensitivity(x, data, var, obs, observed_y, log_x, log_y, points, window, xlab, ylab, title,
+                                   obs_points, isTRUE(observed_median)),
 
     batch = plot_batch(x, var, match.arg(type), metric, match.arg(display), window, top, title)
   ))
 }
 
-plot_sensitivity <- function(x, data, var, obs, observed_y, log_x, log_y, points, window, xlab, ylab, title) {
+plot_sensitivity <- function(x, data, var, obs, observed_y, log_x, log_y, points, window, xlab, ylab, title,
+                             obs_points = !is.null(obs), obs_median = FALSE) {
   param  <- x$settings$param
   values <- x$settings$values
   divide <- x$settings$divide_by
@@ -158,7 +199,8 @@ plot_sensitivity <- function(x, data, var, obs, observed_y, log_x, log_y, points
       log_x_axis               = log_x,
       log_y_axis               = log_y,
       geom_point_sim_option    = points,
-      geom_point_data_option   = !is.null(obs),
+      geom_point_data_option   = obs_points,
+      stat_summary_data_option = obs_median,
       geom_ribbon_option       = !is.null(window),
       geom_vline_option        = !is.null(window),
       nm_yvar                  = observed_y,
@@ -170,7 +212,7 @@ plot_sensitivity <- function(x, data, var, obs, observed_y, log_x, log_y, points
   data[[param]] <- factor(signif(data$.value, 4), levels = unique(signif(values, 4)))
   p <- ggplot2::ggplot(data, ggplot2::aes(x = .data$TIMEADJ, y = .data[[var]], group = .data$ID,
                                           color = .data[[param]])) %>%
-    add_observed_layers(obs, "TIMEADJ", observed_y, show_points = !is.null(obs))
+    add_observed_layers(obs, "TIMEADJ", observed_y, show_points = obs_points, show_median = obs_median)
   p <- p + ggplot2::geom_line(alpha = 0.8) + ggplot2::theme_bw() +
     ggplot2::labs(x = xlab, y = ylab) + ggplot2::ggtitle(title)
   if (points) p <- p + ggplot2::geom_point(alpha = 0.7)

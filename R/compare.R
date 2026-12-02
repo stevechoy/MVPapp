@@ -46,8 +46,11 @@ as_sim_list <- function(...) {
 #' @param window Profile plot: the part of the x axis shown, `c(start, end)`.
 #' @param target Optional value drawn as a dashed horizontal line (e.g. a
 #'   target concentration).
+#' @param target_time Optional time drawn as a dashed vertical line.
 #' @param observed,observed_y Optional observed data overlaid on the profile
 #'   plot (columns `ID`, `TIME` and `observed_y`).
+#' @param observed_cmt,observed_median Only overlay observed rows with these
+#'   `CMT` values; add the median of the observed data (see [mvp_plot()]).
 #' @param title,xlab,ylab Plot title and axis labels.
 #' @param show_stats Exposure box plots: label the statistics, as in the app.
 #'
@@ -68,8 +71,8 @@ as_sim_list <- function(...) {
 #' @export
 mvp_compare <- function(..., var = NULL, type = c("profile", "exposure", "table"), metric = "AUC", start = NULL,
                         end = NULL, interval = c(0.025, 0.975), log_y = FALSE, log_x = FALSE, window = NULL,
-                        target = NULL, observed = NULL, observed_y = "DV", title = NULL, xlab = NULL, ylab = NULL,
-                        show_stats = TRUE) {
+                        target = NULL, target_time = NULL, observed = NULL, observed_y = "DV", observed_cmt = NULL,
+                        observed_median = FALSE, title = NULL, xlab = NULL, ylab = NULL, show_stats = TRUE) {
   type <- match.arg(type)
   sims <- as_sim_list(...)
   vars <- if (is.null(var)) rep(list(NULL), length(sims)) else rep_len(as.list(var), length(sims))
@@ -128,9 +131,11 @@ mvp_compare <- function(..., var = NULL, type = c("profile", "exposure", "table"
   lines   <- do.call(rbind, lapply(layers, `[[`, "line"))
   ribbons <- do.call(rbind, lapply(layers, `[[`, "ribbon"))
   lines$.sim <- factor(lines$.sim, levels = names(sims))
-  obs <- observed_for_plot(observed, observed_y, divide_by)
+  obs <- observed_for_plot(observed, observed_y, divide_by, observed_cmt)
+  check_target_time(target_time)
   p <- ggplot2::ggplot() %>%
-    add_observed_layers(obs, "TIMEADJ", observed_y, show_points = !is.null(obs))
+    add_observed_layers(obs, "TIMEADJ", observed_y, show_points = !is.null(obs), show_median = isTRUE(observed_median))
+  if (!is.null(target_time)) p <- p + ggplot2::geom_vline(xintercept = target_time / divide_by, linetype = "longdash", alpha = 0.5)
   if (!is.null(ribbons)) {
     ribbons$.sim <- factor(ribbons$.sim, levels = names(sims))
     p <- p + ggplot2::geom_ribbon(data = ribbons, ggplot2::aes(x = .data$TIMEADJ, ymin = .data$lower_yvar,

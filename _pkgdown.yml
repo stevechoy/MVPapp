@@ -25,6 +25,7 @@ reference:
   - mvp_times
   - mvp_population
   - mvp_covariate
+  - mvp_population_summary
 - title: Simulation and sensitivity analysis
   desc: The Simulation, Variability and Parameter Sensitivity pages from R code.
   contents:
@@ -38,8 +39,11 @@ reference:
   - mvp_bundle
 - title: Data exploration and NCA
   contents:
+  - mvp_data
+  - mvp_data_summary
   - mvp_data_plot
   - mvp_ind_plot
+  - mvp_corr_plot
   - mvp_nca
 - title: Back to the app
   contents:

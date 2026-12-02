@@ -831,7 +831,7 @@ draw_correlation_plot <- function(input_df,
   mapping <- if (color_sep %in% names(corr_data_id)) {
     ggplot2::aes(color = as.factor(.data[[color_sep]]))
   } else {
-    NULL
+    ggplot2::aes() # not NULL: GGally 2.2.1's ggpairs() fails on a NULL mapping
   }
 
   corr_plot <- GGally::ggpairs(

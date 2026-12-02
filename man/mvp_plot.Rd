@@ -15,11 +15,17 @@ mvp_plot(
   points = FALSE,
   observed = NULL,
   observed_y = "DV",
+  observed_cmt = NULL,
+  observed_color = NULL,
+  observed_median = FALSE,
+  observed_median_by = NULL,
+  observed_points = TRUE,
   interval = c(0.025, 0.975),
   individuals = FALSE,
   mean = FALSE,
   window = NULL,
   target = NULL,
+  target_time = NULL,
   type = c("tornado", "spider"),
   metric = "AUC",
   display = c("Percentage", "Ratio", "Value"),
@@ -42,6 +48,20 @@ mvp_plot(
 
 \item{observed_y}{Column of \code{observed} to plot.}
 
+\item{observed_cmt}{Only overlay observed rows with these \code{CMT} values
+(e.g. the plasma compartment), as the app's "Filter CMT".}
+
+\item{observed_color}{Typical subject: colour the observed data by this
+column (e.g. \code{"DOSE"}).}
+
+\item{observed_median}{Add the median of the observed data over time.}
+
+\item{observed_median_by}{Typical subject: one median line per value of
+this column (e.g. \code{"DOSE"}).}
+
+\item{observed_points}{Show the observed data as points (default) as well
+as lines.}
+
 \item{interval}{Population: lower and upper quantiles of the prediction
 interval (default 2.5th to 97.5th percentile, as in the app).}
 
@@ -58,6 +78,10 @@ exposure metric.}
 \item{target}{Optional value drawn as a dashed horizontal line, e.g. a
 target concentration (see \code{\link[=mvp_target]{mvp_target()}} for the percentage of subjects
 above it).}
+
+\item{target_time}{Optional time (model time units) drawn as a dashed
+vertical line, e.g. the time of a target, as the app's "Show
+X-intercept".}
 
 \item{type}{Batch: \code{"tornado"} or \code{"spider"}.}
 

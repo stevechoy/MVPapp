@@ -2906,63 +2906,20 @@ server <- function(input, output, session) {
   # Data after checkBoxed:
   ## built_in_filtered_data() ----
   built_in_filtered_data <- reactive({
-    tmp <- uploaded_data()
-
-    # Rename on the plain names vector first: dplyr::rename_all() refuses to
-    # create duplicate names (e.g. "dv" and "DV", or "#ID" and "ID"), so the
-    # duplicate check has to run after these renames, not before.
-    col_names <- names(tmp)
-    if(input$change_all_to_upper) {
-      col_names <- toupper(col_names)
+    tmp <- apply_data_options(uploaded_data(),
+                              upper_names  = input$change_all_to_upper,
+                              remove_pound = input$remove_pound_sign,
+                              evid_filter  = input$EVID_filter,
+                              blq_filter   = input$BLQ_filter,
+                              create_cmt   = input$create_cmt_col,
+                              create_id    = input$create_id_col,
+                              create_time  = input$create_time_col,
+                              all_numeric  = input$turn_all_numeric)
+    dups <- attr(tmp, "renamed_duplicates")
+    attr(tmp, "renamed_duplicates") <- NULL
+    if (length(dups)) {
+      shiny::showNotification(paste0("WARNING: These column names are duplicated and will be renamed: ", paste(dups, collapse = " ")), type = "warning", duration = 10)
     }
-    if(input$remove_pound_sign) {
-      col_names <- gsub("[#@]", "", col_names)
-    }
-
-    if(any(duplicated(col_names))) {
-
-      # Find the duplicate column names
-      dup_cols <- which(duplicated(col_names) | duplicated(col_names, fromLast = TRUE))
-
-      shiny::showNotification(paste0("WARNING: These column names are duplicated and will be renamed: ", paste(unique(col_names[dup_cols]), collapse = " ")), type = "warning", duration = 10)
-      # The first occurrence keeps its name (so e.g. ID and DV still exist);
-      # later ones get a suffix: DV, DV_1, ID, ID_1
-      col_names <- make.unique(col_names, sep = "_")
-    }
-
-    # Update the column names in the dataframe
-    names(tmp) <- col_names
-
-    if (input$EVID_filter) {
-      if ('EVID' %in% names(tmp)) {
-        tmp <- tmp %>% dplyr::filter(EVID < 1)
-      }
-    }
-    
-    if (input$BLQ_filter) {
-      if('BLQ' %in% names(tmp)) {
-        tmp <- tmp %>% dplyr::filter(BLQ < 1)
-      }
-    }
-    
-    if(input$create_cmt_col) {
-      if(!('CMT' %in% names(tmp))) {
-        tmp <- tmp %>% dplyr::mutate(CMT = 2)
-      }
-    }
-    
-    if (input$create_id_col) {
-      tmp <- search_id_col(tmp, names_of_id_cols = c("SUBJIDN", "SUBJID", "USUBJID", "PTNO"))
-    }
-    
-    if (input$create_time_col) {
-      tmp <- search_time_col(tmp, names_of_time_cols = c("TAFD", "TSFD", "ATFD", "ATSD"))
-    }
-    
-    if (input$turn_all_numeric) {
-      tmp <- as.data.frame(lapply(tmp, function(x) as.numeric(as.character(x))))
-    }
-    
     return(tmp)
   }, label = 'built_in_filtered_data')
   
@@ -3099,46 +3056,15 @@ server <- function(input, output, session) {
       }
       
       if(input$CFB_from_DV) {
-        if(all(c("ID", "CMT", "DV") %in% names(nonmem_dataset))) {
-          dv <- suppressWarnings(as.numeric(nonmem_dataset$DV))   # handles "." -> NA
-          
-          # Use EVID == 0 only if the column exists; otherwise treat every row as eligible
-          obs <- if ("EVID" %in% names(nonmem_dataset)) {
-            !is.na(nonmem_dataset$EVID) & nonmem_dataset$EVID == 0
-          } else {
-            rep(TRUE, nrow(nonmem_dataset))
-          }
-          
-          # Baseline per ID/CMT: first non-missing DV among eligible rows, more performant, fully vectorised
-          key   <- paste(nonmem_dataset$ID, nonmem_dataset$CMT, sep = "\r")
-          ok    <- obs & !is.na(dv)
-          first <- which(ok)[!duplicated(key[ok])]    # row index of first eligible record per group
-          bl    <- dv[first][match(key, key[first])]  # NA where a group has no eligible record
-          
-          nonmem_dataset$DV_CFB    <- ifelse(obs, dv - bl, NA_real_)
-          nonmem_dataset$DV_CFBPCT <- ifelse(obs & !is.na(bl) & bl != 0,
-                                             100 * (dv - bl) / bl, NA_real_)
-          
-          # Move DV_CFB and DV_CFBPCT directly after DV
-          new_cols <- c("DV_CFB", "DV_CFBPCT")
-          other    <- setdiff(names(nonmem_dataset), new_cols)
-          dv_pos   <- match("DV", other)
-          new_order <- c(other[seq_len(dv_pos)], new_cols, other[-seq_len(dv_pos)])
-          
-          if (data.table::is.data.table(nonmem_dataset)) {
-            data.table::setcolorder(nonmem_dataset, new_order)
-          } else {
-            nonmem_dataset <- nonmem_dataset[, new_order, drop = FALSE]
-          }
-          
-          if("EVID" %in% names(nonmem_dataset)) {
-            shiny::showNotification(paste0("Absolute and % CFB columns (DV_CFB and DV_CFBPCT) have been created using the first EVID == 0 value from the DV column, per ID and CMT."), type = "message", duration = 15)  
-          } else {
-            shiny::showNotification(paste0("Absolute and % CFB columns (DV_CFB and DV_CFBPCT) have been created using the first value from the DV column, per ID and CMT."), type = "message", duration = 15)  
-          }
-          
+        nonmem_dataset <- add_cfb_columns(nonmem_dataset)
+        cfb <- attr(nonmem_dataset, "cfb")
+        attr(nonmem_dataset, "cfb") <- NULL
+        if (cfb == "evid") {
+          shiny::showNotification(paste0("Absolute and % CFB columns (DV_CFB and DV_CFBPCT) have been created using the first EVID == 0 value from the DV column, per ID and CMT."), type = "message", duration = 15)
+        } else if (cfb == "all") {
+          shiny::showNotification(paste0("Absolute and % CFB columns (DV_CFB and DV_CFBPCT) have been created using the first value from the DV column, per ID and CMT."), type = "message", duration = 15)
         } else {
-          shiny::showNotification(paste0("WARNING: CFB columns not created: ID, CMT and DV columns must all be present."), type = "warning", duration = 10)  
+          shiny::showNotification(paste0("WARNING: CFB columns not created: ID, CMT and DV columns must all be present."), type = "warning", duration = 10)
         }
       }
       

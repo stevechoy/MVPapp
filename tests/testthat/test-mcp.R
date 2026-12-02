@@ -43,7 +43,8 @@ test_that("mvp_mcp_tools() defines the tools", {
   nms <- vapply(tools, function(t) t@name, character(1))
   expect_equal(nms, c("mvp_list_templates", "mvp_load_model", "mvp_simulate", "mvp_sensitivity", "mvp_batch",
                       "mvp_exposures", "mvp_plot", "mvp_save_data", "mvp_bundle", "mvp_nca", "mvp_plot_dataset",
-                      "mvp_compare", "mvp_target", "mvp_open_in_app", "mvp_guide"))
+                      "mvp_compare", "mvp_target", "mvp_open_in_app", "mvp_prepare_data",
+                      "mvp_data_summary", "mvp_population", "mvp_guide"))
   expect_true(all(nzchar(vapply(tools, function(t) t@description, character(1)))))
   expect_match(tools[[1]](), "2cmt")
 })
@@ -201,4 +202,33 @@ test_that("the MCP tools compare results, give target attainment and the guide",
     "http://127.0.0.1:1234"
   })
   expect_match(tools$mvp_open_in_app(result_id = "s1", result_id_2 = "s2"), "s1 as Model 1 and s2 as Model 2")
+})
+
+test_that("the MCP tools prepare and summarise datasets and show populations", {
+  skip_if_not_installed("ellmer")
+  skip_on_cran() # compiles an mrgsolve model
+  pdf(NULL); on.exit(grDevices::dev.off(), add = TRUE)
+  out <- tempfile("mcp-out")
+  tools <- mvp_mcp_tools(output_dir = out)
+  names(tools) <- vapply(tools, function(t) t@name, character(1))
+  f <- tempfile(fileext = ".csv")
+  utils::write.csv(data.frame(SUBJID = rep(1:4, each = 3), TAFD = rep(c(1, 4, 12), 4), DV = c(5, 3, 1, 6, 4, 2, 9, 6, 3, 8, 5, 2),
+                              DOSE = rep(c(50, 100), each = 6), WT = rep(c(60, 70, 80, 90), each = 3)), f, row.names = FALSE)
+  res <- suppressMessages(tools$mvp_prepare_data(data_file = f, filter = "DOSE == 100", file_name = "high"))
+  expect_match(res, "6 rows, 2 subjects")
+  expect_true(file.exists(file.path(out, "high.csv")))
+  expect_error(suppressMessages(tools$mvp_prepare_data(data_file = f, filter = "DOSE == 1")), "No rows left")
+  expect_match(suppressMessages(tools$mvp_data_summary(data_file = f, columns = list("WT"))), "WT\\s+60")
+  expect_s3_class(suppressMessages(tools$mvp_plot_dataset(data_file = f, kind = "histogram", columns = list("WT", "DOSE")))[[2]],
+                  "ellmer::ContentImageInline")
+  expect_error(suppressMessages(tools$mvp_plot_dataset(data_file = f, kind = "general")), "Give `x` and `y`")
+  expect_error(suppressMessages(tools$mvp_nca(data_file = f, filter = "DOSE == 7")), "No rows left")
+  tools$mvp_load_model(template = "1cmt")
+  res <- tools$mvp_simulate(model_id = "m1", doses = list(amt = list(100), ii = list(24), n = list(2)), end = 48, mw = 500,
+                            population = list(n = 20, db = "NHANES", seed = 1))
+  expect_match(res, "dividing by MW 500")
+  expect_match(tools$mvp_population(result_id = "s1"), "Males \\(n = ")
+  expect_s3_class(tools$mvp_population(result_id = "s1", var = "WT")[[2]], "ellmer::ContentImageInline")
+  expect_s3_class(suppressMessages(tools$mvp_plot(result_id = "s1", data_file = f, data_median = TRUE, target_time = 24,
+                                                  data_filter = "DOSE in 50, 100"))[[2]], "ellmer::ContentImageInline")
 })

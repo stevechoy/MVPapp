@@ -14,6 +14,7 @@ app_editor_text <- function(mod, m) {
 app_regimens <- function(sim) {
   ev <- as.data.frame(sim$events)
   ev <- ev[ev$amt > 0, , drop = FALSE]
+  ev$amt <- ev$amt / (sim$settings$mw$conversion %||% 1) # the app converts the doses itself
   if (nrow(ev) > 5) {
     warning("The app has 5 dosing regimens; only the first 5 of ", nrow(ev), " are passed on.", call. = FALSE)
     ev <- ev[1:5, , drop = FALSE]
@@ -27,7 +28,8 @@ app_regimens <- function(sim) {
 
 app_cov_dist <- c(normal = "Normal", lognormal = "Log-Normal", uniform = "Uniform", binary = "Binary Categorical")
 
-app_session_state <- function(sims, observed = NULL, observed_y = "DV") {
+app_session_state <- function(sims, observed = NULL, observed_y = "DV", observed_cmt = NULL, target = NULL,
+                              target_time = NULL) {
   state <- list(version = mvp_version(), saved_at = Sys.time(), model = list(), data = list(), dosing = list(),
                 sim = list(), psa = list(), variability = list(), settings = list(), extras = list())
   notes <- character(0)
@@ -53,6 +55,11 @@ app_session_state <- function(sims, observed = NULL, observed_y = "DV") {
     state$dosing[[paste0("wt_based_dosing_name", sfx)]]     <- s$wt_name %||% "WT"
     state$dosing[[paste0("model_dur_checkbox", sfx)]]       <- isTRUE(s$model_dur)
     state$dosing[[paste0("model_rate_checkbox", sfx)]]      <- isTRUE(s$model_rate)
+    state$dosing[[paste0("mw_checkbox", sfx)]]              <- !is.null(s$mw$mw)
+    if (!is.null(s$mw$mw)) {
+      state$dosing[[paste0("mw", sfx)]]           <- s$mw$mw
+      state$dosing[[paste0("multi_factor", sfx)]] <- s$mw$mw_factor
+    }
     state$sim[[if (m == 2) "yaxis_name_model_2" else "yaxis_name"]] <- default_output(x, NULL)
     state$sim[[paste0("show_model_", m)]] <- TRUE
 
@@ -116,6 +123,16 @@ app_session_state <- function(sims, observed = NULL, observed_y = "DV") {
     state$sim$combine_nmdata <- TRUE
     state$sim$nonmem_y_axis  <- observed_y
     state$variability$combine_nmdata_iiv <- TRUE
+    if (!is.null(observed_cmt)) state$sim$filter_cmt <- as.character(observed_cmt)
+  }
+  # target lines (Variability page's threshold calculations)
+  if (!is.null(target)) {
+    state$variability$y_value_threshold <- target
+    state$variability$show_y_intercept_threshold <- TRUE
+  }
+  if (!is.null(target_time)) {
+    state$variability$x_value_threshold <- as.character(target_time)
+    state$variability$show_x_intercept_threshold <- TRUE
   }
   list(state = state, notes = notes)
 }
@@ -133,6 +150,9 @@ app_session_state <- function(sims, observed = NULL, observed_y = "DV") {
 #' @param observed Optional observed data (a NONMEM-style data frame), loaded
 #'   as the app's dataset and overlaid on the simulation plots.
 #' @param observed_y Column of `observed` to overlay.
+#' @param observed_cmt Only overlay observed rows with these `CMT` values.
+#' @param target,target_time Optional target value and time, shown in the
+#'   app's threshold calculations (Variability page).
 #' @param file Path of the session file (`.rds`) to write.
 #' @param background If `TRUE`, start the app in a separate R process and
 #'   return at once (used by the MCP tools); if `FALSE` (default), run it in
@@ -155,9 +175,11 @@ app_session_state <- function(sims, observed = NULL, observed_y = "DV") {
 #' }
 #' }
 #' @export
-mvp_open_in_app <- function(x, x2 = NULL, observed = NULL, observed_y = "DV", background = FALSE, ...) {
+mvp_open_in_app <- function(x, x2 = NULL, observed = NULL, observed_y = "DV", observed_cmt = NULL, target = NULL,
+                            target_time = NULL, background = FALSE, ...) {
   file <- tempfile("mvp_session_", fileext = ".rds")
-  mvp_save_session(x, file, x2 = x2, observed = observed, observed_y = observed_y)
+  mvp_save_session(x, file, x2 = x2, observed = observed, observed_y = observed_y, observed_cmt = observed_cmt,
+                   target = target, target_time = target_time)
   if (!background) return(run_mvp(session_file = file, ...))
   extra <- list(...)
   port <- extra$port %||% free_port()
@@ -185,7 +207,8 @@ free_port <- function() {
 
 #' @rdname mvp_open_in_app
 #' @export
-mvp_save_session <- function(x, file, x2 = NULL, observed = NULL, observed_y = "DV") {
+mvp_save_session <- function(x, file, x2 = NULL, observed = NULL, observed_y = "DV", observed_cmt = NULL,
+                             target = NULL, target_time = NULL) {
   sims <- Filter(Negate(is.null), list(x, x2))
   if (!all(vapply(sims, function(s) inherits(s, "mvp_sim") && s$type %in% c("typical", "population"), logical(1)))) {
     stop("`x` (and `x2`) must be results of mvp_simulate().", call. = FALSE)
@@ -194,7 +217,11 @@ mvp_save_session <- function(x, file, x2 = NULL, observed = NULL, observed_y = "
   if (length(sims) == 2 && !identical(sims[[1]]$times, sims[[2]]$times)) {
     warning("The app samples both models at the same times; Model 1's sampling times are used.", call. = FALSE)
   }
-  res <- app_session_state(sims, observed, observed_y)
+  check_target_time(target_time)
+  if (!is.null(target_time) && !target_time %in% sims[[1]]$times) {
+    stop("`target_time` must be one of the sampling times (the app picks it from them).", call. = FALSE)
+  }
+  res <- app_session_state(sims, observed, observed_y, observed_cmt, target, target_time)
   for (n in res$notes) message(n)
   saveRDS(res$state, file)
   invisible(file)
