@@ -14,7 +14,7 @@ mvp_batch(
   lower = 0.5,
   upper = 1.5,
   ranges = NULL,
-  gradient = FALSE,
+  gradient = TRUE,
   wt_based_dosing = FALSE,
   wt_name = "WT",
   model_dur = NULL,
@@ -45,8 +45,10 @@ upper bound.}
 (and optionally \code{Reference}) giving bounds for some parameters, instead of
 the multipliers.}
 
-\item{gradient}{If \code{TRUE}, also run three values between each bound and the
-reference (finer spider plots).}
+\item{gradient}{If \code{TRUE} (default, as the app's checkbox), also run three
+values evenly spaced between the reference and each bound, so spider plots
+show the curve between the bounds: 8 runs per parameter instead of 2.
+\code{FALSE} runs the bounds only (enough for tornado plots, and faster).}
 
 \item{wt_based_dosing}{If \code{TRUE}, doses are per kg: each dose is multiplied
 by the subject's weight (\code{wt_name}).}

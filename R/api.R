@@ -842,8 +842,10 @@ mvp_sensitivity <- function(model, param, values, dose = NULL, times = mvp_times
 #' @param ranges Optional data frame with columns `Name`, `Lower`, `Upper`
 #'   (and optionally `Reference`) giving bounds for some parameters, instead of
 #'   the multipliers.
-#' @param gradient If `TRUE`, also run three values between each bound and the
-#'   reference (finer spider plots).
+#' @param gradient If `TRUE` (default, as the app's checkbox), also run three
+#'   values evenly spaced between the reference and each bound, so spider plots
+#'   show the curve between the bounds: 8 runs per parameter instead of 2.
+#'   `FALSE` runs the bounds only (enough for tornado plots, and faster).
 #'
 #' @returns An `mvp_sim` object of type `"batch"`; `data` has the columns
 #'   `.desc`, `.cat` (`"Reference"`, `"Lower"`, `"Upper"`, ...),
@@ -862,7 +864,7 @@ mvp_sensitivity <- function(model, param, values, dose = NULL, times = mvp_times
 #' }
 #' @export
 mvp_batch <- function(model, dose = NULL, times = mvp_times(), params = NULL, include = NULL, exclude = NULL,
-                      lower = 0.5, upper = 1.5, ranges = NULL, gradient = FALSE,
+                      lower = 0.5, upper = 1.5, ranges = NULL, gradient = TRUE,
                       wt_based_dosing = FALSE, wt_name = "WT", model_dur = NULL, model_rate = NULL,
                       mw = NULL, mw_factor = 1e6, time_unit = "hours") {
   setup <- sim_setup(model, dose, times, params, NULL, NULL, model_dur, model_rate, mw, mw_factor)

@@ -189,7 +189,8 @@ Other analyses:
 - `mvp_sensitivity(mod, "CL", values = c(1.5, 3, 6), dose = ..., times = ...)` then `mvp_plot()` /
   `mvp_exposures()`: one parameter, min/mid/max.
 - `mvp_batch(mod, dose = ..., times = ..., exclude = c("WTCL", "WTV"))` then
-  `mvp_plot(b, type = "tornado", metric = "AUC")` or `type = "spider"`: all parameters x0.5 / x1.5.
+  `mvp_plot(b, type = "tornado", metric = "AUC")` or `type = "spider"`: all parameters x0.5 / x1.5,
+  with 3 values in between for spider plots (`gradient = FALSE`: bounds only, 4x fewer runs).
 - `d <- mvp_data("my_data.csv", DOSE == 100)`: a dataset prepared as in the app, filtered.
 - `mvp_data_summary(d)`, `mvp_corr_plot(d, c("WT", "AGE", "CRCL"))`, `mvp_hist_plot(d, c("WT",
   "AGE"))`: summary statistics, correlation plot and histograms (one row per subject).
@@ -224,7 +225,7 @@ blocks. The MCP tool `mvp_open_in_app` starts it in a separate process and does 
 | `mvp_load_model` | template, `code` or `model_file`; returns id `m1`, parameters, outputs (or TRANSLATION NEEDED / DID NOT COMPILE with instructions) | `params: "VC = 10, CL = 3"`; `translated_from` for your translation |
 | `mvp_simulate` | typical or population run; returns id `s1`, settings used, exposures | `doses` as parallel arrays: `{amt: [100, 50], ii: [0, 168], n: [1, 12], start: [0, 168]}`; `population: {n, db, age_min, age_max, ...}`; `mw` |
 | `mvp_population` | summary statistics of a result's population; `plot: true` or `var: "CRCL"` adds a plot | |
-| `mvp_sensitivity`, `mvp_batch` | sensitivity runs | `values: [1.5, 3, 6]`; `exclude: ["WTCL", "WTV"]` |
+| `mvp_sensitivity`, `mvp_batch` | sensitivity runs | `values: [1.5, 3, 6]`; `exclude: ["WTCL", "WTV"]`; batch `gradient: false` for a tornado plot only (faster) |
 | `mvp_exposures` | metrics in a time window | |
 | `mvp_plot` | PNG (returned as an image) | `type: tornado/spider` for batch results; `target`, `target_time`; `data_file` overlays observed data (`data_filter`, `data_cmt`, `data_color`, `data_median`) |
 | `mvp_compare` | several results in one plot or table | `result_ids: ["s1", "s2"]`, `names: ["50 mg", "100 mg"]`, `type: profile/exposure/table` |

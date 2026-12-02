@@ -338,8 +338,11 @@ mvp_plot(s, "CP", window = c(144, 168))
 ![](figures/scripting-sensitivity.png){width=100%}
 
 `mvp_batch()` is the app's "Batch Run": every parameter in turn at 0.5 and 1.5 times its value
-(change with `lower`, `upper`, or `ranges` for your own bounds; `gradient = TRUE` adds three
-values in between). The tornado and spider plots show the effect on an exposure metric:
+(change with `lower`, `upper`, or `ranges` for your own bounds). As with the app's gradient
+checkbox, three values between the reference and each bound are also run, so the spider plot
+shows the curve between the bounds; `gradient = FALSE` runs the bounds only, which is enough for
+a tornado plot and four times faster. The tornado and spider plots show the effect on an
+exposure metric:
 
 ```{r}
 b <- mvp_batch(mod, dose = dose, times = mvp_times(168, 0.5), exclude = c("WTCL", "WTV", "F"))

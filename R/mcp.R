@@ -487,11 +487,11 @@ mvp_mcp_tools <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts_
 
   tools$batch <- ellmer::tool(
     function(model_id, doses = NULL, end = NULL, every = NULL, times = NULL, params = NULL, time_unit = "hours",
-             include = NULL, exclude = NULL, lower = 0.5, upper = 1.5, gradient = FALSE, var = NULL, metric = "AUC",
+             include = NULL, exclude = NULL, lower = 0.5, upper = 1.5, gradient = TRUE, var = NULL, metric = "AUC",
              mw = NULL, mw_factor = NULL) {
       bt <- mvp_batch(get_model(model_id), dose = mcp_doses(doses), times = mcp_times(end, every, times),
                       params = mcp_named_values(params, "params"), include = mcp_vector(include), exclude = mcp_vector(exclude),
-                      lower = lower %||% 0.5, upper = upper %||% 1.5, gradient = isTRUE(gradient),
+                      lower = lower %||% 0.5, upper = upper %||% 1.5, gradient = !isFALSE(gradient),
                       mw = mw, mw_factor = mw_factor %||% 1e6, time_unit = time_unit %||% "hours")
       id <- keep_result(bt)
       ex <- mvp_exposures(bt, var)
@@ -509,7 +509,7 @@ mvp_mcp_tools <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts_
       include = ellmer::type_array(t(), "Parameters to vary (default all)", required = FALSE),
       exclude = ellmer::type_array(t(), "Parameters to leave out (e.g. covariate exponents)", required = FALSE),
       lower = opt_n("Lower multiplier (default 0.5)"), upper = opt_n("Upper multiplier (default 1.5)"),
-      gradient = opt_b("Also run 3 values between each bound and the reference"),
+      gradient = opt_b("Run 3 values between the reference and each bound, for spider plots (default true; false: bounds only, faster)"),
       var = opt_t("Output to summarise"),
       metric = ellmer::type_enum(c("AUC", "Cmax", "Cmin", "Cavg", "Clast"), "Metric for the summary (default AUC)", required = FALSE)))
   )

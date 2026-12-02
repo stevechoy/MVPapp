@@ -147,15 +147,19 @@ test_that("mvp_sensitivity() and mvp_batch() run the app's sensitivity analyses"
   expect_true(all(diff(ex$AUC) < 0)) # higher clearance, lower AUC
   expect_error(mvp_sensitivity(mod, "XX", 1), "one of the model's parameters")
 
-  b <- mvp_batch(mod, dose = dose, times = mvp_times(72), exclude = c("WTCL", "WTV"))
+  b <- mvp_batch(mod, dose = dose, times = mvp_times(72), exclude = c("WTCL", "WTV"), gradient = FALSE)
   expect_equal(b$type, "batch")
   expect_equal(b$batch_table$Name, c("CL", "V", "WT"))
   expect_equal(b$batch_table$Lower, b$batch_table$Reference * 0.5)
   expect_equal(sort(unique(b$data$.cat)), c("Lower", "Reference", "Upper"))
   expect_equal(length(unique(b$data$ID)), 1 + 2 * 3)
-  bg <- mvp_batch(mod, dose = dose, times = mvp_times(72), include = "CL", gradient = TRUE,
+  # the default, as the app's checkbox: three values between the reference and each bound
+  bg <- mvp_batch(mod, dose = dose, times = mvp_times(72), include = "CL",
                   ranges = data.frame(Name = "CL", Lower = 1, Upper = 5))
+  expect_true(bg$settings$gradient)
   expect_equal(length(unique(bg$data$ID)), 1 + 8)
+  runs <- unique(bg$data[bg$data$.cat != "Reference", ".value"])
+  expect_equal(sort(runs), c(1, 1.25, 1.5, 1.75, 2.75, 3.5, 4.25, 5)) # CL reference 2, bounds 1 and 5
   expect_equal(bg$batch_table$Upper, 5)
   expect_error(mvp_batch(mod, include = "XX"), "Unknown parameter")
 })
