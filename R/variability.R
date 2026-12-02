@@ -174,7 +174,7 @@ update_variability <- function(input_model_object,
     }
   }, error = function(e) {
     if(shiny::isRunning()) {
-      shiny::showNotification(paste0("ERROR: The ", name_of_matrix, " matrix could not be applied: ", conditionMessage(e)),
+      safely_showNotification(paste0("ERROR: The ", name_of_matrix, " matrix could not be applied: ", conditionMessage(e)),
                               type = "error", duration = 10)
     }
     input_model_object
@@ -210,7 +210,7 @@ check_matrix <- function(input_model_object,
 
     if(any(!is.finite(input_matrix[[i]]))) {
       if(display_error) {
-        shiny::showNotification("ERROR: Each matrix element must be a finite number", type = "error", duration = 10)
+        safely_showNotification("ERROR: Each matrix element must be a finite number", type = "error", duration = 10)
       }
       return(FALSE)
     }
@@ -218,7 +218,7 @@ check_matrix <- function(input_model_object,
     if(check_diagonal) {
       if(any(diag(input_matrix[[i]]) < 0)) {
         if(display_error) {
-          shiny::showNotification("ERROR: Each diagonal (variance) must be >= 0", type = "error", duration = 10)
+          safely_showNotification("ERROR: Each diagonal (variance) must be >= 0", type = "error", duration = 10)
         }
         return(FALSE)
       }
@@ -232,7 +232,7 @@ check_matrix <- function(input_model_object,
     tol <- sqrt(.Machine$double.eps) * max(1, abs(ev))
     if(any(ev < -tol)) {
       if(display_error) {
-        shiny::showNotification("ERROR: The matrix is not positive semi-definite", type = "error", duration = 10)
+        safely_showNotification("ERROR: The matrix is not positive semi-definite", type = "error", duration = 10)
       }
       return(FALSE)
     } # End of check eigenvalues

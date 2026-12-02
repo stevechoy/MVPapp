@@ -148,7 +148,7 @@ run_single_sim <- function(input_model_object,
     if (show_matches) {
       matching_names <- intersect(names(mrgsolve::param(input_model_object)), names(ext_db))
       if (length(matching_names) > 0) {
-        shiny::showNotification(paste0(paste(matching_names, collapse = ", "),
+        safely_showNotification(paste0(paste(matching_names, collapse = ", "),
                                        " from the model are replaced by the custom distributions."),
                                 type = "message", duration = 10)
       }
@@ -178,7 +178,7 @@ run_single_sim <- function(input_model_object,
   }
   
   if (!is.null(solved_output$error)) {
-    shiny::showNotification(
+    safely_showNotification(
       paste0(solved_output$error, " Potentially due to non-sensible parameter values."),
       type = "error", duration = 10)
     return(NULL)
@@ -644,7 +644,7 @@ trim_columns <- function(data,
 
 handle_blanks <- function(df, column_name) {
   if (is.character(df[[column_name]]) && any(df[[column_name]] == "", na.rm = TRUE)) {
-    shiny::showNotification(paste0("WARNING: Some ", column_name, " values are blank. Renamed to '.(blank)'."), type = "warning", duration = 10)
+    safely_showNotification(paste0("WARNING: Some ", column_name, " values are blank. Renamed to '.(blank)'."), type = "warning", duration = 10)
     df <- df %>% dplyr::mutate(!!column_name := ifelse(!is.na(!!dplyr::sym(column_name)) & !!dplyr::sym(column_name) == "", ".(blank)", !!dplyr::sym(column_name)))
   }
   return(df)

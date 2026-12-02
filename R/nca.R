@@ -894,7 +894,7 @@ warn_window_bounds <- function(times, start_time, end_time) {
                 " no sampled value. Metrics (AUC, Cmax, Cavg, ...) use only the samples inside the window ",
                 "without interpolation, so the window actually used is shorter.")
   if (!is.null(shiny::getDefaultReactiveDomain())) {
-    shiny::showNotification(msg, type = "warning", duration = 10, id = "window_bounds_warning")
+    safely_showNotification(msg, type = "warning", duration = 10, id = "window_bounds_warning")
   } else {
     warning(msg, call. = FALSE)
   }

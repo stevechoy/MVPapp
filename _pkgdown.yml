@@ -2,3 +2,41 @@ url: https://stevechoy.github.io/MVPapp/
 template:
   bootstrap: 5
 
+
+reference:
+- title: Launch the app
+  contents:
+  - run_mvp
+- title: Models
+  desc: Built-in templates, compiling a model and what it contains.
+  contents:
+  - mvp_templates
+  - mvp_model
+  - mvp_params
+- title: Dosing, sampling and populations
+  contents:
+  - mvp_dose
+  - mvp_times
+  - mvp_population
+- title: Simulation and sensitivity analysis
+  desc: The Simulation, Variability and Parameter Sensitivity pages from R code.
+  contents:
+  - mvp_simulate
+  - mvp_sensitivity
+  - mvp_batch
+  - mvp_exposures
+  - mvp_plot
+  - mvp_bundle
+- title: Data exploration and NCA
+  contents:
+  - mvp_data_plot
+  - mvp_ind_plot
+  - mvp_nca
+- title: Virtual patient databases
+  contents:
+  - nhanes.filtered
+  - cdc.expand
+  - who.expand
+- title: Internal
+  contents:
+  - pipe

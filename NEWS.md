@@ -1,5 +1,14 @@
 # MVPapp (development version)
 
+## New features
+
+* A scripting interface runs MVPapp's analyses from R code, without the app. It uses the app's own simulation, exposure, plot and bundle code, so results match the app:
+  * Models: `mvp_templates()` lists the built-in models by id (e.g. `"2cmt"`), `mvp_model()` compiles a template, mrgsolve code or a `.cpp` file (optionally with new parameter values), and `mvp_params()` shows its parameters, compartments, outputs, OMEGA and SIGMA.
+  * Inputs: `mvp_dose()` (dosing regimens, combined with `c()`), `mvp_times()` (sampling times) and `mvp_population()` (subjects sampled from the NHANES, CDC or WHO databases).
+  * Simulation: `mvp_simulate()` simulates a typical subject or, with a `population`, a population with variability; `mvp_sensitivity()` varies one parameter; `mvp_batch()` runs the batch (tornado/spider) analysis; `mvp_exposures()` gives Cmin, Cmax, Cavg, AUC, Tmax, etc. per subject or run; `mvp_bundle()` writes the reproducible bundle.
+  * Plots and NCA: `mvp_plot()` draws the simulation, variability, sensitivity, tornado and spider plots; `mvp_data_plot()` and `mvp_ind_plot()` draw the Data Exploration general and individual plots; `mvp_nca()` runs the NCA (with an optional PDF report).
+* The random seed arguments of these functions leave the R session's random number state unchanged.
+
 ## Improvements
 
 * Variability page: a new "Reset" button next to "Update Model" puts the OMEGA and SIGMA values from the model code back into the tables and the model (#44).

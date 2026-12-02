@@ -94,7 +94,7 @@ derive_column <- function(df, target, candidates, first = FALSE) {
 
   df <- dplyr::mutate(df, !!target := .data[[source]])
   if (first) df <- dplyr::relocate(df, dplyr::all_of(target))
-  shiny::showNotification(paste0(target, " column has been created from '", source, "' column."),
+  safely_showNotification(paste0(target, " column has been created from '", source, "' column."),
                           type = "message", duration = 10)
   df
 }

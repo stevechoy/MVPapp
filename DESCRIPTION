@@ -86,6 +86,8 @@ Collate: "utils-pipe.R"
          "session_state.R"
          "repro_bundle.R"
          "run_mvp.R"
+         "api.R"
+         "api_plots.R"
          "zzz.R"
          "data.R"
 VignetteBuilder: knitr

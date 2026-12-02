@@ -78,7 +78,7 @@ do_data_page_plot <- function(nmd,
 
   if ('EVID' %in% names(nmd)) {
     nmd <- dplyr::filter(nmd, EVID == 0)
-    shiny::showNotification("Dosing rows (EVID >= 1) are excluded from the general plot.",
+    safely_showNotification("Dosing rows (EVID >= 1) are excluded from the general plot.",
                             type = "message", duration = 10, id = "note_general_plot_evid")
   }
 
@@ -93,7 +93,7 @@ do_data_page_plot <- function(nmd,
       x_label <- paste0(x_axis, " Quantiles")
       x_axis  <- "Quantile"
     } else {
-      shiny::showNotification(
+      safely_showNotification(
         paste0("ERROR: Cannot quantize ", x_axis_orig, " as it is not a continuous variable"),
         type = "error", duration = 10)
     }
@@ -129,7 +129,7 @@ do_data_page_plot <- function(nmd,
     y_col <- nmd[[y_axis]]
     treat_y_as_discrete <- is.character(y_col) || length(unique(y_col)) <= discrete_threshold
     if (treat_y_as_discrete) {
-      shiny::showNotification(
+      safely_showNotification(
         paste0("WARNING: Treating Y-axis as discrete as it is a character type, or there are <=",
                discrete_threshold, " unique Y values."),
         type = "warning", duration = 10)
@@ -205,11 +205,11 @@ do_data_page_plot <- function(nmd,
   }
   
   if (facet_same_as_x) {
-    shiny::showNotification("ERROR: Facet variable cannot be the same as X-axis.", type = "error", duration = 10)
+    safely_showNotification("ERROR: Facet variable cannot be the same as X-axis.", type = "error", duration = 10)
   } else if (has_facet) {
     num_facets <- prod(sapply(facet_name, function(v) length(unique(nmd[[v]]))))
     if (num_facets > 30) {
-      shiny::showNotification(
+      safely_showNotification(
         "ERROR: Too many facets (>30) found. Please filter further or choose another variable(s).",
         type = "error", duration = 10)
     } else {
@@ -243,7 +243,7 @@ setup_color <- function(nmd, color_by) {
   none <- list(data = nmd, color_by = NULL, values = NULL)
   if (is.null(color_by) || color_by == "") return(none)
   if (all(is.na(nmd[[color_by]]))) {
-    shiny::showNotification(paste0("WARNING: All values are NA in ", color_by, ". No coloring performed."),
+    safely_showNotification(paste0("WARNING: All values are NA in ", color_by, ". No coloring performed."),
                             type = "warning", duration = 10)
     return(none)
   }
@@ -613,7 +613,7 @@ do_data_page_ind_plot <- function(nmd,
     y_col <- nmd[[y_axis]]
     treat_y_as_discrete <- is.character(y_col) || length(unique(y_col)) <= discrete_threshold
     if (treat_y_as_discrete) {
-      shiny::showNotification(
+      safely_showNotification(
         paste0("WARNING: Treating Y-axis as discrete, or there are <=",
                discrete_threshold, " unique Y values."),
         type = "warning", duration = 10)
@@ -724,7 +724,7 @@ do_data_page_ind_plot <- function(nmd,
   
   if (facet_name != "") {
     if (facet_name == x_axis) {
-      shiny::showNotification("ERROR: Facet variable cannot be the same as X-axis.",
+      safely_showNotification("ERROR: Facet variable cannot be the same as X-axis.",
                               type = "error", duration = 10)
     } else {
       facet_scales <- if (same_scale) "fixed" else "free"
