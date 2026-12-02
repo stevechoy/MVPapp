@@ -178,9 +178,6 @@ environment. Objects useful for debugging are kept in an internal
 environment, \code{MVPapp:::.mvp_state}, and remain available in the R session
 after the app is closed. List them with \code{ls(MVPapp:::.mvp_state)}:
 \itemize{
-\item \code{last_ev_df$model_1}, \code{last_ev_df$model_2}: the dosing event tables used
-in each model's most recent simulation (also used for the reproducible
-bundle download).
 \item \code{deps_env}: an internal cache used to run the app; not useful for debugging.
 \item With \code{show_debugging_msg = TRUE}, AI translation responses: \code{llm_result}
 (initial translation), \code{llm_refine} (latest retry that still failed),

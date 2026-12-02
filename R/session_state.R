@@ -831,9 +831,9 @@ restore_session_dynamic <- function(state, session, part = c("params", "matrices
     return(invisible(NULL))
   }
   
-  # Applied OMEGA/SIGMA: put the saved matrices back and mark them as applied. This must
-  # come after the parameter values (a parameter change re-extracts the model's own matrices)
-  # and does not rely on the tables having been rendered (hidden tabs are not).
+  # Applied OMEGA/SIGMA: put the saved matrices back and mark them as applied. This comes
+  # after the parameter values and does not rely on the tables having been rendered
+  # (hidden tabs are not).
   for (m in 1:2) {
     om <- state$extras[[paste0("omega_model_", m)]]
     sg <- state$extras[[paste0("sigma_model_", m)]]

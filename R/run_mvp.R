@@ -69,9 +69,6 @@
 #' environment. Objects useful for debugging are kept in an internal
 #' environment, `MVPapp:::.mvp_state`, and remain available in the R session
 #' after the app is closed. List them with `ls(MVPapp:::.mvp_state)`:
-#' * `last_ev_df$model_1`, `last_ev_df$model_2`: the dosing event tables used
-#'   in each model's most recent simulation (also used for the reproducible
-#'   bundle download).
 #' * `deps_env`: an internal cache used to run the app; not useful for debugging.
 #' * With `show_debugging_msg = TRUE`, AI translation responses: `llm_result`
 #'   (initial translation), `llm_refine` (latest retry that still failed),

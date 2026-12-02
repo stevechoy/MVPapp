@@ -489,6 +489,23 @@ escape_editor_string <- function(x) {
 }
 
 #-------------------------------------------------------------------------------
+#' @name unescape_editor_string
+#'
+#' @title Undo escape_editor_string()
+#'
+#' @description
+#' The string that the editor's `model_code <- "..."` evaluates to, so that a test
+#' compile uses exactly the code that Generate will compile.
+#'
+#' @param x A character string escaped with escape_editor_string()
+#' @returns A character string
+#' @noRd
+#-------------------------------------------------------------------------------
+unescape_editor_string <- function(x) {
+  gsub("\\\\(.)", "\\1", x, perl = TRUE)
+}
+
+#-------------------------------------------------------------------------------
 #' @name clean_llm_response
 #'
 #' @title Clean and Escape LLM Markdown Responses

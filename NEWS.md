@@ -1,5 +1,18 @@
 # MVPapp (development version)
 
+## Improvements
+
+* Variability page: a new "Reset" button next to "Update Model" puts the OMEGA and SIGMA values from the model code back into the tables and the model (#44).
+
+## Bug fixes
+
+* OMEGA/SIGMA values edited on the Variability page are no longer reset when a parameter is changed on the Simulation page; the model's own matrices are read when the model is compiled (#44).
+* A successful AI translation no longer compiles the model twice: the test compile and "Generate Model" now share one build (`mrgsolve::mcode_cache()`) (#66).
+* Compiled models are unloaded when they are replaced and when a session ends, so a long-running server no longer reaches R's limit on loaded DLLs. AI translation retries reuse one model name instead of adding a library per attempt (#80).
+* The "Batch run results are out of date" warning now also covers weight-based dosing, the modelled duration/rate options, the gradient option and edits to the batch run table (#81).
+* The dosing events kept for the reproducible bundle are stored per session only; the copy in package state, shared by every session of a hosted R process, was removed (`last_ev_df` is no longer listed in `?run_mvp`) (#43).
+* Removed outputs that had no place in the UI (`descriptive_stats` and the six `cfbpct_*` value boxes) (#44).
+
 # MVPapp 1.0.0
 
 First CRAN release.

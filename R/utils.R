@@ -258,6 +258,53 @@ new_model_suffix <- function(session = NULL) {
 }
 
 #-------------------------------------------------------------------------------
+#' Unload compiled model libraries (#80)
+#'
+#' Each compiled model with a new name loads a new shared library, and R limits
+#' the number of loaded libraries. `track_model_dll()` records the library of the
+#' model in a slot (e.g. "model_1") of a session's `store` and unloads the one it
+#' replaces, unless another slot still uses it; `unload_session_dlls()` unloads
+#' all of a session's libraries. An older model object can still be used:
+#' mrgsolve loads its library again when needed.
+#'
+#' @param store environment (one per session): slot -> library name
+#' @param slot character, e.g. "model_1"
+#' @param mod mrgsolve model object (anything else is ignored)
+#' @param name library name (mrgsolve's model package name)
+#' @returns invisibly, TRUE if a library was unloaded
+#' @noRd
+#-------------------------------------------------------------------------------
+model_dll_name <- function(mod) {
+  if (!mrgsolve::is.mrgmod(mod) || inherits(mod, "packmod")) return(NULL)
+  mod@package
+}
+
+unload_model_dll <- function(name) {
+  dlls <- getLoadedDLLs()
+  if (is.null(name) || !name %in% names(dlls)) return(invisible(FALSE))
+  invisible(tryCatch({
+    dyn.unload(dlls[[name]][["path"]])
+    TRUE
+  }, error = function(e) FALSE))
+}
+
+track_model_dll <- function(store, slot, mod) {
+  new <- model_dll_name(mod)
+  if (is.null(new) || !is.environment(store)) return(invisible(FALSE))
+  old <- store[[slot]]
+  assign(slot, new, envir = store)
+  if (is.null(old) || identical(old, new) || old %in% unlist(as.list(store))) return(invisible(FALSE))
+  unload_model_dll(old)
+}
+
+unload_session_dlls <- function(store) {
+  if (!is.environment(store)) return(invisible(FALSE))
+  names <- unique(unlist(as.list(store)))
+  rm(list = ls(store), envir = store)
+  invisible(any(vapply(names, function(n) isTRUE(unload_model_dll(n)), logical(1))))
+}
+
+#-------------------------------------------------------------------------------
 #' Give the mcode() model name inside stored editor code a fresh unique suffix
 #' (used when a session file is restored).
 #'
@@ -267,11 +314,9 @@ new_model_suffix <- function(session = NULL) {
 #-------------------------------------------------------------------------------
 rename_stored_models <- function(code, session = NULL) {
   if (is.null(code) || length(code) != 1 || is.na(code)) return(code)
-  m <- regmatches(code, regexec("(mrgsolve::)?mcode\\('(Model-[12]-)[^']*'", code))[[1]]
-  if (length(m) == 0) return(code)
-  sub("(mrgsolve::)?mcode\\('Model-([12])-[^']*'",
-      paste0("\\1mcode('Model-\\2-", new_model_suffix(session), "'"),
-      code)
+  pattern <- "(mrgsolve::)?(mcode|mcode_cache)\\('Model-([12])-[^']*'"
+  if (!grepl(pattern, code)) return(code)
+  sub(pattern, paste0("\\1\\2('Model-\\3-", new_model_suffix(session), "'"), code)
 }
 
 #-------------------------------------------------------------------------------

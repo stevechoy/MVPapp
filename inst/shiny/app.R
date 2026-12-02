@@ -2080,12 +2080,17 @@ ui <- shiny::navbarPage(
                                        shinydashboard::box(width = 12,
                                                            title = tags$span("Variability Matrix", help_popover("Variability Matrix", bspop_varmat, placement = "right")),
                                                            status = 'primary', solidHeader = TRUE, collapsible = TRUE,
-                                                           column(width = 7,
+                                                           column(width = 5,
                                                                   tags$div(h5('OMEGA (Between-Subject Variability):', style = "font-weight: bold;"))
                                                            ),
-                                                           column(width = 5,
-                                                                  actionButton('iiv_action_model_1', label = htmltools::HTML('<i class="fa fa-spin fa-refresh"></i> Update Model 1'),
-                                                                               class = 'pull-right'),
+                                                           column(width = 7,
+                                                                  tags$div(
+                                                                    style = "display: flex; justify-content: flex-end; gap: 20px;", # Align to the right and add spacing
+                                                                    shinyBS::bsButton('reset_iiv_model_1', 'Reset', style = 'default', icon = icon("arrow-rotate-right")),
+                                                                    actionButton('iiv_action_model_1', label = htmltools::HTML('<i class="fa fa-spin fa-refresh"></i> Update Model 1'),
+                                                                                 class = 'pull-right')
+                                                                  ),
+                                                                  shinyBS::bsPopover('reset_iiv_model_1', 'Reset Matrices', content = bspop_reset_matrices, placement = "bottom", trigger = "hover"),
                                                                   shinyBS::bsPopover('iiv_action_model_1', 'Update Model 1' , content = bspop_update_model, placement = "bottom", trigger = "hover")
                                                            ),
                                                            column(width = 12,
@@ -2227,12 +2232,17 @@ ui <- shiny::navbarPage(
                                        shinydashboard::box(width = 12,
                                                            title = tags$span("Variability Matrix", help_popover("Variability Matrix", bspop_varmat, placement = "right")),
                                                            status = 'primary', solidHeader = TRUE, collapsible = TRUE,
-                                                           column(width = 7,
+                                                           column(width = 5,
                                                                   tags$div(h5('OMEGA (Between-Subject Variability):', style = "font-weight: bold;"))
                                                            ),
-                                                           column(width = 5,
-                                                                  actionButton('iiv_action_model_2', label = htmltools::HTML('<i class="fa fa-spin fa-refresh"></i> Update Model 2'),
-                                                                               class = 'pull-right'),
+                                                           column(width = 7,
+                                                                  tags$div(
+                                                                    style = "display: flex; justify-content: flex-end; gap: 20px;", # Align to the right and add spacing
+                                                                    shinyBS::bsButton('reset_iiv_model_2', 'Reset', style = 'default', icon = icon("arrow-rotate-right")),
+                                                                    actionButton('iiv_action_model_2', label = htmltools::HTML('<i class="fa fa-spin fa-refresh"></i> Update Model 2'),
+                                                                                 class = 'pull-right')
+                                                                  ),
+                                                                  shinyBS::bsPopover('reset_iiv_model_2', 'Reset Matrices', content = bspop_reset_matrices, placement = "bottom", trigger = "hover"),
                                                                   shinyBS::bsPopover('iiv_action_model_2', 'Update Model 2' , content = bspop_update_model, placement = "bottom", trigger = "hover")
                                                            ),
                                                            column(width = 12,
@@ -2553,8 +2563,17 @@ ui <- shiny::navbarPage(
 server <- function(input, output, session) {
   
   # Dosing events of each model's latest simulation, for the bundle download.
-  # Kept per session: MVPapp:::.mvp_state is shared by every session in the process.
+  # Kept per session (not in package state, which every session in the process shares)
   session_events <- new.env(parent = emptyenv())
+  
+  # Shared libraries of the models this session compiled, by slot (#80). Every compile
+  # has a unique model name and so loads a new library; the one it replaces is unloaded,
+  # and all of them when the session ends, so a long-running server does not reach R's
+  # limit on loaded DLLs. (mrgsolve reloads a library if an older model object is used.)
+  session_model_dlls <- new.env(parent = emptyenv())
+  observeEvent(inputted_model_1(), track_model_dll(session_model_dlls, "model_1", inputted_model_1()), label = "track_model_dll_1")
+  observeEvent(inputted_model_2(), track_model_dll(session_model_dlls, "model_2", inputted_model_2()), label = "track_model_dll_2")
+  session$onSessionEnded(function() unload_session_dlls(session_model_dlls))
   
   ### Interactive plotly plots incompatibility check
   observe({
@@ -3479,7 +3498,7 @@ server <- function(input, output, session) {
       data.table::fwrite(data_summary_stats(), file, quote = "auto", row.names = FALSE)
     })
   
-  ## UI: output$descriptive_stats ----
+  ## stat_table() (individual NCA results) ----
   stat_table <- reactive({
     shiny::req(nmdataset_for_plot())
     if (nca_packages_available) {
@@ -3617,21 +3636,6 @@ server <- function(input, output, session) {
     })
     
     fluidRow(list_of_nca)
-  })
-  
-  output$descriptive_stats <- DT::renderDataTable({
-    shiny::req(nmdataset_for_plot())
-    if (show_debugging_msg) {
-      message('Creating descriptive_stats')
-    }
-    
-    DT::datatable(stat_table(),
-                  rownames = FALSE,
-                  options = list(
-                    initComplete = DT::JS(
-                      "function(settings, json) {",
-                      paste0("$(this.api().table().header()).css({'background-color': '", dt_header_bg, "', 'color': '", dt_header_fg, "'});"),
-                      "}")))
   })
   
   output$download_descriptive_stats <- downloadHandler(
@@ -4084,6 +4088,10 @@ server <- function(input, output, session) {
   
   mcode_texta_model_1 <- paste0("\nmodel_object <- mrgsolve::mcode('Model-1-") # Insert random number as part of name for every new model to avoid global object namespace clash
   mcode_texta_model_2 <- paste0("\nmodel_object <- mrgsolve::mcode('Model-2-")
+  # AI translations: mcode_cache() reuses the model built by the test compile when Generate
+  # is pressed with the same code (same name and code), instead of compiling it again (#66)
+  mcode_cache_texta_model_1 <- paste0("\nmodel_object <- mrgsolve::mcode_cache('Model-1-")
+  mcode_cache_texta_model_2 <- paste0("\nmodel_object <- mrgsolve::mcode_cache('Model-2-")
   mcode_textb <- paste0("', model_code, recover = TRUE)")
   
   ## Outline ----
@@ -4623,18 +4631,27 @@ server <- function(input, output, session) {
     
     if(show_debugging_msg) message("llm_service_model_1: ", llm_service)
     
+    # One model name for the editor and every test compile: Generate (mcode_cache())
+    # then loads the model already built (same name, same code) instead of compiling it
+    # again (#66), and the retries replace one shared library instead of adding one each (#80)
+    llm_model_suffix <- new_model_suffix(session)
+    
     # ── Helper: update the ACE editor ─────────────────────────────────────────
     update_editor <- function(code) {
       shinyAce::updateAceEditor(
         session, "model_input",
-        value = paste0(pdf_preamble, '"', code, '"', paste0(mcode_texta_model_1, new_model_suffix(session), mcode_textb))
+        value = paste0(pdf_preamble, '"', code, '"', paste0(mcode_cache_texta_model_1, llm_model_suffix, mcode_textb))
       )
     }
     
     # ── Helper: compile and return the safely_mcode result ────────────────────
+    # The code is the escaped text put into the editor; compile the string the
+    # editor's code evaluates to, as Generate will
     compile_code <- function(code, suffix) {
-      model_name <- paste0("Model-1-LLM-", suffix, "-", new_model_suffix(session))
-      safely_mcode(model = model_name, code = code, recover = TRUE)
+      model_name <- paste0("Model-1-", llm_model_suffix)
+      out <- safely_mcode_cache(model = model_name, code = unescape_editor_string(code), recover = TRUE)
+      track_model_dll(session_model_dlls, "llm_1", out$result) # unloaded when replaced / at session end (#80)
+      out
     }
     
     # ── Helper: extract error message from a failed compilation ───────────────
@@ -5321,18 +5338,27 @@ server <- function(input, output, session) {
     
     if(show_debugging_msg) message("llm_service_model_2: ", llm_service)
     
+    # One model name for the editor and every test compile: Generate (mcode_cache())
+    # then loads the model already built (same name, same code) instead of compiling it
+    # again (#66), and the retries replace one shared library instead of adding one each (#80)
+    llm_model_suffix <- new_model_suffix(session)
+    
     # ── Helper: update the ACE editor ─────────────────────────────────────────
     update_editor <- function(code) {
       shinyAce::updateAceEditor(
         session, "model_input2",
-        value = paste0(pdf_preamble, '"', code, '"', paste0(mcode_texta_model_2, new_model_suffix(session), mcode_textb))
+        value = paste0(pdf_preamble, '"', code, '"', paste0(mcode_cache_texta_model_2, llm_model_suffix, mcode_textb))
       )
     }
     
     # ── Helper: compile and return the safely_mcode result ────────────────────
+    # The code is the escaped text put into the editor; compile the string the
+    # editor's code evaluates to, as Generate will
     compile_code <- function(code, suffix) {
-      model_name <- paste0("Model-2-LLM-", suffix, "-", new_model_suffix(session))
-      safely_mcode(model = model_name, code = code, recover = TRUE)
+      model_name <- paste0("Model-2-", llm_model_suffix)
+      out <- safely_mcode_cache(model = model_name, code = unescape_editor_string(code), recover = TRUE)
+      track_model_dll(session_model_dlls, "llm_2", out$result) # unloaded when replaced / at session end (#80)
+      out
     }
     
     # ── Helper: extract error message from a failed compilation ───────────────
@@ -6916,7 +6942,6 @@ server <- function(input, output, session) {
   output$auc_min_model_1      <- shinydashboard::renderValueBox({create_value_box(react_metrics_min_model_1(), 'AUC_ranged' ,     'AUC' , color = "olive", sigdig = input$digits_model_1, dp = input$dp_checkbox_model_1)})
   output$tmax_min_model_1     <- shinydashboard::renderValueBox({create_value_box(react_metrics_min_model_1(), 'TMAX_ranged',     'Tmax', color = "olive", sigdig = input$digits_model_1, dp = input$dp_checkbox_model_1)})
   output$tmin_min_model_1     <- shinydashboard::renderValueBox({create_value_box(react_metrics_min_model_1(), 'TMIN_ranged',     'Tmin', color = "olive", sigdig = input$digits_model_1, dp = input$dp_checkbox_model_1)})
-  output$cfbpct_min_model_1   <- shinydashboard::renderValueBox({create_value_box(react_metrics_min_model_1(), 'CFBPCT_ranged',   '% CFB', color = "olive", sigdig = input$digits_model_1, dp = input$dp_checkbox_model_1)})
   output$mcfbpct_min_model_1  <- shinydashboard::renderValueBox({create_value_box(react_metrics_min_model_1(), 'MEANCFBPCT_ranged',   'Mean % CFB', color = "olive", sigdig = input$digits_model_1, dp = input$dp_checkbox_model_1)})
   output$nadirpct_min_model_1 <- shinydashboard::renderValueBox({create_value_box(react_metrics_min_model_1(), 'NADIRPCT_ranged', 'Nadir % CFB', color = "olive", sigdig = input$digits_model_1, dp = input$dp_checkbox_model_1)})
   
@@ -6926,7 +6951,6 @@ server <- function(input, output, session) {
   output$auc_mid_model_1      <- shinydashboard::renderValueBox({create_value_box(react_metrics_mid_model_1(), 'AUC_ranged' ,     'AUC' , color = "orange", sigdig = input$digits_model_1, dp = input$dp_checkbox_model_1)})
   output$tmax_mid_model_1     <- shinydashboard::renderValueBox({create_value_box(react_metrics_mid_model_1(), 'TMAX_ranged',     'Tmax', color = "orange", sigdig = input$digits_model_1, dp = input$dp_checkbox_model_1)})
   output$tmin_mid_model_1     <- shinydashboard::renderValueBox({create_value_box(react_metrics_mid_model_1(), 'TMIN_ranged',     'Tmin', color = "orange", sigdig = input$digits_model_1, dp = input$dp_checkbox_model_1)})
-  output$cfbpct_mid_model_1   <- shinydashboard::renderValueBox({create_value_box(react_metrics_mid_model_1(), 'CFBPCT_ranged',   '% CFB', color = "orange", sigdig = input$digits_model_1, dp = input$dp_checkbox_model_1)})
   output$mcfbpct_mid_model_1  <- shinydashboard::renderValueBox({create_value_box(react_metrics_mid_model_1(), 'MEANCFBPCT_ranged',   'Mean % CFB', color = "orange", sigdig = input$digits_model_1, dp = input$dp_checkbox_model_1)})
   output$nadirpct_mid_model_1 <- shinydashboard::renderValueBox({create_value_box(react_metrics_mid_model_1(), 'NADIRPCT_ranged', 'Nadir % CFB', color = "orange", sigdig = input$digits_model_1, dp = input$dp_checkbox_model_1)})
   
@@ -6936,7 +6960,6 @@ server <- function(input, output, session) {
   output$auc_max_model_1      <- shinydashboard::renderValueBox({create_value_box(react_metrics_max_model_1(), 'AUC_ranged' ,     'AUC' , color = "purple", sigdig = input$digits_model_1, dp = input$dp_checkbox_model_1)})
   output$tmax_max_model_1     <- shinydashboard::renderValueBox({create_value_box(react_metrics_max_model_1(), 'TMAX_ranged',     'Tmax', color = "purple", sigdig = input$digits_model_1, dp = input$dp_checkbox_model_1)})
   output$tmin_max_model_1     <- shinydashboard::renderValueBox({create_value_box(react_metrics_max_model_1(), 'TMIN_ranged',     'Tmin', color = "purple", sigdig = input$digits_model_1, dp = input$dp_checkbox_model_1)})
-  output$cfbpct_max_model_1   <- shinydashboard::renderValueBox({create_value_box(react_metrics_max_model_1(), 'CFBPCT_ranged',   '% CFB', color = "purple", sigdig = input$digits_model_1, dp = input$dp_checkbox_model_1)})
   output$mcfbpct_max_model_1  <- shinydashboard::renderValueBox({create_value_box(react_metrics_max_model_1(), 'MEANCFBPCT_ranged',   'Mean % CFB', color = "purple", sigdig = input$digits_model_1, dp = input$dp_checkbox_model_1)})
   output$nadirpct_max_model_1 <- shinydashboard::renderValueBox({create_value_box(react_metrics_max_model_1(), 'NADIRPCT_ranged', 'Nadir % CFB', color = "purple", sigdig = input$digits_model_1, dp = input$dp_checkbox_model_1)})
   
@@ -7253,7 +7276,6 @@ server <- function(input, output, session) {
   output$auc_min_model_2      <- shinydashboard::renderValueBox({create_value_box(react_metrics_min_model_2(), 'AUC_ranged' ,     'AUC' , color = "olive", sigdig = input$digits_model_2, dp = input$dp_checkbox_model_2)})
   output$tmax_min_model_2     <- shinydashboard::renderValueBox({create_value_box(react_metrics_min_model_2(), 'TMAX_ranged',     'Tmax', color = "olive", sigdig = input$digits_model_2, dp = input$dp_checkbox_model_2)})
   output$tmin_min_model_2     <- shinydashboard::renderValueBox({create_value_box(react_metrics_min_model_2(), 'TMIN_ranged',     'Tmin', color = "olive", sigdig = input$digits_model_2, dp = input$dp_checkbox_model_2)})
-  output$cfbpct_min_model_2   <- shinydashboard::renderValueBox({create_value_box(react_metrics_min_model_2(), 'CFBPCT_ranged',   '% CFB', color = "olive", sigdig = input$digits_model_2, dp = input$dp_checkbox_model_2)})
   output$mcfbpct_min_model_2  <- shinydashboard::renderValueBox({create_value_box(react_metrics_min_model_2(), 'MEANCFBPCT_ranged',   'Mean % CFB', color = "olive", sigdig = input$digits_model_2, dp = input$dp_checkbox_model_2)})
   output$nadirpct_min_model_2 <- shinydashboard::renderValueBox({create_value_box(react_metrics_min_model_2(), 'NADIRPCT_ranged', 'Nadir % CFB', color = "olive", sigdig = input$digits_model_2, dp = input$dp_checkbox_model_2)})
   
@@ -7263,7 +7285,6 @@ server <- function(input, output, session) {
   output$auc_mid_model_2      <- shinydashboard::renderValueBox({create_value_box(react_metrics_mid_model_2(), 'AUC_ranged' ,     'AUC' , color = "orange", sigdig = input$digits_model_2, dp = input$dp_checkbox_model_2)})
   output$tmax_mid_model_2     <- shinydashboard::renderValueBox({create_value_box(react_metrics_mid_model_2(), 'TMAX_ranged',     'Tmax', color = "orange", sigdig = input$digits_model_2, dp = input$dp_checkbox_model_2)})
   output$tmin_mid_model_2     <- shinydashboard::renderValueBox({create_value_box(react_metrics_mid_model_2(), 'TMIN_ranged',     'Tmin', color = "orange", sigdig = input$digits_model_2, dp = input$dp_checkbox_model_2)})
-  output$cfbpct_mid_model_2   <- shinydashboard::renderValueBox({create_value_box(react_metrics_mid_model_2(), 'CFBPCT_ranged',   '% CFB', color = "orange", sigdig = input$digits_model_2, dp = input$dp_checkbox_model_2)})
   output$mcfbpct_mid_model_2  <- shinydashboard::renderValueBox({create_value_box(react_metrics_mid_model_2(), 'MEANCFBPCT_ranged',   'Mean % CFB', color = "orange", sigdig = input$digits_model_2, dp = input$dp_checkbox_model_2)})
   output$nadirpct_mid_model_2 <- shinydashboard::renderValueBox({create_value_box(react_metrics_mid_model_2(), 'NADIRPCT_ranged', 'Nadir % CFB', color = "orange", sigdig = input$digits_model_2, dp = input$dp_checkbox_model_2)})
   
@@ -7273,7 +7294,6 @@ server <- function(input, output, session) {
   output$auc_max_model_2      <- shinydashboard::renderValueBox({create_value_box(react_metrics_max_model_2(), 'AUC_ranged' ,     'AUC' , color = "purple", sigdig = input$digits_model_2, dp = input$dp_checkbox_model_2)})
   output$tmax_max_model_2     <- shinydashboard::renderValueBox({create_value_box(react_metrics_max_model_2(), 'TMAX_ranged',     'Tmax', color = "purple", sigdig = input$digits_model_2, dp = input$dp_checkbox_model_2)})
   output$tmin_max_model_2     <- shinydashboard::renderValueBox({create_value_box(react_metrics_max_model_2(), 'TMIN_ranged',     'Tmin', color = "purple", sigdig = input$digits_model_2, dp = input$dp_checkbox_model_2)})
-  output$cfbpct_max_model_2   <- shinydashboard::renderValueBox({create_value_box(react_metrics_max_model_2(), 'CFBPCT_ranged',   '% CFB', color = "purple", sigdig = input$digits_model_2, dp = input$dp_checkbox_model_2)})
   output$mcfbpct_max_model_2  <- shinydashboard::renderValueBox({create_value_box(react_metrics_max_model_2(), 'MEANCFBPCT_ranged',   'Mean % CFB', color = "purple", sigdig = input$digits_model_2, dp = input$dp_checkbox_model_2)})
   output$nadirpct_max_model_2 <- shinydashboard::renderValueBox({create_value_box(react_metrics_max_model_2(), 'NADIRPCT_ranged', 'Nadir % CFB', color = "purple", sigdig = input$digits_model_2, dp = input$dp_checkbox_model_2)})
   
@@ -7406,8 +7426,12 @@ server <- function(input, output, session) {
   batch_signature_model_1     <- reactiveVal(NULL)
   batch_signature_now_model_1 <- function() {
     mod <- changed_reacted_param_model_1()
+    # Also the dosing options and the batch table itself (Reference/Lower/Upper edits) (#81)
     rlang::hash(list(mod@model, as.list(mrgsolve::param(mod)), as.matrix(mrgsolve::omat(mod)), as.matrix(mrgsolve::smat(mod)),
-                     dosing_regimen_model_1(), sampling_options()))
+                     dosing_regimen_model_1(), sampling_options(),
+                     isTRUE(input$wt_based_dosing_checkbox), input$wt_based_dosing_name,
+                     model_duration_argument_model_1(), model_rate_argument_model_1(),
+                     batch_table_values(tor_tab_new_model_1()), isTRUE(input$tor_do_gradient_model_1)))
   }
   observe({
     # Only warn while the batch plots are on screen (not while editing parameters on the
@@ -7422,7 +7446,7 @@ server <- function(input, output, session) {
     shiny::req(!is.null(sig))
     now <- tryCatch(batch_signature_now_model_1(), error = function(e) NULL)
     if (!is.null(now) && !identical(now, sig)) {
-      showNotification("Batch run results (tornado/spider) are out of date: the model, dosing or sampling changed since they were generated. Click 'Batch Run' again.",
+      showNotification("Batch run results (tornado/spider) are out of date: the model, dosing, sampling or batch run table changed since they were generated. Click 'Batch Run' again.",
                        type = "warning", duration = NULL, id = "batch_stale_model_1")
     } else {
       removeNotification("batch_stale_model_1")
@@ -7766,8 +7790,12 @@ server <- function(input, output, session) {
   batch_signature_model_2     <- reactiveVal(NULL)
   batch_signature_now_model_2 <- function() {
     mod <- changed_reacted_param_model_2()
+    # Also the dosing options and the batch table itself (Reference/Lower/Upper edits) (#81)
     rlang::hash(list(mod@model, as.list(mrgsolve::param(mod)), as.matrix(mrgsolve::omat(mod)), as.matrix(mrgsolve::smat(mod)),
-                     dosing_regimen_model_2(), sampling_options()))
+                     dosing_regimen_model_2(), sampling_options(),
+                     isTRUE(input$wt_based_dosing_checkbox_2), input$wt_based_dosing_name_2,
+                     model_duration_argument_model_2(), model_rate_argument_model_2(),
+                     batch_table_values(tor_tab_new_model_2()), isTRUE(input$tor_do_gradient_model_2)))
   }
   observe({
     # Only warn while the batch plots are on screen (not while editing parameters on the
@@ -7782,7 +7810,7 @@ server <- function(input, output, session) {
     shiny::req(!is.null(sig))
     now <- tryCatch(batch_signature_now_model_2(), error = function(e) NULL)
     if (!is.null(now) && !identical(now, sig)) {
-      showNotification("Batch run results (tornado/spider) are out of date: the model, dosing or sampling changed since they were generated. Click 'Batch Run' again.",
+      showNotification("Batch run results (tornado/spider) are out of date: the model, dosing, sampling or batch run table changed since they were generated. Click 'Batch Run' again.",
                        type = "warning", duration = NULL, id = "batch_stale_model_2")
     } else {
       removeNotification("batch_stale_model_2")
@@ -8845,21 +8873,32 @@ server <- function(input, output, session) {
     }
   )
   
-  observeEvent(changed_reacted_param_model_1(), {
-    if (!shinyAce::is.empty(mrgsolve::as.matrix(mrgsolve::omat(changed_reacted_param_model_1())))) {
-      tmp <- extract_matrix(changed_reacted_param_model_1(), name_of_matrix = "omega", debug = show_debugging_msg)
-      extracted_omega_model_1(tmp)
+  # The model's own OMEGA/SIGMA, read when the model is compiled (and by Reset).
+  # Not on every parameter change: that reset matrices edited by the user (#44)
+  read_model_matrices_model_1 <- function() {
+    mod <- inputted_model_1()
+    if (!mrgsolve::is.mrgmod(mod)) return(invisible(NULL))
+    if (!shinyAce::is.empty(mrgsolve::as.matrix(mrgsolve::omat(mod)))) {
+      extracted_omega_model_1(extract_matrix(mod, name_of_matrix = "omega", debug = show_debugging_msg))
       iiv_checkpoint_model_1$extract_model_omega <- TRUE
     }
-    
-    if (!shinyAce::is.empty(mrgsolve::as.matrix(mrgsolve::smat(changed_reacted_param_model_1())))) {
-      tmp1 <- extract_matrix(changed_reacted_param_model_1(), name_of_matrix = "sigma", debug = show_debugging_msg)
-      extracted_sigma_model_1(tmp1)
+    if (!shinyAce::is.empty(mrgsolve::as.matrix(mrgsolve::smat(mod)))) {
+      extracted_sigma_model_1(extract_matrix(mod, name_of_matrix = "sigma", debug = show_debugging_msg))
       iiv_checkpoint_model_1$extract_model_sigma <- TRUE
     }
+    invisible(NULL)
+  }
+  
+  # Bumped by Reset so the tables are redrawn even when the stored matrices did not
+  # change (edits typed into a table but not yet applied)
+  iiv_reset_count_model_1 <- reactiveVal(0)
+  
+  observeEvent(inputted_model_1(), {
+    read_model_matrices_model_1()
   })
   
-  omega_matrix_model_1 <- eventReactive(extracted_omega_model_1(), {
+  omega_matrix_model_1 <- eventReactive(list(extracted_omega_model_1(), iiv_reset_count_model_1()), {
+    shiny::req(!is.null(extracted_omega_model_1()))
     rhandsontable::rhandsontable(extracted_omega_model_1(), colTypes = rep("text", ncol(extracted_omega_model_1())), contextMenu = FALSE) %>%
       rhandsontable::hot_cols(renderer = "
              function(instance, td, row, col, prop, value, cellProperties) {
@@ -8875,7 +8914,8 @@ server <- function(input, output, session) {
     omega_matrix_model_1()
   })
   
-  sigma_matrix_model_1 <- eventReactive(extracted_sigma_model_1(), {
+  sigma_matrix_model_1 <- eventReactive(list(extracted_sigma_model_1(), iiv_reset_count_model_1()), {
+    shiny::req(!is.null(extracted_sigma_model_1()))
     rhandsontable::rhandsontable(extracted_sigma_model_1(), colTypes = rep("text", ncol(extracted_sigma_model_1())), contextMenu = FALSE) %>%
       rhandsontable::hot_cols(renderer = "
            function(instance, td, row, col, prop, value, cellProperties) {
@@ -8890,6 +8930,13 @@ server <- function(input, output, session) {
   output$sigma_model_1 <- rhandsontable::renderRHandsontable({
     sigma_matrix_model_1()
   })
+  
+  # Reset: the model code's original OMEGA/SIGMA, back in the tables and in the model
+  observeEvent(input$reset_iiv_model_1, {
+    shiny::req(mrgsolve::is.mrgmod(inputted_model_1()))
+    read_model_matrices_model_1()
+    iiv_reset_count_model_1(iiv_reset_count_model_1() + 1)
+  }, label = 'reset_iiv_model_1')
   
   observeEvent(input$iiv_action_model_1, {
     if (iiv_checkpoint_model_1$extract_model_omega && !shinyAce::is.empty(input$omega_model_1)) {
@@ -9697,22 +9744,33 @@ server <- function(input, output, session) {
     }
   )
   
-  observeEvent(changed_reacted_param_model_2(), {
-    if (!shinyAce::is.empty(mrgsolve::as.matrix(mrgsolve::omat(changed_reacted_param_model_2())))) {
-      tmp <- extract_matrix(changed_reacted_param_model_2(), name_of_matrix = "omega", debug = show_debugging_msg)
-      extracted_omega_model_2(tmp)
+  # The model's own OMEGA/SIGMA, read when the model is compiled (and by Reset).
+  # Not on every parameter change: that reset matrices edited by the user (#44)
+  read_model_matrices_model_2 <- function() {
+    mod <- inputted_model_2()
+    if (!mrgsolve::is.mrgmod(mod)) return(invisible(NULL))
+    if (!shinyAce::is.empty(mrgsolve::as.matrix(mrgsolve::omat(mod)))) {
+      extracted_omega_model_2(extract_matrix(mod, name_of_matrix = "omega", debug = show_debugging_msg))
       iiv_checkpoint_model_2$extract_model_omega <- TRUE
     }
-    
-    if (!shinyAce::is.empty(mrgsolve::as.matrix(mrgsolve::smat(changed_reacted_param_model_2())))) {
-      tmp1 <- extract_matrix(changed_reacted_param_model_2(), name_of_matrix = "sigma", debug = show_debugging_msg)
-      extracted_sigma_model_2(tmp1)
+    if (!shinyAce::is.empty(mrgsolve::as.matrix(mrgsolve::smat(mod)))) {
+      extracted_sigma_model_2(extract_matrix(mod, name_of_matrix = "sigma", debug = show_debugging_msg))
       iiv_checkpoint_model_2$extract_model_sigma <- TRUE
     }
+    invisible(NULL)
+  }
+  
+  # Bumped by Reset so the tables are redrawn even when the stored matrices did not
+  # change (edits typed into a table but not yet applied)
+  iiv_reset_count_model_2 <- reactiveVal(0)
+  
+  observeEvent(inputted_model_2(), {
+    read_model_matrices_model_2()
     
   })
   
-  omega_matrix_model_2 <- eventReactive(extracted_omega_model_2(), {
+  omega_matrix_model_2 <- eventReactive(list(extracted_omega_model_2(), iiv_reset_count_model_2()), {
+    shiny::req(!is.null(extracted_omega_model_2()))
     rhandsontable::rhandsontable(extracted_omega_model_2(), colTypes = rep("text", ncol(extracted_omega_model_2())), contextMenu = FALSE) %>%
       rhandsontable::hot_cols(renderer = "
              function(instance, td, row, col, prop, value, cellProperties) {
@@ -9728,7 +9786,8 @@ server <- function(input, output, session) {
     omega_matrix_model_2()
   })
   
-  sigma_matrix_model_2 <- eventReactive(extracted_sigma_model_2(), {
+  sigma_matrix_model_2 <- eventReactive(list(extracted_sigma_model_2(), iiv_reset_count_model_2()), {
+    shiny::req(!is.null(extracted_sigma_model_2()))
     rhandsontable::rhandsontable(extracted_sigma_model_2(), colTypes = rep("text", ncol(extracted_sigma_model_2())), contextMenu = FALSE) %>%
       rhandsontable::hot_cols(renderer = "
            function(instance, td, row, col, prop, value, cellProperties) {
@@ -9744,6 +9803,13 @@ server <- function(input, output, session) {
   output$sigma_model_2 <- rhandsontable::renderRHandsontable({
     sigma_matrix_model_2()
   })
+  
+  # Reset: the model code's original OMEGA/SIGMA, back in the tables and in the model
+  observeEvent(input$reset_iiv_model_2, {
+    shiny::req(mrgsolve::is.mrgmod(inputted_model_2()))
+    read_model_matrices_model_2()
+    iiv_reset_count_model_2(iiv_reset_count_model_2() + 1)
+  }, label = 'reset_iiv_model_2')
   
   observeEvent(input$iiv_action_model_2, {
     #message('sanity check')

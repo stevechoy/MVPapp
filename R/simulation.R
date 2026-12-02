@@ -58,6 +58,18 @@ safely_mrgsim_df <- mvp_safely(mrgsolve::mrgsim_df)
 safely_mcode <- mvp_safely(mrgsolve::mcode)
 
 #-------------------------------------------------------------------------------
+#' @name safely_mcode_cache
+#'
+#' @title Error-capturing (safely) wrapper for `mrgsolve::mcode_cache()`
+#' @param ... args to be passed
+#'
+#' @returns A list with `result` (the model, or `NULL`) and `error`
+#' @noRd
+#-------------------------------------------------------------------------------
+
+safely_mcode_cache <- mvp_safely(mrgsolve::mcode_cache)
+
+#-------------------------------------------------------------------------------
 #' @name run_single_sim
 #'
 #' @title Executes a mrgsim call based on user input
@@ -77,10 +89,10 @@ safely_mcode <- mvp_safely(mrgsolve::mcode)
 #' @param append_id_text        A string prefix to be inserted for each ID to become their USUBJID
 #' @param ext_db                Default NULL, supply R object of external database
 #' @param show_matches          Default FALSE, shows a notification when external databases found a matching name with model parameters
-#' @param event_store           Optional environment. With `save_events_as`, the event table is also stored here
-#'                              (as `event_store[[save_events_as]]`), so each app session keeps its own copy
-#' @param save_events_as        Optional label (e.g. "model_1"). When supplied, the event table used
-#'                              for this simulation is kept for that model's reproducible bundle download
+#' @param event_store           Optional environment. With `save_events_as`, the event table used is stored
+#'                              here (as `event_store[[save_events_as]]`), so each app session keeps its own copy
+#' @param save_events_as        Optional label (e.g. "model_1") under which the event table used for this
+#'                              simulation is kept in `event_store`, for that model's reproducible bundle download
 #' @param keep_dose_records     Default FALSE: only observation records (evid == 0) are returned, which is
 #'                              what plots and metrics use. TRUE also keeps the dose records at sampled
 #'                              times (for the downloadable simulated data); filter with `obs_only()` before
@@ -158,12 +170,11 @@ run_single_sim <- function(input_model_object,
     mrgsolve::carry_out(amt, rate, addl, ii, cmt, evid, tinf) %>%
     safely_mrgsim_df(tgrid = sampling_times, tad = TRUE)
   
-  ## Keep the events used, per model, for that model's reproducible bundle download
-  if (!is.null(save_events_as)) {
-    .mvp_state$last_ev_df[[save_events_as]] <- ev_df # last one in the process, for debugging
-    if (is.environment(event_store)) {
-      event_store[[save_events_as]] <- ev_df           # this session's own copy
-    }
+  ## Keep the events used, per model, for that model's reproducible bundle download,
+  ## in the caller's (session's) own store: nothing is kept in package state, which
+  ## every session of a hosted R process shares (#43)
+  if (!is.null(save_events_as) && is.environment(event_store)) {
+    event_store[[save_events_as]] <- ev_df
   }
   
   if (!is.null(solved_output$error)) {
@@ -862,4 +873,26 @@ update_batch_run_table <- function(param_df,
   # Character columns, so that every update is a type change that re-triggers
   # the table's reactive in the app
   dplyr::mutate(table, dplyr::across(dplyr::everything(), as.character))
+}
+
+#-------------------------------------------------------------------------------
+#' @name batch_table_values
+#'
+#' @title The values of a batch run table, for comparing tables
+#'
+#' @description
+#' The batch run table goes back and forth between character and numeric columns
+#' as it is edited and redrawn, so tables are compared on their numeric values.
+#'
+#' @param param_df Batch run table ("Name", "Reference", "Lower", "Upper"), or NULL
+#' @returns A data frame with numeric value columns (or NULL)
+#' @noRd
+#-------------------------------------------------------------------------------
+batch_table_values <- function(param_df) {
+  if (is.null(param_df)) return(NULL)
+  df <- as.data.frame(param_df, stringsAsFactors = FALSE)
+  rownames(df) <- NULL
+  value_cols <- setdiff(names(df), "Name")
+  df[value_cols] <- lapply(df[value_cols], function(x) suppressWarnings(as.numeric(x)))
+  df
 }

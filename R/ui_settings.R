@@ -267,6 +267,7 @@ bspop_varmat          <- 'Initial values are carried over from the Simulation Ta
 bspop_varsim          <- 'Pre-configured demographics from external databases and/or custom covariate distributions can be inserted to be used as the input dataset for the simulations.<br><br>Note: The relevant covariate name(s) must first exist in the $PARAM section for it to be replaced.'
 max_sim_n             <- 5000 # Max number of allowed simulated subjects
 matrix_info_message   <- "If the user input values don't match the current model matrices below after pressing Update, \nit means the user input is invalid and has caused an error."
+bspop_reset_matrices  <- "Press to reset OMEGA and SIGMA back to the values in the model code."
 bspop_update_model    <- "After pressing Update, please also check the Matrix Info below to confirm the inputs are valid. If not, the model will re-use the last known valid matrices."
 bspop_percentiles     <- "Note: Percentiles are applicable only when Show Individual Profiles is unchecked, i.e. does not affect individual subjects."
 bspop_nsubj_warning   <- paste0("Caution is advised when simulating a large number of subjects (e.g. >1000) with a frequent sampling schedule may result in long computational times and/or app instability.<br><br>Note: Maximum number of subjects able to be simulated is currently capped to ", max_sim_n,".")
