@@ -1,6 +1,6 @@
 ---
 name: mvpapp
-description: Run pharmacometric simulations with the MVPapp R package (mrgsolve-based) from a plain-language request - typical-subject or population (NHANES/CDC/WHO) simulations, parameter sensitivity (single parameter, tornado/spider), exposure metrics, NCA, data plots and reproducible bundles. Use when a user asks to simulate a PK/PD model, a dosing regimen or a virtual population, or to run NCA or plot a NONMEM-style dataset, and MVPapp is installed or its MCP tools (mvp_*) are available.
+description: Run pharmacometric simulations with the MVPapp R package (mrgsolve-based) from a plain-language request - built-in models or the user's own (mrgsolve code or .cpp files, NONMEM control streams, model descriptions in papers), typical-subject or population (NHANES/CDC/WHO) simulations, parameter sensitivity (single parameter, tornado/spider), exposure metrics, NCA, data plots and reproducible bundles. Use when a user asks to simulate a PK/PD model, a NONMEM model, a dosing regimen or a virtual population, or to run NCA or plot a NONMEM-style dataset, and MVPapp is installed or its MCP tools (mvp_*) are available.
 ---
 
 # MVPapp: simulations from a plain-language request
@@ -10,10 +10,15 @@ can also be run without the app, either as **R functions** (when you can run R c
 **MCP tools** named `mvp_*` (when the `mvpapp` MCP server is connected). Both give the same
 numbers as the app. Use the MCP tools when they are available; otherwise write and run R code.
 
+MVPapp is built for convenience: the user should get from a request to a result with as few
+questions as possible. Make sensible choices, state them plainly, and ask only when a choice
+would change the result a lot and cannot be inferred (e.g. which of two models to use).
+
 ## Workflow
 
-1. **Pick and load a model.** List the templates (`mvp_templates()` / `mvp_list_templates`) and
-   choose the closest one, or use the user's own mrgsolve code or `.cpp` file. Load it
+1. **Pick and load a model.** If the user gives their own model (code, a file, a NONMEM run, a
+   paper), use it: see "The user's own model". Otherwise list the templates
+   (`mvp_templates()` / `mvp_list_templates`) and choose the closest one. Load it
    (`mvp_model()` / `mvp_load_model`) and **read its parameters before setting any**
    (`mvp_params()`; the MCP tool returns them). Map the user's names to the model's, e.g.
    "Vc" or "V1" -> `VC` in `2cmt`, `V` in `1cmt`; "ka" -> `KA`. Names are case-sensitive. Never
@@ -28,6 +33,44 @@ numbers as the app. Use the MCP tools when they are available; otherwise write a
 5. **Report** in a few lines: what was simulated (model, parameters, doses, sampling,
    population), **the assumptions you made**, the key numbers (median and a range across
    subjects, with units), and the file paths. Do not paste raw simulated rows.
+
+## The user's own model
+
+| The user gives | R | MCP |
+|---|---|---|
+| mrgsolve code (pasted) | `mvp_model(code = code)` | `mvp_load_model(code = ...)` |
+| a `.cpp` / mrgsolve file, or code saved from the MVPapp editor | `mvp_model(file = path)` | `mvp_load_model(model_file = path)` |
+| a NONMEM control stream (`.ctl`, `.mod`) with its `.ext` next to it, and the nonmem2mrgsolve package installed | `mvp_model(file = "run1.ctl")` translates automatically with nonmem2mrgsolve (final estimates from the `.ext`) | `mvp_load_model(model_file = ...)`, same |
+| a NONMEM model otherwise, or a paper / model description (PDF or text) | you translate it (below) | `mvp_load_model(model_file = ...)` returns **TRANSLATION NEEDED** with MVPapp's instructions |
+
+**Translating with MVPapp's prompts.** Use the app's own translation prompts, which are tuned
+for mrgsolve; do not improvise a different style.
+
+- MCP: follow the instructions in the TRANSLATION NEEDED result exactly, then call
+  `mvp_load_model(code = <your mrgsolve code only>, translated_from = <the file's path>)`.
+  If the result is **DID NOT COMPILE**, fix only what the compiler errors point to, following
+  the fixing instructions in the result, and call again. After the allowed number of fixes the
+  tool tells you to stop: then show the user the errors and the code and ask.
+- R: `p <- mvp_translation_prompt("run1.ctl")` gives `p$system` (the instructions) and `p$user`
+  (the task with the file and, for NONMEM, the final estimates from the `.ext`). Write the code,
+  then `mvp_model(code = code)`. On an error of class `mvp_compile_error`,
+  `mvp_translation_prompt(code = code, error = e$details)` gives the fixing instructions; at most
+  3 attempts. A user with an AI API key can instead run `mvp_translate(file, chat =
+  ellmer::chat_anthropic())`, which does the whole loop.
+
+**Check a translation before simulating, and report it:**
+- For NONMEM models with an `.ext`, the result of `mvp_load_model` lists each final estimate
+  and the matching mrgsolve value (in R: `MVPapp::mvp_nonmem_estimates("run1.ext")` next to
+  `mvp_params(mod)`). Explain every row marked NOT FOUND (e.g. a log-scale THETA, an SD
+  instead of a variance, a fixed value).
+- Compartments and dosing: NONMEM doses by compartment number (`ADVAN2`: 1 = depot, 2 =
+  central); dose into the matching mrgsolve compartment by name.
+- Units and scaling: the NONMEM scale factor (e.g. `S2 = V/1000`) sets the concentration
+  units; say which units the output is in.
+- Covariates the model needs (e.g. `WT`, `AGE`, `CRCL`): check they are parameters, and give
+  them through `params` or a population with those columns.
+- Tell the user the model was translated, by what (nonmem2mrgsolve or you), where the
+  mrgsolve code was saved (MCP saves it in the output folder), and what you checked.
 
 ## Reading a request
 
@@ -116,7 +159,7 @@ not start the Shiny app (`run_mvp()`) in a non-interactive session: it blocks.
 | Tool | Does | Notes |
 |---|---|---|
 | `mvp_list_templates` | template ids | |
-| `mvp_load_model` | compiles; returns id `m1`, parameters, outputs | `params: "VC = 10, CL = 3"` |
+| `mvp_load_model` | template, `code` or `model_file`; returns id `m1`, parameters, outputs (or TRANSLATION NEEDED / DID NOT COMPILE with instructions) | `params: "VC = 10, CL = 3"`; `translated_from` for your translation |
 | `mvp_simulate` | typical or population run; returns id `s1`, settings used, exposures | `doses` as parallel arrays: `{amt: [100, 50], ii: [0, 168], n: [1, 12], start: [0, 168]}`; `population: {n, db, age_min, age_max, ...}` |
 | `mvp_sensitivity`, `mvp_batch` | sensitivity runs | `values: [1.5, 3, 6]`; `exclude: ["WTCL", "WTV"]` |
 | `mvp_exposures` | metrics in a time window | |
@@ -127,6 +170,20 @@ not start the Shiny app (`run_mvp()`) in a non-interactive session: it blocks.
 The tool results include "Dosing used" and "Parameters used": check them against the request
 before you report. Files are written to the folder set when the server was started
 (`MVPapp::mvp_mcp_server(output_dir = ...)`); give the user the full paths.
+
+## Example: the user's NONMEM model
+
+> "Here is my final model C:/runs/run12.ctl. Simulate 200 mg QD for 2 weeks in 500 adults
+> from NHANES and show me the steady-state profile."
+
+1. `mvp_load_model(model_file = "C:/runs/run12.ctl")`. With `run12.ext` next to it and
+   nonmem2mrgsolve installed, the model compiles directly; otherwise translate it as
+   instructed and call again with `code` and `translated_from`.
+2. Check the estimate comparison, the compartments (dose into the depot for an oral model)
+   and the units, then `mvp_simulate` with `doses = {amt: [200], ii: [24], n: [14]}`,
+   `end = 336`, `population = {n: 500, db: "NHANES"}`.
+3. `mvp_exposures` over the last interval (`start = 312, end = 336`), `mvp_plot` with
+   `window_start = 312, window_end = 336` (shows that interval), and offer the bundle.
 
 ## Example reply
 

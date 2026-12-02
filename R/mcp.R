@@ -127,12 +127,28 @@ mcp_settings_text <- function(sim) {
 #' @param output_dir Folder for the files the tools write (plots, data,
 #'   bundles, NCA reports). Defaults to a folder in [tempdir()], which is
 #'   deleted when the server stops; set it to keep the files.
+#' @param prompts_path Path to an R file with the AI-translation prompts, as in
+#'   [run_mvp()]. Default: the prompts installed with MVPapp. Used when a model
+#'   has to be translated to mrgsolve (see Details).
+#' @param max_retries How many times the assistant is asked to fix code that does
+#'   not compile before it is told to stop and ask the user.
 #' @param ... Passed to [mcptools::mcp_server()], e.g. `type = "http"`.
 #'
 #' @details Needs the 'mcptools' and 'ellmer' packages. Models are compiled on
 #'   the computer running the server, which needs a C++ compiler (as for the
 #'   app). Compiled models and results are kept in memory while the server
 #'   runs and are referred to by ids (`m1`, `s1`, ...).
+#'
+#'   **Your own models.** `mvp_load_model` takes a template, mrgsolve code, or a
+#'   model file: an mrgsolve `.cpp` file, code saved from the app's editor, a
+#'   NONMEM control stream, or a PDF/text file describing a model. A NONMEM model
+#'   with its `.ext` file is translated with 'nonmem2mrgsolve' (if installed),
+#'   as in the app. Otherwise the tool returns the app's translation prompts, so
+#'   the assistant translates the model itself (no API key needed), and code
+#'   that does not compile comes back with the compiler's errors and the app's
+#'   fixing prompt. For NONMEM models, the loaded model is compared with the
+#'   final estimates in the `.ext` file. Translated code is saved in
+#'   `output_dir`.
 #'
 #'   The tools: `mvp_list_templates`, `mvp_load_model`, `mvp_simulate`,
 #'   `mvp_sensitivity`, `mvp_batch`, `mvp_exposures`, `mvp_plot`,
@@ -169,7 +185,7 @@ mcp_settings_text <- function(sim) {
 #' }
 #' }
 #' @export
-mvp_mcp_tools <- function(output_dir = file.path(tempdir(), "mvp-mcp")) {
+mvp_mcp_tools <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts_path = NULL, max_retries = 3) {
   rlang::check_installed("ellmer", reason = "to define MCP tools.")
   output_dir <- path.expand(output_dir)
   state <- new.env(parent = emptyenv())
@@ -238,24 +254,110 @@ mvp_mcp_tools <- function(output_dir = file.path(tempdir(), "mvp-mcp")) {
     description = "List MVPapp's built-in model templates (id, name, description). Use an id with mvp_load_model."
   )
 
+  # Instructions for the assistant to translate a model itself, with MVPapp's prompts
+  translation_request <- function(model_file, ext_file, reason) {
+    p <- mvp_translation_prompt(model_file, ext_file = ext_file, prompts_path = prompts_path)
+    mcp_lines(
+      paste0("TRANSLATION NEEDED. ", reason),
+      paste0("Translate it to mrgsolve yourself, following MVPapp's translation instructions below. Then call ",
+             "mvp_load_model with `code` = the mrgsolve code only, and `translated_from` = '", model_file, "'",
+             if (!is.null(ext_file)) paste0(" and `ext_file` = '", ext_file, "'"), ". Do not show the user the code ",
+             "unless they ask; tell them the model was translated and how it compares with the source."),
+      "", "=== Translation instructions ===", p$system, "", "=== Task ===", p$user)
+  }
+
   tools$load_model <- ellmer::tool(
-    function(template = NULL, code = NULL, params = NULL) {
-      if (!is.null(template) && !nzchar(template)) template <- NULL
-      if (!is.null(code) && !nzchar(code)) code <- NULL
-      mod <- mvp_model(template = template, code = code, params = mcp_named_values(params, "params"))
+    function(template = NULL, code = NULL, model_file = NULL, ext_file = NULL, params = NULL, translated_from = NULL) {
+      blank <- function(x) if (is.null(x) || !nzchar(x)) NULL else x
+      template <- blank(template); code <- blank(code); model_file <- blank(model_file)
+      ext_file <- blank(ext_file); translated_from <- blank(translated_from)
+      via <- NULL
+      if (!is.null(model_file)) {
+        model_file <- path.expand(model_file)
+        m <- read_model_file(model_file)
+        if (m$kind == "mrgsolve") {
+          code <- m$code
+        } else if (m$kind == "nonmem") {
+          ext <- find_ext_file(model_file, ext_file)
+          if (!is.null(ext) && has_nonmem2mrgsolve()) {
+            code <- mvp_translate_nonmem(model_file, ext)
+            via <- paste0("nonmem2mrgsolve (final estimates from ", basename(ext), ")")
+            translated_from <- model_file
+            ext_file <- ext
+          } else {
+            return(translation_request(model_file, ext, paste0(
+              basename(model_file), " is a NONMEM model; MVPapp needs it in mrgsolve. ",
+              if (is.null(ext)) "There is no .ext file next to it, so the automatic translation (nonmem2mrgsolve) cannot be used."
+              else "The automatic translation needs the 'nonmem2mrgsolve' package, which is not installed.")))
+          }
+        } else {
+          return(translation_request(model_file, NULL, paste0(basename(model_file), " describes a model in words or ",
+                                                               "equations (not mrgsolve code); MVPapp needs it in mrgsolve.")))
+        }
+      }
+      warns <- character(0)
+      mod <- withCallingHandlers(
+        tryCatch(mvp_model(template = template, code = code, params = mcp_named_values(params, "params")),
+                 mvp_compile_error = function(e) e),
+        warning = function(w) {
+          warns <<- c(warns, conditionMessage(w))
+          invokeRestart("muffleWarning")
+        })
+      if (inherits(mod, "mvp_compile_error")) {
+        state$failures <- (state$failures %||% 0) + 1
+        if (state$failures > max_retries) {
+          state$failures <- 0
+          return(mcp_lines(paste0("The code still does not compile after ", max_retries, " fixes. Stop here: show the ",
+                                  "user the compiler errors below and the code, and ask how to proceed."),
+                           "", "Compiler errors:", mod$details))
+        }
+        fix <- mvp_translation_prompt(code = code %||% "", error = mod$details, prompts_path = prompts_path)
+        return(mcp_lines(
+          paste0("DID NOT COMPILE (fix ", state$failures, " of ", max_retries, "). Compiler errors:"), mod$details, "",
+          paste0("Fix the code following the instructions below, then call mvp_load_model again with the corrected ",
+                 "`code`", if (!is.null(translated_from)) paste0(" and `translated_from` = '", translated_from, "'"), "."),
+          "", "=== Fixing instructions ===", fix$system, "", fix$user))
+      }
+      state$failures <- 0
       id <- new_id("m")
       state$models[[id]] <- mod
-      mcp_lines(paste0("Model ", id, " compiled", if (!is.null(template)) paste0(" from template '", template, "'"), "."),
-                paste(utils::capture.output(print(mvp_params(mod))), collapse = "\n"),
-                "Parameter names are case-sensitive. Report any parameter you set or assumed (e.g. peripheral volume) to the user.")
+      out <- paste0("Model ", id, " compiled",
+                    if (!is.null(template)) paste0(" from template '", template, "'"),
+                    if (!is.null(via)) paste0(", translated from ", basename(translated_from), " with ", via)
+                    else if (!is.null(translated_from)) paste0(", translated from ", basename(translated_from)),
+                    ".")
+      if (length(warns)) out <- c(out, paste0("mrgsolve warnings (check these): ", paste(unique(warns), collapse = "; ")))
+      if (!is.null(translated_from) || !is.null(model_file)) {
+        src <- translated_from %||% model_file
+        saved <- mcp_output_path(output_dir, NULL, paste0(tools::file_path_sans_ext(basename(src)), "_mrgsolve"), "cpp")
+        writeLines(code, saved)
+        out <- c(out, paste0("mrgsolve code saved to ", saved, "."))
+      }
+      out <- c(out, paste(utils::capture.output(print(mvp_params(mod))), collapse = "\n"))
+      ext <- if (!is.null(translated_from)) find_ext_file(translated_from, ext_file)
+      if (!is.null(ext)) {
+        cmp <- compare_with_nonmem(mod, mvp_nonmem_estimates(ext))
+        out <- c(out, paste0("NONMEM final estimates (", basename(ext), ") and the matching mrgsolve values:"), mcp_table(cmp),
+                 if (any(cmp$mrgsolve == "NOT FOUND"))
+                   paste("Rows marked NOT FOUND have no mrgsolve value equal to the estimate. Check them (e.g. a value",
+                         "on another scale, an SD instead of a variance, or a fixed value) and tell the user."))
+      }
+      mcp_lines(c(out, "Parameter names are case-sensitive. Report any parameter you set or assumed (e.g. peripheral volume) to the user."))
     },
     name = "mvp_load_model",
-    description = paste("Compile a model: a built-in template (see mvp_list_templates) or mrgsolve model code.",
-                        "Returns its id and its parameters (names, values, units), compartments, outputs, OMEGA and SIGMA.",
-                        "Map the user's names to the model's (e.g. 'Vc' -> 'VC')."),
+    description = paste("Load a model: a built-in template (see mvp_list_templates), mrgsolve code, or a model file",
+                        "(.cpp / mrgsolve code, code saved from the MVPapp editor, a NONMEM control stream .ctl/.mod,",
+                        "or a PDF/text describing a model). NONMEM models are translated automatically when possible;",
+                        "otherwise the result holds MVPapp's translation instructions for you to follow. If code does not",
+                        "compile, the result holds the compiler errors and fixing instructions. On success it returns the",
+                        "model id and its parameters, compartments, outputs, OMEGA and SIGMA (and, for NONMEM models, a",
+                        "comparison with the final estimates). Map the user's names to the model's (e.g. 'Vc' -> 'VC')."),
     arguments = list(template = opt_t("Template id, e.g. '2cmt'"),
-                     code = opt_t("mrgsolve model code (instead of a template)"),
-                     params = name_value("Parameter values to set, e.g. 'VC = 10, CL = 3'"))
+                     code = opt_t("mrgsolve model code"),
+                     model_file = opt_t("Path to a model file on the user's computer"),
+                     ext_file = opt_t("NONMEM .ext file (final estimates), if not next to the control stream"),
+                     params = name_value("Parameter values to set, e.g. 'VC = 10, CL = 3'"),
+                     translated_from = opt_t("When `code` is your translation of a file: that file's path"))
   )
 
   tools$simulate <- ellmer::tool(
@@ -382,7 +484,8 @@ mvp_mcp_tools <- function(output_dir = file.path(tempdir(), "mvp-mcp")) {
                      type = ellmer::type_enum(c("tornado", "spider"), "Batch results only", required = FALSE),
                      metric = ellmer::type_enum(c("AUC", "Cmax", "Cmin", "Cavg", "Clast", "Tmax", "Tmin"), "Batch results only", required = FALSE),
                      display = ellmer::type_enum(c("Percentage", "Ratio", "Value"), "Batch results only", required = FALSE),
-                     window_start = opt_n("Sensitivity/batch: time window start"), window_end = opt_n("Time window end"),
+                     window_start = opt_n("Time window start (model time units): the x range shown (typical/population), the shaded area (sensitivity) or the metric window (batch)"),
+                     window_end = opt_n("Time window end"),
                      interval_lower = opt_n("Population: lower quantile (default 0.025)"),
                      interval_upper = opt_n("Population: upper quantile (default 0.975)"),
                      individuals = opt_b("Population: individual profiles instead of the interval"),
@@ -478,9 +581,9 @@ mvp_mcp_tools <- function(output_dir = file.path(tempdir(), "mvp-mcp")) {
 
 #' @rdname mvp_mcp_tools
 #' @export
-mvp_mcp_server <- function(output_dir = file.path(tempdir(), "mvp-mcp"), ...) {
+mvp_mcp_server <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts_path = NULL, max_retries = 3, ...) {
   rlang::check_installed(c("mcptools", "ellmer"), reason = "to run the MCP server.")
-  args <- list(tools = mvp_mcp_tools(output_dir), ...)
+  args <- list(tools = mvp_mcp_tools(output_dir, prompts_path = prompts_path, max_retries = max_retries), ...)
   # serve only MVPapp's tools (older mcptools versions have no `session_tools`)
   if ("session_tools" %in% names(formals(mcptools::mcp_server)) && is.null(args$session_tools)) args$session_tools <- FALSE
   do.call(mcptools::mcp_server, args)

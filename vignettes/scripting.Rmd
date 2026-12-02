@@ -75,6 +75,38 @@ mvp_params(mod)$parameters
 `(WT/70)^exponent`, so a population with its own body weights gets weight-adjusted
 parameters.
 
+## Your own model
+
+Your own models work the same way as the templates:
+
+```{r}
+mod <- mvp_model(code = my_mrgsolve_code)       # mrgsolve code as a string
+mod <- mvp_model(file = "my_model.cpp")         # an mrgsolve file, or code saved from the app's editor
+```
+
+A **NONMEM model** is translated to mrgsolve first, as in the app. When its `.ext` file is
+next to the control stream and the nonmem2mrgsolve package is installed, `mvp_model()` does
+this for you, using the final estimates:
+
+```{r}
+mod <- mvp_model(file = "run12.ctl")            # uses run12.ext
+mvp_nonmem_estimates("run12.ext")               # the final THETA, OMEGA and SIGMA, to compare
+```
+
+Otherwise (no `.ext` file, or a model described in a paper), `mvp_translate()` runs the app's
+AI translation from R: it sends the file to an AI model with the app's prompts, compiles the
+answer, and sends any compiler errors back for fixing. It takes an 'ellmer' chat, set up with
+your own API key:
+
+```{r}
+mod <- mvp_translate("run12.ctl", chat = ellmer::chat_anthropic())
+mvp_params(mod)                                 # check the translation before simulating
+```
+
+`mvp_translation_prompt()` gives the same prompts to use with any other AI tool. If code does
+not compile, the error message of `mvp_model()` shows the compiler's errors. Always check a
+translated model against its source (parameters, compartments, units) before using it.
+
 ## Dosing and sampling
 
 A dosing regimen is one row of the app's dosing table; combine several with `c()`. Time is in
@@ -251,12 +283,19 @@ run MVPapp for you from a request such as:
 > between 6-12 years, with a sample size of 100 patients. Give me the plot and the reproducible
 > bundle.
 
+The assistant can also start from your own model, e.g. "simulate my NONMEM model
+C:/runs/run12.ctl at 200 mg once daily": MVPapp translates it (with nonmem2mrgsolve, or the
+assistant translates it with the app's prompts), compiles it and compares it with the run's
+final estimates before simulating.
+
 There are two ways to connect an assistant.
 
 **MCP server.** `mvp_mcp_server()` starts a [Model Context Protocol](https://modelcontextprotocol.io)
 server (it needs the mcptools and ellmer packages) whose tools (`mvp_load_model`,
 `mvp_simulate`, `mvp_plot`, `mvp_bundle`, ...) wrap the functions above. Compiled models and
-results stay in the server's memory, and plots are returned to the assistant as images. For
+results stay in the server's memory, and plots are returned to the assistant as images.
+No API key is needed for translating models: the assistant translates them itself, with the
+app's prompts (or your own, with `mvp_mcp_server(prompts_path = ...)`). For
 Claude Desktop, add this to `claude_desktop_config.json`:
 
 ```json

@@ -5,14 +5,30 @@
 \alias{mvp_mcp_server}
 \title{MVPapp tools for AI assistants (MCP)}
 \usage{
-mvp_mcp_tools(output_dir = file.path(tempdir(), "mvp-mcp"))
+mvp_mcp_tools(
+  output_dir = file.path(tempdir(), "mvp-mcp"),
+  prompts_path = NULL,
+  max_retries = 3
+)
 
-mvp_mcp_server(output_dir = file.path(tempdir(), "mvp-mcp"), ...)
+mvp_mcp_server(
+  output_dir = file.path(tempdir(), "mvp-mcp"),
+  prompts_path = NULL,
+  max_retries = 3,
+  ...
+)
 }
 \arguments{
 \item{output_dir}{Folder for the files the tools write (plots, data,
 bundles, NCA reports). Defaults to a folder in \code{\link[=tempdir]{tempdir()}}, which is
 deleted when the server stops; set it to keep the files.}
+
+\item{prompts_path}{Path to an R file with the AI-translation prompts, as in
+\code{\link[=run_mvp]{run_mvp()}}. Default: the prompts installed with MVPapp. Used when a model
+has to be translated to mrgsolve (see Details).}
+
+\item{max_retries}{How many times the assistant is asked to fix code that does
+not compile before it is told to stop and ask the user.}
 
 \item{...}{Passed to \code{\link[mcptools:server]{mcptools::mcp_server()}}, e.g. \code{type = "http"}.}
 }
@@ -33,6 +49,17 @@ Needs the 'mcptools' and 'ellmer' packages. Models are compiled on
 the computer running the server, which needs a C++ compiler (as for the
 app). Compiled models and results are kept in memory while the server
 runs and are referred to by ids (\code{m1}, \code{s1}, ...).
+
+\strong{Your own models.} \code{mvp_load_model} takes a template, mrgsolve code, or a
+model file: an mrgsolve \code{.cpp} file, code saved from the app's editor, a
+NONMEM control stream, or a PDF/text file describing a model. A NONMEM model
+with its \code{.ext} file is translated with 'nonmem2mrgsolve' (if installed),
+as in the app. Otherwise the tool returns the app's translation prompts, so
+the assistant translates the model itself (no API key needed), and code
+that does not compile comes back with the compiler's errors and the app's
+fixing prompt. For NONMEM models, the loaded model is compared with the
+final estimates in the \code{.ext} file. Translated code is saved in
+\code{output_dir}.
 
 The tools: \code{mvp_list_templates}, \code{mvp_load_model}, \code{mvp_simulate},
 \code{mvp_sensitivity}, \code{mvp_batch}, \code{mvp_exposures}, \code{mvp_plot},

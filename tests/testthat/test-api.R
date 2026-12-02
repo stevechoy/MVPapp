@@ -179,6 +179,9 @@ test_that("mvp_plot() draws each kind of simulation", {
     expect_no_error(suppressWarnings(ggplot2::ggplot_build(p))) # log axes warn about the 0 at time 0, as in the app
   }
   expect_equal(plots[[1]]$labels$x, "Time (hours)")
+  zoomed <- mvp_plot(pop, window = c(48, 72))
+  expect_equal(zoomed$coordinates$limits$x, c(48, 72))
+  expect_error(mvp_plot(sim, window = c(72, 48)), "window")
   expect_error(mvp_plot(pop, interval = c(0.9, 0.1)), "interval")
   expect_error(mvp_plot(b, metric = "XX"), "metric")
 })

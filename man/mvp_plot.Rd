@@ -49,8 +49,10 @@ prediction interval.}
 
 \item{mean}{Population: add a dashed line for the mean.}
 
-\item{window}{Sensitivity: time window \code{c(start, end)} (model time units)
-shaded under each curve; batch: the window of the exposure metric.}
+\item{window}{Time window \code{c(start, end)} in model time units. Typical
+subject and population: the part of the x axis shown (e.g. the last dosing
+interval); sensitivity: shaded under each curve; batch: the window of the
+exposure metric.}
 
 \item{type}{Batch: \code{"tornado"} or \code{"spider"}.}
 

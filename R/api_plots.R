@@ -38,8 +38,10 @@ observed_for_plot <- function(observed, observed_y, divide_by) {
 #' @param individuals Population: show individual profiles instead of the
 #'   prediction interval.
 #' @param mean Population: add a dashed line for the mean.
-#' @param window Sensitivity: time window `c(start, end)` (model time units)
-#'   shaded under each curve; batch: the window of the exposure metric.
+#' @param window Time window `c(start, end)` in model time units. Typical
+#'   subject and population: the part of the x axis shown (e.g. the last dosing
+#'   interval); sensitivity: shaded under each curve; batch: the window of the
+#'   exposure metric.
 #' @param type Batch: `"tornado"` or `"spider"`.
 #' @param metric Batch: exposure metric, one of `"AUC"`, `"Cmax"`, `"Cmin"`,
 #'   `"Cavg"`, `"Clast"`, `"Tmax"`, `"Tmin"`.
@@ -70,7 +72,14 @@ mvp_plot <- function(x, var = NULL, log_y = FALSE, log_x = FALSE, title = NULL, 
   obs  <- observed_for_plot(observed, observed_y, x$settings$divide_by)
   data <- x$data
 
-  switch(x$type,
+  if (!is.null(window) && (!is.numeric(window) || length(window) != 2 || window[1] >= window[2])) {
+    stop("`window` must be c(start, end) with start < end (model time units).", call. = FALSE)
+  }
+  zoom <- function(p) {
+    if (is.null(window) || !x$type %in% c("typical", "population")) return(p)
+    p + ggplot2::coord_cartesian(xlim = window / x$settings$divide_by)
+  }
+  zoom(switch(x$type,
     typical = plot_data_with_nm(
       input_dataset1         = data,
       nonmem_dataset         = obs,
@@ -116,7 +125,7 @@ mvp_plot <- function(x, var = NULL, log_y = FALSE, log_x = FALSE, title = NULL, 
     sensitivity = plot_sensitivity(x, data, var, obs, observed_y, log_x, log_y, points, window, xlab, ylab, title),
 
     batch = plot_batch(x, var, match.arg(type), metric, match.arg(display), window, top, title)
-  )
+  ))
 }
 
 plot_sensitivity <- function(x, data, var, obs, observed_y, log_x, log_y, points, window, xlab, ylab, title) {

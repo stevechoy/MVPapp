@@ -1,0 +1,4 @@
+A one-compartment pharmacokinetic model with first-order absorption (ka = 1.1 1/h) and
+first-order elimination (CL = 3.2 L/h, V = 28.5 L). Between-subject variability is
+log-normal on all three parameters (variances 0.12, 0.08 and 0.05); residual error is
+proportional (variance 0.018).

@@ -96,3 +96,56 @@ test_that("the MCP dataset tools plot and run NCA on a CSV file", {
   expect_match(tools$mvp_nca(data_file = csv), "NCA of 2 profiles")
   expect_true(file.exists(file.path(out, "nca_results.csv")))
 })
+
+test_that("the MCP tools load the user's own models: files, NONMEM translation and compile errors", {
+  skip_if_not_installed("ellmer")
+  skip_on_cran() # compiles mrgsolve models
+  fixture <- function(name) normalizePath(test_path("fixtures", name))
+  out <- tempfile("mcp-out")
+  tools <- mvp_mcp_tools(output_dir = out, max_retries = 2)
+  names(tools) <- vapply(tools, function(t) t@name, character(1))
+  good <- paste(readLines(fixture("run1_mrgsolve.cpp")), collapse = "\n")
+  bad  <- sub("CENT / Vi", "CENT / Vx", good, fixed = TRUE)
+
+  # an mrgsolve file: compiled directly, code kept in the output folder
+  txt <- tools$mvp_load_model(model_file = fixture("run1_mrgsolve.cpp"))
+  expect_match(txt, "Model m1 compiled")
+  expect_true(file.exists(file.path(out, "run1_mrgsolve_mrgsolve.cpp")))
+
+  # a NONMEM model without nonmem2mrgsolve: the assistant gets the app's prompts and the estimates
+  local_mocked_bindings(has_nonmem2mrgsolve = function() FALSE)
+  req <- tools$mvp_load_model(model_file = fixture("run1.ctl"))
+  expect_match(req, "^TRANSLATION NEEDED")
+  expect_match(req, "not installed")
+  env <- new.env(); sys.source(system.file("shiny", "prompts.R", package = "MVPapp"), envir = env)
+  expect_match(req, substr(trimws(env$mrgsolve_translation_system_prompt), 1, 80), fixed = TRUE)
+  expect_match(req, "<final_estimates", fixed = TRUE)
+  expect_match(req, "translated_from", fixed = TRUE)
+  expect_match(tools$mvp_load_model(model_file = fixture("model_description.txt")), "^TRANSLATION NEEDED")
+
+  # the assistant's translation does not compile: errors and the app's fixing prompt come back
+  fix <- tools$mvp_load_model(code = bad, translated_from = fixture("run1.ctl"))
+  expect_match(fix, "^DID NOT COMPILE \\(fix 1 of 2\\)")
+  expect_match(fix, "'Vx' was not declared")
+  expect_match(fix, substr(trimws(env$mrgsolve_refine_system_prompt), 1, 60), fixed = TRUE)
+  # fixed: compiled, compared with the NONMEM final estimates
+  ok <- tools$mvp_load_model(code = good, translated_from = fixture("run1.ctl"))
+  expect_match(ok, "Model m2 compiled, translated from run1.ctl")
+  expect_match(ok, "NONMEM final estimates")
+  expect_false(grepl("NOT FOUND", ok))
+  expect_true(file.exists(file.path(out, "run1_mrgsolve.cpp")))
+  expect_match(tools$mvp_simulate(model_id = "m2", doses = list(amt = 100), end = 24), "Result s1")
+  # an estimate that does not match is flagged
+  off <- sub("V = 28.5", "V = 30", good, fixed = TRUE)
+  expect_match(tools$mvp_load_model(code = off, translated_from = fixture("run1.ctl")), "NOT FOUND")
+  # after max_retries failed fixes, stop and ask the user
+  tools$mvp_load_model(code = bad)
+  tools$mvp_load_model(code = bad)
+  expect_match(tools$mvp_load_model(code = bad), "Stop here")
+
+  # with nonmem2mrgsolve (and the .ext next to the control stream), translated automatically
+  local_mocked_bindings(has_nonmem2mrgsolve = function() TRUE, mvp_translate_nonmem = function(file, ext_file = NULL) good)
+  auto <- tools$mvp_load_model(model_file = fixture("run1.ctl"))
+  expect_match(auto, "translated from run1.ctl with nonmem2mrgsolve")
+  expect_false(grepl("NOT FOUND", auto))
+})

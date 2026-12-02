@@ -13,6 +13,12 @@ reference:
   - mvp_templates
   - mvp_model
   - mvp_params
+- title: Your own models (NONMEM and AI translation)
+  contents:
+  - mvp_translate
+  - mvp_translation_prompt
+  - mvp_translate_nonmem
+  - mvp_nonmem_estimates
 - title: Dosing, sampling and populations
   contents:
   - mvp_dose

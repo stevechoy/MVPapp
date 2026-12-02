@@ -9,6 +9,7 @@ mvp_model(
   code = NULL,
   file = NULL,
   params = NULL,
+  ext_file = NULL,
   quiet = TRUE
 )
 }
@@ -17,11 +18,17 @@ mvp_model(
 
 \item{code}{mrgsolve model code (a single string).}
 
-\item{file}{Path to an mrgsolve \code{.cpp} model file.}
+\item{file}{Path to a model file: an mrgsolve \code{.cpp} (or \code{.mod}/text) file,
+code saved from the app's editor, or a NONMEM control stream. A NONMEM
+model is translated with 'nonmem2mrgsolve' when its \code{.ext} file is next to
+it (or given as \code{ext_file}) and the package is installed; otherwise use
+\code{\link[=mvp_translate]{mvp_translate()}} (AI translation).}
 
 \item{params}{Optional named list of parameter values, e.g.
 \code{list(CL = 3, VC = 10)}. Names must be parameters of the model (see
 \code{\link[=mvp_params]{mvp_params()}}).}
+
+\item{ext_file}{For a NONMEM \code{file}: its \code{.ext} file, if not next to it.}
 
 \item{quiet}{If \code{FALSE}, show mrgsolve's build messages.}
 }
@@ -30,13 +37,15 @@ An mrgsolve model object (\code{mrgmod}), which can also be used with
 mrgsolve directly.
 }
 \description{
-Compiles one of the built-in templates, mrgsolve model code, or a \code{.cpp}
-model file, as the app's "Generate Model" button does.
+Compiles one of the built-in templates, your own mrgsolve code, or a model
+file, as the app's "Generate Model" button does.
 }
 \details{
 Give exactly one of \code{template}, \code{code} or \code{file}. Compiling needs a
 C++ compiler (Rtools on Windows) and takes a few seconds. Each compiled
-model gets a unique name, so several models can be used side by side.
+model gets a unique name, so several models can be used side by side. If
+the code does not compile, the error message holds the compiler's errors
+(also in the condition's \code{details}, class \code{mvp_compile_error}).
 }
 \examples{
 \donttest{

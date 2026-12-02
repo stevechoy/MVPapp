@@ -79,12 +79,17 @@ mvp_templates <- function() {
 
 #' Compile a model
 #'
-#' Compiles one of the built-in templates, mrgsolve model code, or a `.cpp`
-#' model file, as the app's "Generate Model" button does.
+#' Compiles one of the built-in templates, your own mrgsolve code, or a model
+#' file, as the app's "Generate Model" button does.
 #'
 #' @param template A template id or name from [mvp_templates()], e.g. `"2cmt"`.
 #' @param code mrgsolve model code (a single string).
-#' @param file Path to an mrgsolve `.cpp` model file.
+#' @param file Path to a model file: an mrgsolve `.cpp` (or `.mod`/text) file,
+#'   code saved from the app's editor, or a NONMEM control stream. A NONMEM
+#'   model is translated with 'nonmem2mrgsolve' when its `.ext` file is next to
+#'   it (or given as `ext_file`) and the package is installed; otherwise use
+#'   [mvp_translate()] (AI translation).
+#' @param ext_file For a NONMEM `file`: its `.ext` file, if not next to it.
 #' @param params Optional named list of parameter values, e.g.
 #'   `list(CL = 3, VC = 10)`. Names must be parameters of the model (see
 #'   [mvp_params()]).
@@ -92,7 +97,9 @@ mvp_templates <- function() {
 #'
 #' @details Give exactly one of `template`, `code` or `file`. Compiling needs a
 #'   C++ compiler (Rtools on Windows) and takes a few seconds. Each compiled
-#'   model gets a unique name, so several models can be used side by side.
+#'   model gets a unique name, so several models can be used side by side. If
+#'   the code does not compile, the error message holds the compiler's errors
+#'   (also in the condition's `details`, class `mvp_compile_error`).
 #'
 #' @returns An mrgsolve model object (`mrgmod`), which can also be used with
 #'   mrgsolve directly.
@@ -105,25 +112,37 @@ mvp_templates <- function() {
 #' }
 #' }
 #' @export
-mvp_model <- function(template = NULL, code = NULL, file = NULL, params = NULL, quiet = TRUE) {
+mvp_model <- function(template = NULL, code = NULL, file = NULL, params = NULL, ext_file = NULL, quiet = TRUE) {
   n_sources <- sum(!is.null(template), !is.null(code), !is.null(file))
   if (n_sources != 1) stop("Give exactly one of `template`, `code` or `file`.", call. = FALSE)
   if (!is.null(template)) {
     label <- resolve_template(template)
     code  <- template_model_code(label)
   } else if (!is.null(file)) {
-    if (!file.exists(file)) stop("File not found: ", file, call. = FALSE)
+    m     <- read_model_file(file)
     label <- tools::file_path_sans_ext(basename(file))
-    code  <- paste(readLines(file, warn = FALSE), collapse = "\n")
+    if (m$kind == "nonmem") {
+      ext <- find_ext_file(file, ext_file)
+      if (is.null(ext) || !has_nonmem2mrgsolve()) {
+        stop(basename(file), " is a NONMEM model. To translate it to mrgsolve, either give its .ext file (next to it or ",
+             "as `ext_file`) with the 'nonmem2mrgsolve' package installed", if (is.null(ext)) "" else " (not installed)",
+             ", or use mvp_translate() (AI translation).", call. = FALSE)
+      }
+      if (!quiet) message("Translating ", basename(file), " with nonmem2mrgsolve (final estimates from ", basename(ext), ").")
+      code <- mvp_translate_nonmem(file, ext)
+    } else if (m$kind == "document") {
+      stop(basename(file), " does not look like mrgsolve or NONMEM code. To translate a model description ",
+           "(e.g. a paper), use mvp_translate().", call. = FALSE)
+    } else {
+      code <- m$code
+    }
   } else {
     if (!is.character(code) || length(code) < 1) stop("`code` must be mrgsolve model code (a string).", call. = FALSE)
     label <- "custom"
     code  <- paste(code, collapse = "\n")
   }
   name <- paste0("mvp-", gsub("[^A-Za-z0-9]", "", label), "-", new_model_suffix())
-  mod <- tryCatch(mrgsolve::mcode(name, code, quiet = quiet),
-                  error = function(e) stop("The model did not compile: ", conditionMessage(e), call. = FALSE))
-  set_model_params(mod, params)
+  set_model_params(compile_model_code(name, code, quiet = quiet), params)
 }
 
 as_mvp_model <- function(model) {
