@@ -32,6 +32,10 @@ reference:
   - mvp_data_plot
   - mvp_ind_plot
   - mvp_nca
+- title: AI assistants (MCP)
+  desc: Tools for AI assistants such as Claude; see vignette("scripting").
+  contents:
+  - mvp_mcp_tools
 - title: Virtual patient databases
   contents:
   - nhanes.filtered

@@ -1,0 +1,294 @@
+---
+title: "Scripting MVPapp"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Scripting MVPapp}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+# Compiling models needs a C++ compiler and takes a few seconds, so the code below is
+# not run when the vignette is built; the outputs and figures were made with MVPapp 1.1.0.
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = FALSE)
+```
+
+_Last updated: 2026-12-02_
+
+## Why script MVPapp?
+
+The app is the quickest way to explore a model interactively. Since version 1.1.0 the same
+analyses can also be run from R code, without the app:
+
+* **Reproducible reports**: put simulations in an R Markdown or Quarto document.
+* **Many scenarios at once**: loop over doses, populations or parameter values.
+* **AI assistants**: an assistant such as Claude can turn a plain-language request into these
+  function calls, through the MCP server or the skill file described at the end.
+
+The functions call the app's own simulation, exposure, plotting and bundle code, so the
+results are the same as in the app.
+
+| App page | Functions |
+|---|---|
+| Simulation | `mvp_model()`, `mvp_dose()`, `mvp_times()`, `mvp_simulate()`, `mvp_plot()`, `mvp_bundle()` |
+| Variability | `mvp_population()`, `mvp_simulate(population = ...)`, `mvp_exposures()` |
+| Parameter Sensitivity Analysis | `mvp_sensitivity()`, `mvp_batch()`, `mvp_plot(type = "tornado" / "spider")` |
+| Data Input (exploration, NCA) | `mvp_data_plot()`, `mvp_ind_plot()`, `mvp_nca()` |
+
+## Models
+
+`mvp_templates()` lists the built-in models of the app's "Select Model" list:
+
+```{r}
+library(MVPapp)
+head(mvp_templates()[, 1:2], 6)   # also has a description column
+#>             id                                         name
+#> 1         1cmt                             1 Compartment PK
+#> 2     1cmt_lag               1 Compartment PK with Lag time
+#> 3     1cmt_abs 1 Compartment PK with Absorption Compartment
+#> 4 1cmt_transit        1 Compartment PK (Transit Absorption)
+#> 5         2cmt                             2 Compartment PK
+#> 6     2cmt_abs 2 Compartment PK with Absorption Compartment
+```
+
+`mvp_model()` compiles a template (or your own mrgsolve code with `code =`, or a `.cpp` file
+with `file =`), optionally with new parameter values. `mvp_params()` shows what the model
+contains, so you know the exact parameter and output names:
+
+```{r}
+mod <- mvp_model("2cmt_abs", params = list(CL = 3, VC = 10, KA = 1))
+mvp_params(mod)$parameters
+#>   name value                     description        unit
+#> 1   KA  1.00        Absorption rate constant      1/time
+#> 2   CL  3.00                       Clearance volume/time
+#> 3   VC 10.00                  Central volume      volume
+#> 4   VP  2.00               Peripheral volume      volume
+#> 5    Q  1.00    Intercompartmental clearance volume/time
+#> 6   WT 70.00                          Weight          kg
+#> 7 WTCL  0.75 Exponent of weight effect on CL
+#> 8  WTV  1.00  Exponent of weight effect on V
+#> 9    F  1.00                 Bioavailability    fraction
+```
+
+`mvp_params()` also lists the compartments, the outputs that can be plotted (here `CP` and
+`CT`), and the OMEGA and SIGMA matrices. The templates scale clearance and volumes by
+`(WT/70)^exponent`, so a population with its own body weights gets weight-adjusted
+parameters.
+
+## Dosing and sampling
+
+A dosing regimen is one row of the app's dosing table; combine several with `c()`. Time is in
+the model's time units (hours for the templates):
+
+```{r}
+dose <- mvp_dose(100, ii = 24, n = 7)            # 100 mg once daily for a week
+# a loading dose, then 50 mg once weekly for 12 weeks from week 1
+c(mvp_dose(100), mvp_dose(50, ii = 168, n = 12, start = 168))
+#>   amt  ii  n start  cmt tinf
+#> 1 100   0  1     0 <NA>    0
+#> 2  50 168 12   168 <NA>    0
+```
+
+`cmt = NULL` (shown as `NA`) doses into the model's first compartment: the absorption
+compartment for oral templates, the central compartment otherwise. Use `tinf` for infusions.
+
+`mvp_times(end, every)` gives the sampling times, as the app's "Max Sampling Time" and
+"Sampling Frequency" options (with time 0 added):
+
+```{r}
+mvp_times(end = 168, every = 0.5)
+```
+
+## Typical subject
+
+Without a population, `mvp_simulate()` simulates a typical subject without variability, as
+on the Simulation page. The result prints a short summary; the data are in `as.data.frame(sim)`:
+
+```{r}
+sim <- mvp_simulate(mod, dose = dose, times = mvp_times(end = 168, every = 0.5), time_unit = "days")
+sim
+#> <mvp_sim> Typical subject (no variability)
+#>   Subjects/runs: 1   Rows: 337
+#>   Time: 0 to 168 (model time units)
+#>   Outputs: CP, CT
+#>   Use mvp_plot(), mvp_exposures(), as.data.frame() or mvp_bundle()
+
+mvp_plot(sim, "CP")
+```
+
+![](figures/scripting-typical.png){width=100%}
+
+`time_unit = "days"` only changes the x axis (and the `TIMEADJ` column); `TIME` stays in
+hours. Exposure metrics over a time window (here the last dosing interval) come from
+`mvp_exposures()`, with times in model units:
+
+```{r}
+mvp_exposures(sim, "CP", start = 144, end = 168)
+#>   USUBJID ID    Cmin  Cmax Cavg   Clast   AUC  Tmax Tmin .varname
+#> 1    m1-1  1 0.03918 5.577 1.38 0.03918 33.13 145.5  144       CP
+```
+
+`mvp_bundle(sim, "scenario.zip")` writes the app's reproducible bundle: the model code and a
+standalone mrgsolve script with every setting. Nothing is written unless you give a path.
+
+## Population with variability
+
+`mvp_population()` samples subjects from the app's virtual patient databases (NHANES, CDC
+or WHO), as on the Variability page. Ages are in years:
+
+```{r}
+pop <- mvp_population(200, db = "NHANES", age = c(18, 65), seed = 42)
+head(pop, 3)
+#>   ID SEX AGEMO AGE    WT    HT   BMI  BSA
+#> 1  1   0   216  18  71.5 180.8 21.87 1.91
+#> 2  2   0   216  18  72.4 166.1 26.24 1.81
+#> 3  3   0   216  18 122.9 176.6 39.41 2.36
+```
+
+With a population, `mvp_simulate()` includes between-subject variability (OMEGA) and residual
+error (SIGMA), and each subject's covariates (e.g. `WT`) replace the model parameters of the
+same name. Use `population = 100` for 100 subjects without covariates, and `omega = c(ECL =
+0.1)` to change a variance:
+
+```{r}
+popsim <- mvp_simulate(mod, dose = dose, times = mvp_times(end = 168, every = 1),
+                       population = pop, time_unit = "days")
+mvp_exposures(popsim, "CP", start = 144, end = 168, summarise = TRUE)
+#>   metric    median      mean       p05      p95   n .varname
+#> 1   Cmin   0.02998   0.05238 3.089e-03   0.1586 200       CP
+#> 2   Cmax   5.54350   5.91931 3.247e+00   9.6762 200       CP
+#> 3   Cavg   1.22824   1.29177 7.212e-01   2.1817 200       CP
+#> 4  Clast   0.04462   0.07901 3.899e-03   0.2624 200       CP
+#> 5    AUC  29.47780  31.00247 1.731e+01  52.3619 200       CP
+#> 6   Tmax 146.00000 146.02000 1.450e+02 148.0000 200       CP
+#> 7   Tmin 167.00000 159.75000 1.440e+02 168.0000 200       CP
+
+mvp_plot(popsim, "CP", interval = c(0.05, 0.95))
+```
+
+![](figures/scripting-population.png){width=100%}
+
+Without `summarise = TRUE`, `mvp_exposures()` returns one row per subject, ready to join with
+the covariates. Random seeds (`seed` in both functions) make the results reproducible and
+leave the random number state of your R session unchanged. As in the app, population outputs
+are rounded to 5 significant digits to keep large simulations small.
+
+## Parameter sensitivity
+
+`mvp_sensitivity()` varies one parameter (the min / mid / max of the Parameter Sensitivity
+page); `window` shades the area under each curve in a time window:
+
+```{r}
+s <- mvp_sensitivity(mod, "CL", values = c(1.5, 3, 6), dose = dose,
+                     times = mvp_times(168, 0.5), time_unit = "days")
+mvp_plot(s, "CP", window = c(144, 168))
+```
+
+![](figures/scripting-sensitivity.png){width=100%}
+
+`mvp_batch()` is the app's "Batch Run": every parameter in turn at 0.5 and 1.5 times its value
+(change with `lower`, `upper`, or `ranges` for your own bounds; `gradient = TRUE` adds three
+values in between). The tornado and spider plots show the effect on an exposure metric:
+
+```{r}
+b <- mvp_batch(mod, dose = dose, times = mvp_times(168, 0.5), exclude = c("WTCL", "WTV", "F"))
+mvp_plot(b, "CP", type = "tornado", metric = "AUC", window = c(144, 168))
+```
+
+![](figures/scripting-tornado.png){width=100%}
+
+```{r}
+mvp_plot(b, "CP", type = "spider", metric = "Cmax", window = c(144, 168))
+```
+
+![](figures/scripting-spider.png){width=100%}
+
+## Datasets: plots and NCA
+
+The Data Exploration plots work on any data frame with an `ID` column (dosing rows with
+`EVID >= 1` are left out of the general plot). As an example dataset, take sparse samples
+of the first 12 subjects of the population simulation above (in practice, read your own data
+with `read.csv()`):
+
+```{r}
+obs <- as.data.frame(popsim)
+obs <- obs[obs$ID <= 12 & obs$TIME %in% c(0.5, 1, 2, 4, 8, 12, 24), c("ID", "TIME", "CP")]
+names(obs)[3] <- "DV"
+obs$AMT <- 100
+
+mvp_data_plot(obs, x = "TIME", y = "DV", median_line = TRUE, log_y = TRUE)
+```
+
+![](figures/scripting-general.png){width=100%}
+
+```{r}
+mvp_ind_plot(obs, x = "TIME", y = "DV", nrow = 2, ncol = 3)
+# all pages in one PDF (with `dose = "AMT"`, datasets with EVID get dose bars):
+mvp_ind_plot(obs, x = "TIME", y = "DV", file = "individual_plots.pdf")
+```
+
+![](figures/scripting-individual.png){width=100%}
+
+`mvp_nca()` runs the app's non-compartmental analysis (with the NonCompart and ncar packages
+installed), with an optional PDF report:
+
+```{r}
+nca <- mvp_nca(obs, subject = "ID", time = "TIME", conc = "DV", dose = "AMT", report = "nca.pdf")
+nca[1:3, c("ID", "CMAX", "TMAX", "AUCLST", "LAMZHL")]
+#>   ID  CMAX TMAX AUCLST LAMZHL
+#> 1  1 4.292    1  31.33  2.771
+#> 2  2 4.311    2  21.58  2.402
+#> 3  3 4.237    2  20.36  3.682
+```
+
+## AI assistants
+
+Because each analysis is a single function call with explicit arguments, an AI assistant can
+run MVPapp for you from a request such as:
+
+> Simulate a 2 compartment model, with a Vc of 10 L, CL of 3 L/h, with a loading dose of 100 mg,
+> followed by 50 mg QW for 12 weeks, sampling every hour, using the NHANES database of children
+> between 6-12 years, with a sample size of 100 patients. Give me the plot and the reproducible
+> bundle.
+
+There are two ways to connect an assistant.
+
+**MCP server.** `mvp_mcp_server()` starts a [Model Context Protocol](https://modelcontextprotocol.io)
+server (it needs the mcptools and ellmer packages) whose tools (`mvp_load_model`,
+`mvp_simulate`, `mvp_plot`, `mvp_bundle`, ...) wrap the functions above. Compiled models and
+results stay in the server's memory, and plots are returned to the assistant as images. For
+Claude Desktop, add this to `claude_desktop_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "mvpapp": {
+      "command": "Rscript",
+      "args": ["-e", "MVPapp::mvp_mcp_server(output_dir = '~/MVP-outputs')"]
+    }
+  }
+}
+```
+
+and for Claude Code, run in a terminal:
+
+```bash
+claude mcp add mvpapp -- Rscript -e "MVPapp::mvp_mcp_server(output_dir = '~/MVP-outputs')"
+```
+
+Files (plots, bundles, data) are written to `output_dir`.
+
+**Skill file.** Assistants that can run R code themselves (e.g. Claude Code) can instead use
+the skill shipped with the package. It explains how to map a request to these functions and
+which assumptions to state (dosing route, start of maintenance doses, parameters left at
+template values, the weight effects in the templates):
+
+```{r}
+skill <- system.file("ai", "SKILL.md", package = "MVPapp")
+# e.g. for Claude Code, as a personal skill:
+dir.create("~/.claude/skills/mvpapp", recursive = TRUE)
+file.copy(skill, "~/.claude/skills/mvpapp/SKILL.md")
+```
+
+Either way, check the "dosing used" and "parameters used" that the assistant reports against
+what you asked for, as you would check a colleague's simulation.

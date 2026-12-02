@@ -8,6 +8,9 @@
   * Simulation: `mvp_simulate()` simulates a typical subject or, with a `population`, a population with variability; `mvp_sensitivity()` varies one parameter; `mvp_batch()` runs the batch (tornado/spider) analysis; `mvp_exposures()` gives Cmin, Cmax, Cavg, AUC, Tmax, etc. per subject or run; `mvp_bundle()` writes the reproducible bundle.
   * Plots and NCA: `mvp_plot()` draws the simulation, variability, sensitivity, tornado and spider plots; `mvp_data_plot()` and `mvp_ind_plot()` draw the Data Exploration general and individual plots; `mvp_nca()` runs the NCA (with an optional PDF report).
 * The random seed arguments of these functions leave the R session's random number state unchanged.
+* MCP server for AI assistants: `mvp_mcp_server()` (with the 'mcptools' and 'ellmer' packages, both optional) lets an assistant such as Claude Desktop or Claude Code load models, simulate, run sensitivity analyses and NCA, and return plots (as images), data and reproducible bundles. `mvp_mcp_tools()` returns the tools for use with an 'ellmer' chat.
+* A skill file for AI assistants that run R code (`system.file("ai", "SKILL.md", package = "MVPapp")`) explains how to turn a plain-language request into these functions and which assumptions to state.
+* New vignette "Scripting MVPapp" (`vignette("scripting", package = "MVPapp")`).
 
 ## Improvements
 
@@ -21,6 +24,7 @@
 * The "Batch run results are out of date" warning now also covers weight-based dosing, the modelled duration/rate options, the gradient option and edits to the batch run table (#81).
 * The dosing events kept for the reproducible bundle are stored per session only; the copy in package state, shared by every session of a hosted R process, was removed (`last_ev_df` is no longer listed in `?run_mvp`) (#43).
 * Removed outputs that had no place in the UI (`descriptive_stats` and the six `cfbpct_*` value boxes) (#44).
+* Population simulations stay rounded to 5 significant digits (mrgsolve `digits = 5`) on purpose, to keep large simulations small; the reproducible bundle reproduces them to that precision (#44, not a bug).
 
 # MVPapp 1.0.0
 

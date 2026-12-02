@@ -458,6 +458,16 @@ or access the vignette on this topic in R
 guide on how to set up MVP to use generative AI models to translate any
 document into mrgsolve, rxode2, or NONMEM code.
 
+### Scripting MVPapp and AI assistants
+
+MVPapp’s simulations, sensitivity analyses, NCA and plots can also be
+run from R code without the app (`mvp_model()`, `mvp_simulate()`,
+`mvp_plot()`, …), and by AI assistants such as Claude through an MCP
+server (`mvp_mcp_server()`) or the skill file shipped with the package.
+See the article on [Scripting
+MVPapp](https://stevechoy.github.io/MVPapp/articles/scripting.html)
+(`vignette("scripting", package = "MVPapp")`).
+
 ### Providing external models and changing default settings
 
 Please see the article on [Supplying Passworded

@@ -57,6 +57,7 @@ Suggests: curl,
           GGally,
           httr2,
           knitr,
+          mcptools,
           mime,
           ncar,
           NonCompart,
@@ -88,6 +89,7 @@ Collate: "utils-pipe.R"
          "run_mvp.R"
          "api.R"
          "api_plots.R"
+         "mcp.R"
          "zzz.R"
          "data.R"
 VignetteBuilder: knitr
