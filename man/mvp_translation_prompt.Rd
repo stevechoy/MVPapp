@@ -9,7 +9,9 @@ mvp_translation_prompt(
   code = NULL,
   error = NULL,
   ext_file = NULL,
-  prompts_path = NULL
+  prompts_path = NULL,
+  text = NULL,
+  attachment = NULL
 )
 }
 \arguments{
@@ -25,6 +27,14 @@ uses them instead of the initial estimates.}
 
 \item{prompts_path}{Path to an R file defining the prompts, as in
 \code{\link[=run_mvp]{run_mvp()}}. Default: the prompts installed with MVPapp.}
+
+\item{text}{Instead of \code{file}: the model description (or NONMEM code) as
+text, e.g. pasted from a paper.}
+
+\item{attachment}{Instead of \code{file}: the name of a document attached to the
+AI chat (e.g. \code{"Smith2021.pdf"}). The prompt then asks the AI model to
+translate that attachment, which it reads itself (tables and figures
+included); nothing is read from disk.}
 }
 \value{
 A list of class \code{mvp_prompt} with \code{system} (the system prompt) and
@@ -32,7 +42,8 @@ A list of class \code{mvp_prompt} with \code{system} (the system prompt) and
 }
 \description{
 The app's AI-translation prompts (from \code{prompts.R}, or your own prompts
-file), filled in for a model file, or for fixing code that did not compile.
+file), filled in for a model file, for a model description given as text, for
+a document attached to an AI chat, or for fixing code that did not compile.
 Use them with any AI model; \code{\link[=mvp_translate]{mvp_translate()}} does the whole loop with an
 'ellmer' chat, and the MCP tools give them to the assistant.
 }

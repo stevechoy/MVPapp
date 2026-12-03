@@ -103,9 +103,17 @@ mod <- mvp_translate("run12.ctl", chat = ellmer::chat_anthropic())
 mvp_params(mod)                                 # check the translation before simulating
 ```
 
-`mvp_translation_prompt()` gives the same prompts to use with any other AI tool. If code does
-not compile, the error message of `mvp_model()` shows the compiler's errors. Always check a
-translated model against its source (parameters, compartments, units) before using it.
+`mvp_translation_prompt()` gives the same prompts to use with any other AI tool, including
+a chat where you attach the paper yourself (no API key needed): `mvp_translation_prompt(attachment
+= "Smith2021.pdf")` gives the instructions for an attached file, and `text =` for a description
+you paste in. If code does not compile, the error message of `mvp_model()` shows the compiler's
+errors. Always check a translated model against its source (parameters, compartments, units)
+before using it.
+
+With an AI assistant connected to MVPapp (see "AI assistants" below), the most convenient
+route is to attach the paper to the conversation and ask for the simulation: the assistant
+reads the paper, tables and figures included, translates it with the app's prompts, and
+simulates. No API key is needed.
 
 ## Dosing and sampling
 

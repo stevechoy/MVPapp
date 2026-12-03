@@ -57,7 +57,10 @@ with its \code{.ext} file is translated with 'nonmem2mrgsolve' (if installed),
 as in the app. Otherwise the tool returns the app's translation prompts, so
 the assistant translates the model itself (no API key needed), and code
 that does not compile comes back with the compiler's errors and the app's
-fixing prompt. For NONMEM models, the loaded model is compared with the
+fixing prompt. A paper or model file attached to the conversation (which
+the server cannot open) is translated the same way: \code{attachment} = its name
+returns the instructions, and the assistant translates what it reads. For
+NONMEM models, the loaded model is compared with the
 final estimates in the \code{.ext} file. Translated code is saved in
 \code{output_dir}.
 

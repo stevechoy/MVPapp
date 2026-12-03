@@ -209,6 +209,16 @@ mvp_translate_nonmem <- function(file, ext_file = NULL) {
   paste(if (is.data.frame(out)) out[[1]] else unlist(out), collapse = "\n")
 }
 
+# The task for a document attached to an AI chat (the AI model reads it itself)
+attachment_task <- function(attachment) {
+  paste0("The model to translate is in '", attachment, "', which the user attached to (or pasted into) this ",
+         "conversation. Translate the model it describes. ",
+         "Read all of it, including tables, equations, figures and supplementary material, and use the final ",
+         "parameter estimates it reports (for a NONMEM control stream, use the final estimates from its .ext or .lst ",
+         "file if that is attached too, not the initial estimates in $THETA, $OMEGA and $SIGMA). If the file ",
+         "describes several models, translate the final model unless the user said otherwise.")
+}
+
 load_prompts <- function(prompts_path = NULL) {
   path <- prompts_path %||% system.file("shiny", "prompts.R", package = "MVPapp")
   if (!file.exists(path)) stop("Prompts file not found: ", path, call. = FALSE)
@@ -224,12 +234,19 @@ load_prompts <- function(prompts_path = NULL) {
 #' Prompts for translating a model to mrgsolve with an AI model
 #'
 #' The app's AI-translation prompts (from `prompts.R`, or your own prompts
-#' file), filled in for a model file, or for fixing code that did not compile.
+#' file), filled in for a model file, for a model description given as text, for
+#' a document attached to an AI chat, or for fixing code that did not compile.
 #' Use them with any AI model; [mvp_translate()] does the whole loop with an
 #' 'ellmer' chat, and the MCP tools give them to the assistant.
 #'
 #' @param file Path to the model to translate: a NONMEM control stream, a PDF or
 #'   text file describing the model.
+#' @param text Instead of `file`: the model description (or NONMEM code) as
+#'   text, e.g. pasted from a paper.
+#' @param attachment Instead of `file`: the name of a document attached to the
+#'   AI chat (e.g. `"Smith2021.pdf"`). The prompt then asks the AI model to
+#'   translate that attachment, which it reads itself (tables and figures
+#'   included); nothing is read from disk.
 #' @param code,error For fixing code instead: the mrgsolve code and the
 #'   compiler's error message (from [mvp_model()]).
 #' @param ext_file For a NONMEM model: its `.ext` file (default: found next to
@@ -249,7 +266,8 @@ load_prompts <- function(prompts_path = NULL) {
 #' p <- mvp_translation_prompt(ctl)
 #' cat(substr(p$user, 1, 200))
 #' @export
-mvp_translation_prompt <- function(file = NULL, code = NULL, error = NULL, ext_file = NULL, prompts_path = NULL) {
+mvp_translation_prompt <- function(file = NULL, code = NULL, error = NULL, ext_file = NULL, prompts_path = NULL,
+                                   text = NULL, attachment = NULL) {
   prompts <- load_prompts(prompts_path)
   if (!is.null(code)) {
     if (is.null(error)) stop("Give the compiler's `error` with the `code` to fix.", call. = FALSE)
@@ -257,7 +275,16 @@ mvp_translation_prompt <- function(file = NULL, code = NULL, error = NULL, ext_f
                    "<error_message>\n", paste(error, collapse = "\n"), "\n</error_message>")
     return(structure(list(system = prompts$refine$system, user = user, task = "refine"), class = "mvp_prompt"))
   }
-  if (is.null(file)) stop("Give the model `file` to translate (or `code` and `error` to fix).", call. = FALSE)
+  if (!is.null(attachment)) {
+    user <- paste0(prompts$translate$long, "\n\n", attachment_task(attachment))
+    return(structure(list(system = prompts$translate$system, user = user, task = "translate"), class = "mvp_prompt"))
+  }
+  if (!is.null(text)) {
+    user <- paste0(prompts$translate$long, "\n\n<model_file name=\"model description\">\n", paste(text, collapse = "\n"),
+                   "\n</model_file>")
+    return(structure(list(system = prompts$translate$system, user = user, task = "translate"), class = "mvp_prompt"))
+  }
+  if (is.null(file)) stop("Give the model `file`, `text` or `attachment` to translate (or `code` and `error` to fix).", call. = FALSE)
   m <- read_model_file(file)
   if (m$kind == "mrgsolve") stop(basename(file), " is already mrgsolve code: load it with mvp_model(file = ...).", call. = FALSE)
   user <- paste0(prompts$translate$long, "\n\n<model_file name=\"", basename(file), "\">\n", m$text, "\n</model_file>")

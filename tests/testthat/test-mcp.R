@@ -124,6 +124,12 @@ test_that("the MCP tools load the user's own models: files, NONMEM translation a
   expect_match(req, "<final_estimates", fixed = TRUE)
   expect_match(req, "translated_from", fixed = TRUE)
   expect_match(tools$mvp_load_model(model_file = fixture("model_description.txt")), "^TRANSLATION NEEDED")
+  # a paper attached to the conversation: the assistant reads it, the tool gives the app's instructions
+  att <- tools$mvp_load_model(attachment = "Smith2021.pdf")
+  expect_match(att, "^TRANSLATION NEEDED. 'Smith2021.pdf' is attached")
+  expect_match(att, substr(trimws(env$mrgsolve_translation_system_prompt), 1, 80), fixed = TRUE)
+  expect_match(att, "`translated_from` = 'Smith2021.pdf'", fixed = TRUE)
+  expect_false(any(grepl("Smith2021", list.files(out))))   # nothing read or written
 
   # the assistant's translation does not compile: errors and the app's fixing prompt come back
   fix <- tools$mvp_load_model(code = bad, translated_from = fixture("run1.ctl"))
@@ -140,6 +146,10 @@ test_that("the MCP tools load the user's own models: files, NONMEM translation a
   # an estimate that does not match is flagged
   off <- sub("V = 28.5", "V = 30", good, fixed = TRUE)
   expect_match(tools$mvp_load_model(code = off, translated_from = fixture("run1.ctl")), "NOT FOUND")
+  # translated from an attachment (a name, not a path): compiled and the code saved under its name
+  from_att <- tools$mvp_load_model(code = good, translated_from = "Smith2021.pdf")
+  expect_match(from_att, "translated from Smith2021.pdf")
+  expect_true(file.exists(file.path(out, "Smith2021_mrgsolve.cpp")))
   # after max_retries failed fixes, stop and ask the user
   tools$mvp_load_model(code = bad)
   tools$mvp_load_model(code = bad)

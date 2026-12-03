@@ -66,13 +66,21 @@ password-gated models.
 | mrgsolve code (pasted) | `mvp_model(code = code)` | `mvp_load_model(code = ...)` |
 | a `.cpp` / mrgsolve file, or code saved from the MVPapp editor | `mvp_model(file = path)` | `mvp_load_model(model_file = path)` |
 | a NONMEM control stream (`.ctl`, `.mod`) with its `.ext` next to it, and the nonmem2mrgsolve package installed | `mvp_model(file = "run1.ctl")` translates automatically with nonmem2mrgsolve (final estimates from the `.ext`) | `mvp_load_model(model_file = ...)`, same |
-| a NONMEM model otherwise, or a paper / model description (PDF or text) | you translate it (below) | `mvp_load_model(model_file = ...)` returns **TRANSLATION NEEDED** with MVPapp's instructions |
+| **a paper or model file attached to the conversation** (the most common case) | you read it; `mvp_translation_prompt(attachment = "Smith2021.pdf")` gives the instructions | `mvp_load_model(attachment = "Smith2021.pdf")` returns **TRANSLATION NEEDED** with MVPapp's instructions |
+| a NONMEM model otherwise, or a paper / model description (PDF or text file) on the user's computer | you translate it (below) | `mvp_load_model(model_file = ...)` returns **TRANSLATION NEEDED** with MVPapp's instructions and the file's text |
+| a model description pasted into the chat | `mvp_translation_prompt(text = ...)` | `mvp_load_model(attachment = "the description above")` |
+
+The tools run on the user's computer and cannot open a file attached to the conversation; you can.
+So for an attachment, ask for the instructions with `attachment` and translate from what you
+read. Prefer this over `model_file` for a PDF you can also read yourself: from a file path the
+tool only passes on the PDF's text (tables come out jumbled, figures and scanned pages are lost).
 
 **Translating with MVPapp's prompts.** Use the app's own translation prompts, which are tuned
 for mrgsolve; do not improvise a different style.
 
 - MCP: follow the instructions in the TRANSLATION NEEDED result exactly, then call
-  `mvp_load_model(code = <your mrgsolve code only>, translated_from = <the file's path>)`.
+  `mvp_load_model(code = <your mrgsolve code only>, translated_from = <the file's path or the
+  attachment's name>)`.
   If the result is **DID NOT COMPILE**, fix only what the compiler errors point to, following
   the fixing instructions in the result, and call again. After the allowed number of fixes the
   tool tells you to stop: then show the user the errors and the code and ask.
@@ -84,6 +92,9 @@ for mrgsolve; do not improvise a different style.
   ellmer::chat_anthropic())`, which does the whole loop.
 
 **Check a translation before simulating, and report it:**
+- From a paper: list the parameter values you used and where they came from (e.g. "CL 4.2 L/h,
+  Table 2"), the covariate effects you included or left out, and the units. Papers often report
+  CV% for variability: convert it (`omega = log(1 + CV^2)`) and say so.
 - For NONMEM models with an `.ext`, the result of `mvp_load_model` lists each final estimate
   and the matching mrgsolve value (in R: `MVPapp::mvp_nonmem_estimates("run1.ext")` next to
   `mvp_params(mod)`). Explain every row marked NOT FOUND (e.g. a log-scale THETA, an SD
@@ -247,6 +258,16 @@ enter `stevechoy/MVPapp`, then install `mvpapp`. In Claude Code: `claude plugin 
 stevechoy/MVPapp` then `claude plugin install mvpapp@mvpapp`. Either way MVPapp must be
 installed in R. `MVPapp::mvp_mcp_config()` prints the settings for a manual setup (and the full
 path to `Rscript`, needed on Windows).
+
+## Example: a paper attached to the conversation
+
+> [Smith2021_popPK.pdf attached] "Simulate 100 mg QD for 2 weeks in 200 adults with this model."
+
+1. `mvp_load_model(attachment = "Smith2021_popPK.pdf")`, then read the paper and translate the
+   final model as instructed; `mvp_load_model(code = ..., translated_from = "Smith2021_popPK.pdf")`.
+2. Tell the user which values you took from the paper (with table numbers) before or with the results.
+3. `mvp_simulate` with `doses = {amt: [100], ii: [24], n: [14]}`, `end = 336`,
+   `population = {n: 200, db: "NHANES", age_min: 18, age_max: 65}`, then `mvp_plot`.
 
 ## Example: the user's NONMEM model
 

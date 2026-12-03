@@ -168,7 +168,10 @@ mcp_settings_text <- function(sim) {
 #'   as in the app. Otherwise the tool returns the app's translation prompts, so
 #'   the assistant translates the model itself (no API key needed), and code
 #'   that does not compile comes back with the compiler's errors and the app's
-#'   fixing prompt. For NONMEM models, the loaded model is compared with the
+#'   fixing prompt. A paper or model file attached to the conversation (which
+#'   the server cannot open) is translated the same way: `attachment` = its name
+#'   returns the instructions, and the assistant translates what it reads. For
+#'   NONMEM models, the loaded model is compared with the
 #'   final estimates in the `.ext` file. Translated code is saved in
 #'   `output_dir`.
 #'
@@ -320,11 +323,23 @@ mvp_mcp_tools <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts_
   }
 
   tools$load_model <- ellmer::tool(
-    function(template = NULL, code = NULL, model_file = NULL, ext_file = NULL, params = NULL, translated_from = NULL) {
+    function(template = NULL, code = NULL, model_file = NULL, ext_file = NULL, params = NULL, translated_from = NULL,
+             attachment = NULL) {
       blank <- function(x) if (is.null(x) || !nzchar(x)) NULL else x
       template <- blank(template); code <- blank(code); model_file <- blank(model_file)
-      ext_file <- blank(ext_file); translated_from <- blank(translated_from)
+      ext_file <- blank(ext_file); translated_from <- blank(translated_from); attachment <- blank(attachment)
       via <- NULL
+      if (!is.null(attachment) && is.null(code) && is.null(template) && is.null(model_file)) {
+        p <- mvp_translation_prompt(attachment = attachment, prompts_path = prompts_path)
+        return(mcp_lines(
+          paste0("TRANSLATION NEEDED. '", attachment, "' is attached to the conversation, so you read it yourself; ",
+                 "MVPapp needs the model in mrgsolve."),
+          paste0("Translate it to mrgsolve yourself, following MVPapp's translation instructions below. Then call ",
+                 "mvp_load_model with `code` = the mrgsolve code only, and `translated_from` = '", attachment, "'. ",
+                 "Do not show the user the code unless they ask; tell them the model was translated, and list the ",
+                 "parameter values you took from the file (and where, e.g. 'Table 2') so they can check them."),
+          "", "=== Translation instructions ===", p$system, "", "=== Task ===", p$user))
+      }
       if (!is.null(model_file)) {
         model_file <- path.expand(model_file)
         m <- read_model_file(model_file)
@@ -401,7 +416,9 @@ mvp_mcp_tools <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts_
     description = paste("Load a model: a built-in template (see mvp_list_templates), mrgsolve code, or a model file",
                         "(.cpp / mrgsolve code, code saved from the MVPapp editor, a NONMEM control stream .ctl/.mod,",
                         "or a PDF/text describing a model). NONMEM models are translated automatically when possible;",
-                        "otherwise the result holds MVPapp's translation instructions for you to follow. If code does not",
+                        "otherwise the result holds MVPapp's translation instructions for you to follow. If the user",
+                        "attached the model or paper to the conversation (no path on their computer), call it first with",
+                        "`attachment` = the file's name to get MVPapp's translation instructions. If code does not",
                         "compile, the result holds the compiler errors and fixing instructions. On success it returns the",
                         "model id and its parameters, compartments, outputs, OMEGA and SIGMA (and, for NONMEM models, a",
                         "comparison with the final estimates). Map the user's names to the model's (e.g. 'Vc' -> 'VC')."),
@@ -410,7 +427,9 @@ mvp_mcp_tools <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts_
                      model_file = opt_t("Path to a model file on the user's computer"),
                      ext_file = opt_t("NONMEM .ext file (final estimates), if not next to the control stream"),
                      params = name_value("Parameter values to set, e.g. 'VC = 10, CL = 3'"),
-                     translated_from = opt_t("When `code` is your translation of a file: that file's path"))
+                     attachment = opt_t(paste("Name of a model file or paper attached to the conversation (e.g.",
+                                              "'Smith2021.pdf'): returns MVPapp's translation instructions for it")),
+                     translated_from = opt_t("When `code` is your translation of a file: that file's path (or the attachment's name)"))
   )
 
   tools$simulate <- ellmer::tool(

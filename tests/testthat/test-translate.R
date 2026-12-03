@@ -52,6 +52,16 @@ test_that("translation prompts are the app's prompts, filled in", {
   expect_equal(mvp_translation_prompt(fixture("model_description.txt"), prompts_path = own)$system, "MY SYSTEM")
   bad <- tempfile(fileext = ".R"); writeLines("x <- 1", bad)
   expect_error(mvp_translation_prompt(fixture("run1.ctl"), prompts_path = bad), "does not define")
+  # a document attached to the AI chat: the app's prompts, nothing read from disk
+  att <- mvp_translation_prompt(attachment = "Smith2021.pdf")
+  expect_identical(att$system, env$mrgsolve_translation_system_prompt)
+  expect_match(att$user, env$mrgsolve_translation_long_user_prompt, fixed = TRUE)
+  expect_match(att$user, "'Smith2021.pdf', which the user attached", fixed = TRUE)
+  expect_match(att$user, "tables, equations, figures", fixed = TRUE)
+  # a description given as text
+  txt <- mvp_translation_prompt(text = c("One compartment.", "CL = 4.2 L/h, V = 35 L."))
+  expect_match(txt$user, "<model_file name=\"model description\">\nOne compartment.\nCL = 4.2 L/h", fixed = TRUE)
+  expect_error(mvp_translation_prompt(), "`file`, `text` or `attachment`")
 })
 
 test_that("mvp_model() reads model files and reports compiler errors", {
