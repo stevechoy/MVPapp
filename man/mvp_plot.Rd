@@ -41,7 +41,10 @@ mvp_plot(
 
 \item{title, xlab, ylab}{Plot title and axis labels (defaults as in the app).}
 
-\item{points}{Also show the sampling points of simulated profiles.}
+\item{points}{Also show the sampling times as points: on the profile
+(typical subject, sensitivity) or on the median (population). Useful with
+sparse or custom sampling, where the lines between samples are not
+simulated.}
 
 \item{observed}{Optional observed data to overlay (columns \code{ID}, \code{TIME} and
 \code{observed_y}; \code{TIME} in model time units), as the app's "Overlay Dataset".}

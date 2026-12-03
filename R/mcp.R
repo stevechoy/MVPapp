@@ -563,13 +563,14 @@ mvp_mcp_tools <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts_
   tools$plot <- ellmer::tool(
     function(result_id, var = NULL, log_y = FALSE, title = NULL, type = "tornado", metric = "AUC", display = "Percentage",
              window_start = NULL, window_end = NULL, interval_lower = 0.025, interval_upper = 0.975,
-             individuals = FALSE, target = NULL, target_time = NULL, data_file = NULL, data_y = "DV", data_filter = NULL,
+             individuals = FALSE, points = FALSE, target = NULL, target_time = NULL, data_file = NULL, data_y = "DV", data_filter = NULL,
              data_cmt = NULL, data_color = NULL, data_median = FALSE, data_median_by = NULL, file_name = NULL,
              width = 8, height = 5) {
       x <- get_result(result_id)
       window <- if (!is.null(window_start) || !is.null(window_end)) c(window_start %||% 0, window_end %||% max(x$data$TIME))
       p <- mvp_plot(x, var, log_y = isTRUE(log_y), title = title, type = type, metric = metric, display = display,
                     window = window, interval = c(interval_lower, interval_upper), individuals = isTRUE(individuals),
+                    points = isTRUE(points),
                     target = target, target_time = target_time,
                     observed = if (!is.null(data_file)) read_data(data_file, data_filter), observed_y = data_y %||% "DV",
                     observed_cmt = if (length(data_cmt)) unlist(data_cmt), observed_color = data_color,
@@ -590,6 +591,8 @@ mvp_mcp_tools <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts_
                      interval_lower = opt_n("Population: lower quantile (default 0.025)"),
                      interval_upper = opt_n("Population: upper quantile (default 0.975)"),
                      individuals = opt_b("Population: individual profiles instead of the interval"),
+                     points = opt_b(paste("Show the sampling times as points (use with sparse or custom sampling: the lines",
+                                          "between distant samples are not simulated)")),
                      target = opt_n("Draw a target value as a dashed line (see mvp_target for % above it)"),
                      target_time = opt_n("Draw a time (model time units) as a dashed vertical line"),
                      data_file = opt_t(paste("CSV of observed data to overlay (columns ID, TIME and data_y; TIME in model time",

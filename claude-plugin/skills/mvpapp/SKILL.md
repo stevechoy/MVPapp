@@ -154,6 +154,7 @@ for mrgsolve; do not improvise a different style.
 | "50 mg QW for 12 weeks" | `mvp_dose(50, ii = 168, n = 12)`: 12 doses |
 | "loading dose of 100 mg, followed by 50 mg QW" | `c(mvp_dose(100), mvp_dose(50, ii = 168, n = 12, start = 168))`: first maintenance dose one interval after the loading dose |
 | "sampling every hour" | `mvp_times(end = ..., every = 1)`; end = last dose + one dosing interval unless told otherwise |
+| "samples at 0.5, 1, 2, 4, 8 and 24 h after the first and last dose" | `mvp_times(times = c(0.5, 1, 2, 4, 8, 24, 144.5, 145, ...))`: times after a dose plus that dose's time (MCP: `times: [...]`); time 0 is added |
 | "100 children 6-12 years from NHANES" | `population = mvp_population(100, db = "NHANES", age = c(6, 12))` |
 | "100 subjects" (no database) | `population = 100` (variability, no covariates) |
 | "CrCL normally distributed, mean 100, SD 20" | `covariates = list(CRCL = mvp_covariate("normal", mean = 100, sd = 20))` in `mvp_population()` (MCP: `covariates: [{name: "CRCL", dist: "normal", mean: 100, sd: 20}]`) |
@@ -196,6 +197,14 @@ Times are in the model's time units (hours for all templates). `time_unit = "day
 - **Target attainment.** Counts are strictly above (or below) the target, as in the app. Times
   in `at` must be sampling times; a trough is the sample just before the next dose (e.g. 168
   for QD dosing from 0, last dose at 144).
+- **Sparse or custom sampling times.** Exposure metrics use only the sampled times (as in the
+  app), so with sparse samples Cmax can be missed and AUC is rough: say so. Plots join samples
+  with straight lines, also across long unsampled gaps (e.g. days 2-6), which draws a profile
+  that was never simulated. So plot each sampled period on its own (`window`, MCP
+  `window_start`/`window_end`) with the samples shown (`points = TRUE`, MCP `points: true`), or say that the lines
+  across the gap are not simulated. If the user asks for a trough after a dose period, add a
+  pre-dose sample (e.g. 144 h before a dose at 144 h) and suggest it if they gave their own
+  times.
 - **Datasets** are read as on the app's Data Input page: upper-case column names, `ID`/`TIME`/`CMT`
   created if missing (e.g. from `USUBJID`, `TAFD`), **BLQ rows removed**, change from baseline
   columns added. Say so when it matters (e.g. NCA without BLQ samples). Use the upper-case names.

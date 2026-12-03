@@ -40,7 +40,10 @@ check_target_time <- function(target_time) {
 #' @param var Output to plot (default: the model's first captured output).
 #' @param log_y,log_x Log scale for the y / x axis.
 #' @param title,xlab,ylab Plot title and axis labels (defaults as in the app).
-#' @param points Also show the sampling points of simulated profiles.
+#' @param points Also show the sampling times as points: on the profile
+#'   (typical subject, sensitivity) or on the median (population). Useful with
+#'   sparse or custom sampling, where the lines between samples are not
+#'   simulated.
 #' @param observed Optional observed data to overlay (columns `ID`, `TIME` and
 #'   `observed_y`; `TIME` in model time units), as the app's "Overlay Dataset".
 #' @param observed_y Column of `observed` to plot.
@@ -143,7 +146,7 @@ mvp_plot <- function(x, var = NULL, log_y = FALSE, log_x = FALSE, title = NULL, 
       }
       q <- quantile_output(data, yvar = var, lower_quartile = interval[1], upper_quartile = interval[2])
       q$yvar <- q[[var]]
-      plot_iiv_data_with_nm(
+      p <- plot_iiv_data_with_nm(
         input_dataset1         = q,
         nonmem_dataset         = obs,
         line_color_1           = model_1_color,
@@ -163,6 +166,12 @@ mvp_plot <- function(x, var = NULL, log_y = FALSE, log_x = FALSE, title = NULL, 
         title                  = title,
         xlabel                 = xlab,
         ylabel                 = ylab)
+      # the app's population plot has no sampling points; mark the median at each sampling time
+      if (isTRUE(points)) {
+        p <- p + ggplot2::geom_point(data = q, mapping = ggplot2::aes(x = .data$TIMEADJ, y = .data$median_yvar),
+                                     inherit.aes = FALSE, color = model_1_color, size = 1.5)
+      }
+      p
     },
 
     sensitivity = plot_sensitivity(x, data, var, obs, observed_y, log_x, log_y, points, window, xlab, ylab, title,

@@ -114,3 +114,17 @@ test_that("observed data overlay options and the target time line", {
   expect_true(st$variability$show_x_intercept_threshold)
   expect_error(mvp_save_session(pop, tempfile(), target_time = 12.5), "sampling times")
 })
+
+test_that("sampling points can be shown on population plots (sparse custom times)", {
+  skip_on_cran() # compiles an mrgsolve model
+  pdf(NULL); on.exit(grDevices::dev.off(), add = TRUE)
+  tt <- mvp_times(times = c(0.5, 1, 2, 4, 8, 24, 144.5, 145, 146, 148, 152, 168))
+  s <- mvp_simulate(mvp_model("1cmt_abs"), dose = mvp_dose(100, ii = 24, n = 7), times = tt, population = 10)
+  has_points <- function(p) any(vapply(p$layers, function(l) inherits(l$geom, "GeomPoint"), logical(1)))
+  expect_false(has_points(mvp_plot(s)))
+  p <- mvp_plot(s, points = TRUE, window = c(144, 168))
+  expect_true(has_points(p))
+  pts <- p$layers[[length(p$layers)]]$data
+  expect_setequal(pts$TIME, c(0, tt[tt > 0]))   # one point per sampling time, on the median
+  expect_no_error(ggplot2::ggplot_build(p))
+})
