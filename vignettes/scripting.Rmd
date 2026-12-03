@@ -23,7 +23,7 @@ analyses can also be run from R code, without the app:
 * **Reproducible reports**: put simulations in an R Markdown or Quarto document.
 * **Many scenarios at once**: loop over doses, populations or parameter values.
 * **AI assistants**: an assistant such as Claude can turn a plain-language request into these
-  function calls (see `vignette("using-ai")`).
+  function calls (see `vignette("using-ai")`). This is the most important benefit.
 
 The functions call the app's own simulation, exposure, plotting and bundle code, so the
 results are the same as in the app.
