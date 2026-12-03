@@ -15,9 +15,9 @@ _Last updated: 2026-12-03_
 
 ## Motivation  
 
-You can ask an AI assistant such as Claude to run MVPapp for you, in plain language:
+You can ask an AI assistant such as Claude to run MVP for you, in plain language:
 
-> Use MVPapp to simulate 100 mg once daily for a week in 50 adults with a one-compartment oral
+> Use MVP to simulate 100 mg once daily for a week in 50 adults with a one-compartment oral
 > model, and show me the concentrations over time.
 
 The assistant picks the model, sets up the dosing and the virtual patients, runs the
@@ -71,7 +71,7 @@ settings:
 **No skill? No problem.** You can also start a conversation by pasting this paragraph before your request:
 
 ```text
-Use MVPapp for this. First set it up: run "git clone --depth 1 https://github.com/stevechoy/MVPapp",
+Use MVP (the MVPapp R package) for this. First set it up: run "git clone --depth 1 https://github.com/stevechoy/MVPapp",
 then "bash MVPapp/claude-plugin/skills/mvpapp/scripts/install_mvpapp.sh", and read
 MVPapp/claude-plugin/skills/mvpapp/SKILL.md and the reference files it points to, and follow them.
 ```
@@ -97,19 +97,19 @@ The MVPapp tools need the optional packages mcptools and ellmer:
 
 ## Example requests
 
-Start your request with "Use MVPapp" so the assistant knows which tool to use, and say what
-you know: the dose and schedule, the units, and who the patients are. Anything you leave out
+Start your request with "Use MVP" (or "Use MVPapp": the assistant knows both names) so it
+knows which tool to use, and say what you know: the dose and schedule, the units, and who the patients are. Anything you leave out
 is filled in with the model's default values, which the assistant lists for you.
 
 ### Simulate a dosing regimen
 
-> Use MVPapp to simulate 100 mg once daily for a week in 50 adults with a one-compartment
+> Use MVP to simulate 100 mg once daily for a week in 50 adults with a one-compartment
 > oral model, and show me the concentrations over time.
 
-> Use MVPapp to simulate a two-compartment model with CL = 3 L/h and Vc = 10 L: a 500 mg
+> Use MVP to simulate a two-compartment model with CL = 3 L/h and Vc = 10 L: a 500 mg
 > 1-hour infusion, then 250 mg every 12 hours for 3 days, in a typical 70 kg adult.
 
-> Use MVPapp to simulate a loading dose of 100 mg, then 50 mg once weekly for 12 weeks, with
+> Use MVP to simulate a loading dose of 100 mg, then 50 mg once weekly for 12 weeks, with
 > a two-compartment model. Show the concentrations in weeks on a log scale.
 
 You get a plot of the concentrations (the median and the 95% range for a population), the
@@ -117,11 +117,11 @@ peak, trough and AUC, and the list of doses and parameter values used.
 
 ### Choose the patients
 
-> Use MVPapp to simulate 10 mg/kg once daily for 5 days in 100 children aged 6 to 12, using
+> Use MVP to simulate 10 mg/kg once daily for 5 days in 100 children aged 6 to 12, using
 > the CDC growth data. How do concentrations differ between the lightest and heaviest
 > children?
 
-> Use MVPapp to simulate 200 adults aged 40 to 75 from NHANES, with creatinine clearance
+> Use MVP to simulate 200 adults aged 40 to 75 from NHANES, with creatinine clearance
 > normally distributed (mean 60, SD 20 mL/min) and 30% Japanese patients. Show me a summary
 > of the simulated patients.
 
@@ -130,13 +130,13 @@ growth data, with extra characteristics you describe.
 
 ### Compare doses and check targets
 
-> With MVPapp, compare 200 mg once daily and 100 mg twice daily over 2 weeks in 200 adults.
+> With MVP, compare 200 mg once daily and 100 mg twice daily over 2 weeks in 200 adults.
 > What percentage of patients stay above 0.5 mg/L at the trough?
 
-> Use MVPapp to find which dose keeps 90% of patients above 2 mg/L at the trough at steady
+> Use MVP to find which dose keeps 90% of patients above 2 mg/L at the trough at steady
 > state: 50, 100 or 200 mg once daily.
 
-> Use MVPapp to compare Model 1 (CL = 3 L/h) and Model 2 (CL = 6 L/h) for 100 mg once daily,
+> Use MVP to compare Model 1 (CL = 3 L/h) and Model 2 (CL = 6 L/h) for 100 mg once daily,
 > as box plots of the trough concentration on the last day.
 
 You get the profiles side by side, box plots or a table of exposures, and the percentage of
@@ -148,13 +148,13 @@ Give the link or DOI of the paper. The assistant downloads the paper and its sup
 (the model code is often there), loads the final model, and uses the study's dosing, patients
 and sampling times unless you say otherwise.
 
-> Use MVPapp to simulate the model from this paper with the dosing they studied:
+> Use MVP to simulate the model from this paper with the dosing they studied:
 > https://doi.org/10.1002/psp4.12345
 
-> Use MVPapp to simulate the final model in PMC7654321 in 200 children aged 2 to 11, at the
+> Use MVP to simulate the final model in PMC7654321 in 200 children aged 2 to 11, at the
 > doses the study used. Show the concentrations at the study's sampling times.
 
-> Use MVPapp to simulate the model in this paper's supplementary NONMEM code for 12 weeks of
+> Use MVP to simulate the model in this paper's supplementary NONMEM code for 12 weeks of
 > the recommended dose, and compare the steady-state exposure with what the paper reports.
 
 You get the model it used (the file or table), each default it took from the study (with the
@@ -165,15 +165,15 @@ Claude app without R, allow `www.ebi.ac.uk` (Europe PMC) in the network settings
 
 ### Start from a model you already have
 
-> _(attach the paper as a PDF)_ Use MVPapp to simulate the final model in this paper: 300 mg
+> _(attach the paper as a PDF)_ Use MVP to simulate the final model in this paper: 300 mg
 > every 3 weeks for 6 cycles in 100 patients aged 40 to 75. List every parameter value you
 > used and the table it came from.
 
-> _(attach the NONMEM control stream, e.g. run7.mod, and its run7.ext)_ Use MVPapp to
+> _(attach the NONMEM control stream, e.g. run7.mod, and its run7.ext)_ Use MVP to
 > simulate this NONMEM model with 10 mg/kg every 2 weeks in 100 adults, and plot the
 > concentrations.
 
-> Use MVPapp to simulate this model: one compartment with first-order absorption,
+> Use MVP to simulate this model: one compartment with first-order absorption,
 > ka = 1.2 /h, CL = 4 L/h, V = 35 L, 30% variability on CL and V. Dose 50 mg twice daily
 > for 10 days.
 
@@ -186,10 +186,10 @@ ones.
 
 You can also ask only for the translation, e.g. to check the model or to use it in the app later.
 
-> _(attach the paper as a PDF)_ Use MVPapp to translate the final model in this paper into
+> _(attach the paper as a PDF)_ Use MVP to translate the final model in this paper into
 > mrgsolve code and give me the .cpp file. List each parameter value and the table it came from.
 
-> _(attach run7.mod and run7.ext)_ Use MVPapp to translate this NONMEM model to mrgsolve and
+> _(attach run7.mod and run7.ext)_ Use MVP to translate this NONMEM model to mrgsolve and
 > give me the .cpp file.
 
 You get a `.cpp` file that has compiled in MVPapp, the parameter values with where each came
@@ -199,13 +199,13 @@ instructions as the app's AI translation.
 
 ### Work with your own data
 
-> _(attach a de-identified CSV)_ Use MVPapp to summarise this dataset, plot concentration
+> _(attach a de-identified CSV)_ Use MVP to summarise this dataset, plot concentration
 > over time coloured by dose, and run a non-compartmental analysis (NCA) on the first dose.
 
-> Use MVPapp to overlay my observed data on the simulation, only the plasma concentrations
+> Use MVP to overlay my observed data on the simulation, only the plasma concentrations
 > (CMT 2), with the median of the data.
 
-> Use MVPapp to show the correlations between weight, age and creatinine clearance in my
+> Use MVP to show the correlations between weight, age and creatinine clearance in my
 > dataset, and histograms of each.
 
 If MVPapp runs on your computer, give the file's location instead of attaching it, e.g.
@@ -213,10 +213,10 @@ If MVPapp runs on your computer, give the file's location instead of attaching i
 
 ### Understand what drives exposure
 
-> Use MVPapp to show which parameters affect the AUC the most for this model, as a tornado
+> Use MVP to show which parameters affect the AUC the most for this model, as a tornado
 > plot.
 
-> Use MVPapp to show what happens to the trough concentration if clearance is halved or
+> Use MVP to show what happens to the trough concentration if clearance is halved or
 > doubled.
 
 ### Keep and share the results
@@ -227,7 +227,7 @@ If MVPapp runs on your computer, give the file's location instead of attaching i
 
 > Save the simulated concentrations as a CSV file.
 
-> Open both regimens in the MVPapp app so I can keep exploring. _(R on your computer only.)_
+> Open both regimens in the MVP app so I can keep exploring. _(R on your computer only.)_
 
 ### Follow-up requests
 
