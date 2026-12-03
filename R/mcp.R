@@ -178,7 +178,7 @@ mcp_settings_text <- function(sim) {
 #'   The tools: `mvp_guide`, `mvp_list_templates`, `mvp_load_model`,
 #'   `mvp_simulate`, `mvp_population`, `mvp_sensitivity`, `mvp_batch`,
 #'   `mvp_exposures`, `mvp_target`, `mvp_compare`, `mvp_plot`,
-#'   `mvp_save_data`, `mvp_bundle`, `mvp_open_in_app`, `mvp_prepare_data`,
+#'   `mvp_save_data`, `mvp_bundle`, `mvp_open_in_app`, `mvp_fetch_paper`, `mvp_prepare_data`,
 #'   `mvp_data_summary`, `mvp_plot_dataset` and `mvp_nca`. Most call the
 #'   scripting function of the same name (see [mvp_simulate()]);
 #'   `mvp_population` gives [mvp_population_summary()] and
@@ -351,8 +351,8 @@ mvp_mcp_tools <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts_
         if (m$kind == "mrgsolve") {
           code <- m$code
         } else if (m$kind == "nonmem") {
-          ext <- find_ext_file(model_file, ext_file)
-          if (!is.null(ext) && has_nonmem2mrgsolve()) {
+          ext <- if (isTRUE(m$embedded)) (if (!is.null(ext_file)) path.expand(ext_file)) else find_ext_file(model_file, ext_file)
+          if (!is.null(ext) && has_nonmem2mrgsolve() && !isTRUE(m$embedded)) {
             code <- mvp_translate_nonmem(model_file, ext)
             via <- paste0("nonmem2mrgsolve (final estimates from ", basename(ext), ")")
             translated_from <- model_file
@@ -360,7 +360,8 @@ mvp_mcp_tools <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts_
           } else {
             return(translation_request(model_file, ext, paste0(
               basename(model_file), " is a NONMEM model; MVPapp needs it in mrgsolve. ",
-              if (is.null(ext)) "There is no .ext file next to it, so the automatic translation (nonmem2mrgsolve) cannot be used."
+              if (isTRUE(m$embedded)) "The NONMEM code is inside a Word document, so translate it yourself."
+              else if (is.null(ext)) "There is no .ext file next to it, so the automatic translation (nonmem2mrgsolve) cannot be used."
               else "The automatic translation needs the 'nonmem2mrgsolve' package, which is not installed.")))
           }
         } else {
@@ -786,6 +787,53 @@ mvp_mcp_tools <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts_
                      data_cmt = ellmer::type_array(n(), "Only overlay observed rows with these CMT values", required = FALSE),
                      target = opt_n("Target value for the app's threshold calculations (Variability page)"),
                      target_time = opt_n("Time for the threshold calculations (a sampling time)"))
+  )
+
+  tools$fetch_paper <- ellmer::tool(
+    function(source, max_chars = 60000) {
+      id <- gsub("[^A-Za-z0-9._-]+", "_", sub("^https?://", "", source))
+      dir <- file.path(output_dir, "papers", substr(id, 1, 60))
+      paper <- mvp_fetch_paper(source, dir = dir)
+      f <- paper$files
+      models <- f[f$kind %in% c("NONMEM model", "mrgsolve model"), , drop = FALSE]
+      has_text <- !is.na(paper$text)
+      txt <- if (has_text) paper$text else ""
+      cut <- has_text && nchar(txt) > max_chars
+      if (cut) txt <- substr(txt, 1, max_chars)
+      mcp_lines(
+        paste0("Paper: ", if (is.na(paper$title)) source else paper$title,
+               if (!is.na(paper$doi)) paste0(" (DOI ", paper$doi, ")"), if (!is.na(paper$pmcid)) paste0(", ", paper$pmcid),
+               if (isTRUE(paper$open_access)) ", open access" else ""),
+        paste0("Saved in ", paper$dir),
+        if (nrow(f)) c("Files:", mcp_table(f[c("file", "kind", "size_kb", "path")], 100)) else "Files: none found.",
+        if (length(paper$notes)) c("Notes:", paste("-", paper$notes)),
+        "",
+        "Next steps (see mvp_guide, 'Models from publications'):",
+        if (nrow(models)) {
+          paste0("1. Model: load the final model's file with mvp_load_model(model_file = <its path>)",
+                 if (any(f$kind == "NONMEM estimates (.ext)")) " and, for NONMEM, ext_file = <the matching .ext path>" else "",
+                 ". If there are several, pick the final model (say which).")
+        } else if (has_text) {
+          paste0("1. Model: no model code file was found, so the model is in the paper text below (or in a document ",
+                 "listed above). Call mvp_load_model(model_file = '", paper$text_file, "') or, for a document file, ",
+                 "model_file = <its path>, and translate the final model.")
+        } else {
+          "1. Model: nothing usable was downloaded. Ask the user for the paper (PDF) and its supplementary files (attach them or give their location)."
+        },
+        "2. Dosing, population, duration and sampling: take the defaults from the study design in the text below, and say where each came from.",
+        if (has_text) c("", paste0("=== Paper text", if (cut) paste0(" (first ", max_chars, " characters; full text in ", paper$text_file, ")"),
+                                   " ==="), txt))
+    },
+    name = "mvp_fetch_paper",
+    description = paste("Get a pharmacometrics model from a publication: give a DOI, a PubMed Central id (PMC...), a PubMed id,",
+                        "or a link to the article or to a model file. Downloads (on the user's computer) the paper's text and",
+                        "its supplementary files (open-access papers via Europe PMC; otherwise the publisher's PDF if the",
+                        "computer has access), unpacks them, lists the model files found (NONMEM control streams and .ext",
+                        "estimates, mrgsolve code, Word/PDF documents), and returns the paper text so you can take the",
+                        "study's dosing, population and sampling times as defaults. Use it whenever the user gives a link or",
+                        "DOI for a model, then load the model with mvp_load_model."),
+    arguments = list(source = t("DOI, PMC id, PubMed id, or link to the article or a model file"),
+                     max_chars = opt_n("Most characters of paper text to return (default 60000)"))
   )
 
   tools$prepare_data <- ellmer::tool(

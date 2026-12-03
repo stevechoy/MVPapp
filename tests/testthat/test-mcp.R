@@ -43,7 +43,7 @@ test_that("mvp_mcp_tools() defines the tools", {
   nms <- vapply(tools, function(t) t@name, character(1))
   expect_equal(nms, c("mvp_list_templates", "mvp_load_model", "mvp_simulate", "mvp_sensitivity", "mvp_batch",
                       "mvp_exposures", "mvp_plot", "mvp_save_data", "mvp_bundle", "mvp_nca", "mvp_plot_dataset",
-                      "mvp_compare", "mvp_target", "mvp_open_in_app", "mvp_prepare_data",
+                      "mvp_compare", "mvp_target", "mvp_open_in_app", "mvp_fetch_paper", "mvp_prepare_data",
                       "mvp_data_summary", "mvp_population", "mvp_guide"))
   expect_true(all(nzchar(vapply(tools, function(t) t@description, character(1)))))
   expect_match(tools[[1]](), "2cmt")

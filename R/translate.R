@@ -34,18 +34,20 @@ read_model_file <- function(path) {
     rlang::check_installed("pdftools", reason = "to read PDF files.")
     return(list(kind = "document", text = paste(pdftools::pdf_text(path), collapse = "\n\n"), path = path))
   }
-  if (ext %in% c("docx", "doc", "xls", "xlsx", "ppt", "pptx", "msg")) {
-    stop("MVPapp cannot read .", ext, " files directly. Save the model description as PDF or text (or paste it ",
-         "into the chat).", call. = FALSE)
+  if (ext %in% c("doc", "xls", "xlsx", "ppt", "pptx", "msg")) {
+    stop("MVPapp cannot read .", ext, " files directly. Save the model description as PDF, Word (.docx) or text ",
+         "(or paste it into the chat).", call. = FALSE)
   }
-  text <- paste(readLines(path, warn = FALSE), collapse = "\n")
+  # Word files (often supplementary material with the model code): their text, classified by content
+  text <- if (ext == "docx") docx_text(path) else paste(readLines(path, warn = FALSE), collapse = "\n")
   lines <- strsplit(text, "\n", fixed = TRUE)[[1]]
   editor <- app_editor_code(text)
   if (!is.null(editor)) return(list(kind = "mrgsolve", code = editor, path = path))
   is_nonmem   <- any(grepl(nonmem_only_blocks, lines, ignore.case = TRUE))
   is_mrgsolve <- any(grepl(mrgsolve_only_blocks, lines, ignore.case = TRUE))
   if (model_kind_from_name(path) == "nonmem" || ext == "nmctl" || (is_nonmem && !is_mrgsolve)) {
-    return(list(kind = "nonmem", text = text, path = path))
+    # NONMEM code inside a Word file is translated by the AI model, not by nonmem2mrgsolve
+    return(list(kind = "nonmem", text = text, path = path, embedded = ext == "docx"))
   }
   if (ext == "cpp" || is_mrgsolve) {
     return(list(kind = "mrgsolve", code = text, path = path))

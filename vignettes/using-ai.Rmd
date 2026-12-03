@@ -127,6 +127,27 @@ growth data, with extra characteristics you describe.
 You get the profiles side by side, box plots or a table of exposures, and the percentage of
 patients above (or below) the target.
 
+### Start from a published model
+
+Give the link or DOI of the paper. The assistant downloads the paper and its supplementary files
+(the model code is often there), loads the final model, and uses the study's dosing, patients
+and sampling times unless you say otherwise.
+
+> Use MVPapp to simulate the model from this paper with the dosing they studied:
+> https://doi.org/10.1002/psp4.12345
+
+> Use MVPapp to simulate the final model in PMC7654321 in 200 children aged 2 to 11, at the
+> doses the study used. Show the concentrations at the study's sampling times.
+
+> Use MVPapp to simulate the model in this paper's supplementary NONMEM code for 12 weeks of
+> the recommended dose, and compare the steady-state exposure with what the paper reports.
+
+You get the model it used (the file or table), each default it took from the study (with the
+section or table), the simulation, and a comparison with the exposures the paper reports.
+Open-access papers work best. For a paywalled paper, it works only if your computer has access
+to it; otherwise the assistant asks you to attach the PDF and the supplementary files. In the
+Claude app without R, allow `www.ebi.ac.uk` (Europe PMC) in the network settings first.
+
 ### Start from a model you already have
 
 > _(attach the paper as a PDF)_ Use MVPapp to simulate the final model in this paper: 300 mg
@@ -206,6 +227,8 @@ Treat the assistant like a capable colleague whose work you review:
 * **Data**: in the Claude app without R, files you attach and the results are processed on
   the provider's servers. Use de-identified data only. With MVPapp on your computer, your files
   stay there.
+* **Publications**: papers are downloaded from Europe PMC (open access) or the publisher, under
+  your access. Check that the model and the study design were read correctly.
 * **Assistants**: these instructions are for Claude. Other assistants that can connect to
   MCP tools (e.g. OpenAI Codex, Gemini CLI) can use MVPapp on your computer (see below); the
   ChatGPT and Gemini chat apps cannot connect to it.

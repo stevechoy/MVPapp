@@ -67,7 +67,7 @@ final estimates in the \code{.ext} file. Translated code is saved in
 The tools: \code{mvp_guide}, \code{mvp_list_templates}, \code{mvp_load_model},
 \code{mvp_simulate}, \code{mvp_population}, \code{mvp_sensitivity}, \code{mvp_batch},
 \code{mvp_exposures}, \code{mvp_target}, \code{mvp_compare}, \code{mvp_plot},
-\code{mvp_save_data}, \code{mvp_bundle}, \code{mvp_open_in_app}, \code{mvp_prepare_data},
+\code{mvp_save_data}, \code{mvp_bundle}, \code{mvp_open_in_app}, \code{mvp_fetch_paper}, \code{mvp_prepare_data},
 \code{mvp_data_summary}, \code{mvp_plot_dataset} and \code{mvp_nca}. Most call the
 scripting function of the same name (see \code{\link[=mvp_simulate]{mvp_simulate()}});
 \code{mvp_population} gives \code{\link[=mvp_population_summary]{mvp_population_summary()}} and

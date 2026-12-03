@@ -16,6 +16,7 @@ reference:
 - title: Your own models (NONMEM and AI translation)
   contents:
   - mvp_translate
+  - mvp_fetch_paper
   - mvp_translation_prompt
   - mvp_translate_nonmem
   - mvp_nonmem_estimates

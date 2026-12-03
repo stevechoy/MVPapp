@@ -1,6 +1,6 @@
 ---
 name: mvpapp
-description: Run pharmacometric simulations with the MVPapp R package (mrgsolve-based) from a plain-language request - built-in models or the user's own (mrgsolve code or .cpp files, NONMEM control streams, model descriptions in papers), typical-subject or population (NHANES/CDC/WHO, custom covariates) simulations, dose conversion by molecular weight, comparing regimens or models, target attainment, parameter sensitivity (single parameter, tornado/spider), exposure metrics, observed-data overlays, dataset preparation, summary statistics, NCA, data and population plots, reproducible bundles, and opening a result in the MVPapp Shiny app. Use when a user asks to simulate a PK/PD model, a NONMEM model, a dosing regimen or a virtual population, to compare doses or models, to find the % of subjects above a target, or to summarise, plot or run NCA on a NONMEM-style dataset, and its MCP tools (mvp_*) are available or you can run R (MVPapp can be installed in a sandbox).
+description: Run pharmacometric simulations with the MVPapp R package (mrgsolve-based) from a plain-language request - built-in models or the user's own (mrgsolve code or .cpp files, NONMEM control streams, papers by link or DOI, model descriptions), typical-subject or population (NHANES/CDC/WHO, custom covariates) simulations, dose conversion by molecular weight, comparing regimens or models, target attainment, parameter sensitivity (single parameter, tornado/spider), exposure metrics, observed-data overlays, dataset preparation, summary statistics, NCA, data and population plots, reproducible bundles, and opening a result in the MVPapp Shiny app. Use when a user asks to simulate a PK/PD model, a NONMEM model, a dosing regimen or a virtual population, to compare doses or models, to find the % of subjects above a target, or to summarise, plot or run NCA on a NONMEM-style dataset, and its MCP tools (mvp_*) are available or you can run R (MVPapp can be installed in a sandbox).
 ---
 
 # MVPapp: simulations from a plain-language request
@@ -96,6 +96,7 @@ execution in the Claude app), install MVPapp there and use the R functions:
 | mrgsolve code (pasted) | `mvp_model(code = code)` | `mvp_load_model(code = ...)` |
 | a `.cpp` / mrgsolve file, or code saved from the MVPapp editor | `mvp_model(file = path)` | `mvp_load_model(model_file = path)` |
 | a NONMEM control stream (`.ctl`, `.mod`) with its `.ext` next to it, and the nonmem2mrgsolve package installed | `mvp_model(file = "run1.ctl")` translates automatically with nonmem2mrgsolve (final estimates from the `.ext`) | `mvp_load_model(model_file = ...)`, same |
+| **a link, DOI or PMC id of a publication** | `paper <- mvp_fetch_paper("10.1002/...")`, then `mvp_model(file = <model file>)` | `mvp_fetch_paper(source = ...)`, then `mvp_load_model(model_file = ...)` (see "Models from publications") |
 | **a paper or model file attached to the conversation** (the most common case) | you read it; `mvp_translation_prompt(attachment = "Smith2021.pdf")` gives the instructions | `mvp_load_model(attachment = "Smith2021.pdf")` returns **TRANSLATION NEEDED** with MVPapp's instructions |
 | a NONMEM model otherwise, or a paper / model description (PDF or text file) on the user's computer | you translate it (below) | `mvp_load_model(model_file = ...)` returns **TRANSLATION NEEDED** with MVPapp's instructions and the file's text |
 | a model description pasted into the chat | `mvp_translation_prompt(text = ...)` | `mvp_load_model(attachment = "the description above")` |
@@ -142,6 +143,46 @@ for mrgsolve; do not improvise a different style.
   them through `params` or a population with those columns.
 - Tell the user the model was translated, by what (nonmem2mrgsolve or you), where the
   mrgsolve code was saved (MCP saves it in the output folder), and what you checked.
+
+## Models from publications
+
+When the user gives a link, a DOI or a PubMed (Central) id for a published model:
+
+1. **Get it**: `mvp_fetch_paper(source)` (MCP: `mvp_fetch_paper`). It downloads the paper's text and
+   its supplementary files (open-access papers via Europe PMC; otherwise the publisher's PDF if the
+   user's computer has access), unpacks them and lists the model files. Do not try to read
+   publisher or PubMed Central pages yourself first: they usually block automated access.
+2. **Pick the model**: prefer model code from the supplement (a NONMEM control stream with its
+   `.ext`, or mrgsolve code) over a description in the paper; NONMEM code in a Word file is
+   translated like an attachment. If there are several models (base and final, adults and
+   children), use the final model and say which file or table you used. With only the paper
+   text, translate the final model from it (parameter table, equations, covariate effects).
+3. **Take the defaults from the study design** (the Methods), unless the user said otherwise, and
+   say where each came from (e.g. "Methods, Study design"; "Table 1"):
+   - **Dosing**: the regimen(s) studied: dose, route, infusion duration, interval, number of doses
+     or cycles, loading doses, weight-based dosing (`wt_based_dosing`). With several dose levels,
+     use the one the user named, else the recommended or highest one, or compare them
+     (`mvp_compare`); say which.
+   - **Patients**: match the study population: healthy volunteers or patients, age and weight
+     ranges (the closest database: NHANES adults or children, CDC/WHO children), the share of
+     women, and covariates the model uses, from the demographics table (e.g. creatinine clearance
+     mean and SD as `mvp_covariate("normal", ...)`; a median and range as a lognormal or uniform
+     approximation: say so). Number of subjects: the study's, or 500 for smooth intervals.
+   - **Duration**: the study's treatment duration, or until steady state if longer.
+   - **Sampling**: if the paper gives a PK sampling schedule (e.g. "pre-dose, 0.5, 1, 2, 4, 8 and
+     24 h on days 1 and 14"; trough samples at visits), use it to choose the times that matter:
+     simulate a dense grid over those periods for the profiles and exposure metrics (e.g. every
+     0.5 h, or about a twentieth of the dosing interval), and use the study's exact times
+     (`mvp_times(times = ...)`, see "Sparse or custom sampling times") when the user wants
+     results comparable with the study, e.g. concentrations or targets at the study's visits.
+     Without a schedule, use a dense grid over the dosing period. Report the study's schedule.
+4. **Check against the paper**: typical values and units (mg vs nmol, L vs mL, hours vs days),
+   covariate reference values (e.g. 70 kg), and, if the paper reports exposures (Cmax, AUC,
+   trough, half-life) for a regimen, compare your simulation with them and report the comparison.
+5. **If it fails** (paywalled, blocked, no supplementary files found): say what was found and ask
+   the user for the PDF and supplementary files (attach them or give their location). In a code
+   sandbox without access to `www.ebi.ac.uk` (Europe PMC), the user can allow it in the app's
+   settings or attach the files.
 
 ## Reading a request
 
@@ -286,6 +327,7 @@ blocks. The MCP tool `mvp_open_in_app` starts it in a separate process and does 
 | `mvp_compare` | several results in one plot or table | `result_ids: ["s1", "s2"]`, `names: ["50 mg", "100 mg"]`, `type: profile/exposure/table` |
 | `mvp_target` | % of subjects above/below a target | `at: [144, 168]` or `metric: "Cmin"` with `start`, `end`; several `result_ids` side by side |
 | `mvp_open_in_app` | opens the app in the user's browser with a result (and a second as Model 2) | needs the user's desktop; tell them it takes a few seconds |
+| `mvp_fetch_paper` | a publication's text and supplementary model files, saved and classified | `source`: DOI, PMC id, PubMed id, or link; then `mvp_load_model(model_file = ...)` |
 | `mvp_guide` | this guide | read it once if you have not seen it |
 | `mvp_bundle`, `mvp_save_data` | zip / CSV in the server's output folder | |
 | `mvp_prepare_data` | prepares (and filters) a CSV as the app's Data Input page; returns the new file and its columns | `filter: "DOSE == 100 & CMT == 2"` (also `in`, `not in`, `!=`, `<`, ...) |
@@ -302,6 +344,20 @@ enter `stevechoy/MVPapp`, then install `mvpapp`. In Claude Code: `claude plugin 
 stevechoy/MVPapp` then `claude plugin install mvpapp@mvpapp`. Either way MVPapp must be
 installed in R. `MVPapp::mvp_mcp_config()` prints the settings for a manual setup (and the full
 path to `Rscript`, needed on Windows).
+
+## Example: a model from a publication link
+
+> "Simulate the model from https://doi.org/10.1002/psp4.12345 with the dosing they studied."
+
+1. `mvp_fetch_paper(source = "https://doi.org/10.1002/psp4.12345")`: say what was found (e.g. a
+   NONMEM control stream and its .ext in the supplement, and the paper text).
+2. `mvp_load_model(model_file = <the control stream>, ext_file = <its .ext>)` (or translate the
+   final model from the paper text).
+3. From the Methods: the studied regimen (e.g. 10 mg/kg IV over 1 h every 2 weeks for 12 weeks),
+   the population (e.g. adults 18-75 y, 40% women), and the sampling schedule. Simulate with a
+   dense grid over the study period; give results at the study's sampling times if useful.
+4. Report: the model used (file or table), each default and where it came from, and a comparison
+   with exposures reported in the paper.
 
 ## Example: a paper attached to the conversation
 

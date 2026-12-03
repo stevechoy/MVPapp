@@ -122,7 +122,7 @@ mvp_model <- function(template = NULL, code = NULL, file = NULL, params = NULL, 
     m     <- read_model_file(file)
     label <- tools::file_path_sans_ext(basename(file))
     if (m$kind == "nonmem") {
-      ext <- find_ext_file(file, ext_file)
+      ext <- if (isTRUE(m$embedded)) NULL else find_ext_file(file, ext_file)
       if (is.null(ext) || !has_nonmem2mrgsolve()) {
         stop(basename(file), " is a NONMEM model. To translate it to mrgsolve, either give its .ext file (next to it or ",
              "as `ext_file`) with the 'nonmem2mrgsolve' package installed", if (is.null(ext)) "" else " (not installed)",

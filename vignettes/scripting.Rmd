@@ -110,6 +110,19 @@ you paste in. If code does not compile, the error message of `mvp_model()` shows
 errors. Always check a translated model against its source (parameters, compartments, units)
 before using it.
 
+**A model from a publication.** `mvp_fetch_paper()` downloads a paper and its supplementary
+files from a DOI, a PubMed Central id or a link: open-access papers from Europe PMC, other papers
+from the publisher if your computer has access. Supplementary ZIP files are unpacked, and the
+model files found are listed (NONMEM control streams with their `.ext`, mrgsolve code, Word and
+PDF documents). The paper's text is saved too, for its dosing and sampling schedule:
+
+```{r}
+paper <- mvp_fetch_paper("10.1002/psp4.12345")
+paper$files                                     # e.g. supplementary/run7.ctl "NONMEM model"
+mod <- mvp_model(file = paper$files$path[1])    # translated if its .ext is next to it
+mod <- mvp_translate(paper$text_file, chat = ellmer::chat_anthropic())  # or from the text
+```
+
 With an AI assistant connected to MVPapp (see `vignette("using-ai")`), the most convenient
 route is to attach the paper to the conversation and ask for the simulation: the assistant
 reads the paper, tables and figures included, translates it with the app's prompts, and
