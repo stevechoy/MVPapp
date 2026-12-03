@@ -69,7 +69,7 @@ translate_model_code <- function(ready_path,
   file_name <- file_name %||% basename(ready_path)
 
   # Text files are sent as text inside the prompt (from a .txt copy)
-  if (grepl("\\.(txt|mod|ctl|cpp|lst)$", file_name, ignore.case = TRUE)) {
+  if (file_ext_dot(file_name) %in% text_model_exts) {
     detected_type <- "text/plain"
     new_path <- paste0(file_path, ".txt")
     file.copy(file_path, new_path)
@@ -735,6 +735,19 @@ dify_services <- c("PROD", "EXP", "PMx Co-Modeler", "Fast")
 #-------------------------------------------------------------------------------
 nonmem2rx_file_types <- c(".ctl", ".mod", ".lst", ".ext", ".phi", ".cov", ".cor", ".coi", ".xml", ".grd", ".shk")
 
+# Model files the app reads as plain text, and NONMEM control streams / listings.
+# Shared by the app's AI translation and the scripting API / MCP tools.
+text_model_exts   <- c(".txt", ".ctl", ".mod", ".cpp", ".lst")
+nonmem_model_exts <- c(".ctl", ".mod", ".lst")
+file_ext_dot <- function(name) tolower(paste0(".", tools::file_ext(name)))
+# Interchangeable plain-text extensions count as one (.txt) when combining uploads
+normalize_text_ext <- function(ext) ifelse(ext %in% text_model_exts, ".txt", ext)
+# What a model file holds, from its name: mrgsolve code, NONMEM, or a document
+model_kind_from_name <- function(name) {
+  ext <- file_ext_dot(name)
+  if (ext == ".cpp") "mrgsolve" else if (ext %in% nonmem_model_exts) "nonmem" else "document"
+}
+
 #-------------------------------------------------------------------------------
 #' @name run_ellmer_chat
 #'
@@ -959,13 +972,8 @@ prepare_uploaded_files <- function(files,
     accept_types <- unique(c(accept_types, nonmem2rx_types))
   }
   
-  # ── Helper: normalise interchangeable plain-text extensions ──────────────────
-  normalize_ext <- function(ext) {
-    ifelse(ext %in% c(".ctl", ".mod", ".cpp", ".lst"), ".txt", ext)
-  }
-  
-  exts            <- tolower(paste0(".", tools::file_ext(files$name)))
-  normalized_exts <- normalize_ext(exts)
+  exts            <- file_ext_dot(files$name)
+  normalized_exts <- normalize_text_ext(exts)
   
   # ── nonmem2rx: one control stream (.ctl/.mod) or listing (.lst), optionally
   #    with supporting files (.ext, .phi, .cov, .xml, ...) ──────────────────────
@@ -1173,13 +1181,10 @@ combine_uploaded_files <- function(file_paths, file_names) {
   }
   
   # ── Resolve extensions from original file names ──────────────────────────────
-  exts <- tolower(paste0(".", tools::file_ext(file_names)))
+  exts <- file_ext_dot(file_names)
   
   # Normalize interchangeable plain-text extensions before uniqueness check
-  normalize_ext <- function(ext) {
-    ifelse(ext %in% c(".ctl", ".mod", ".cpp", ".lst"), ".txt", ext)
-  }
-  normalized_exts <- normalize_ext(exts)
+  normalized_exts <- normalize_text_ext(exts)
   
   if (length(unique(normalized_exts)) > 1) {
     shiny::showNotification(

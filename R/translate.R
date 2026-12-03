@@ -44,7 +44,7 @@ read_model_file <- function(path) {
   if (!is.null(editor)) return(list(kind = "mrgsolve", code = editor, path = path))
   is_nonmem   <- any(grepl(nonmem_only_blocks, lines, ignore.case = TRUE))
   is_mrgsolve <- any(grepl(mrgsolve_only_blocks, lines, ignore.case = TRUE))
-  if (ext %in% c("ctl", "lst", "nmctl") || (is_nonmem && !is_mrgsolve)) {
+  if (model_kind_from_name(path) == "nonmem" || ext == "nmctl" || (is_nonmem && !is_mrgsolve)) {
     return(list(kind = "nonmem", text = text, path = path))
   }
   if (ext == "cpp" || is_mrgsolve) {
@@ -209,14 +209,22 @@ mvp_translate_nonmem <- function(file, ext_file = NULL) {
   paste(if (is.data.frame(out)) out[[1]] else unlist(out), collapse = "\n")
 }
 
-# The task for a document attached to an AI chat (the AI model reads it itself)
+# The task for a file attached to an AI chat (the AI model reads it itself),
+# by kind from its name, with the app's file conventions
 attachment_task <- function(attachment) {
-  paste0("The model to translate is in '", attachment, "', which the user attached to (or pasted into) this ",
-         "conversation. Translate the model it describes. ",
-         "Read all of it, including tables, equations, figures and supplementary material, and use the final ",
-         "parameter estimates it reports (for a NONMEM control stream, use the final estimates from its .ext or .lst ",
-         "file if that is attached too, not the initial estimates in $THETA, $OMEGA and $SIGMA). If the file ",
-         "describes several models, translate the final model unless the user said otherwise.")
+  where <- paste0("'", attachment, "', which the user attached to (or pasted into) this conversation")
+  switch(model_kind_from_name(attachment),
+    nonmem = paste0(
+      "The model to translate is the NONMEM control stream ", where, ". Translate it to mrgsolve ($PK to $MAIN, ",
+      "$DES or the ADVAN/TRANS to $ODE or the matching compartments, $ERROR to $TABLE). Use the final parameter ",
+      "estimates from the run's .ext or .lst file if that is attached too, not the initial estimates in $THETA, ",
+      "$OMEGA and $SIGMA. If it is not attached, use the initial estimates, say so plainly, and ask the user for ",
+      "the .ext file (or the final estimates) to rerun with."),
+    paste0(
+      "The model to translate is in ", where, ". Translate the model it describes. ",
+      "Read all of it, including tables, equations, figures and supplementary material, and use the final ",
+      "parameter estimates it reports. If the file describes several models, translate the final model unless ",
+      "the user said otherwise."))
 }
 
 load_prompts <- function(prompts_path = NULL) {

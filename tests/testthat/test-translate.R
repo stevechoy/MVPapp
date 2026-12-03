@@ -62,6 +62,24 @@ test_that("translation prompts are the app's prompts, filled in", {
   txt <- mvp_translation_prompt(text = c("One compartment.", "CL = 4.2 L/h, V = 35 L."))
   expect_match(txt$user, "<model_file name=\"model description\">\nOne compartment.\nCL = 4.2 L/h", fixed = TRUE)
   expect_error(mvp_translation_prompt(), "`file`, `text` or `attachment`")
+  # an attached NONMEM control stream (.ctl, .mod or .lst, as in the app): final estimates, or ask for the .ext
+  nm <- mvp_translation_prompt(attachment = "run7.mod")$user
+  expect_match(nm, "NONMEM control stream 'run7.mod'", fixed = TRUE)
+  expect_match(nm, "ask the user for the .ext file", fixed = TRUE)
+})
+
+test_that("model files are recognised with the app's file conventions", {
+  kinds <- vapply(c("a.ctl", "a.MOD", "a.lst", "a.cpp", "a.pdf", "a.txt", "notes.md"), MVPapp:::model_kind_from_name, "")
+  expect_equal(unname(kinds), c("nonmem", "nonmem", "nonmem", "mrgsolve", "document", "document", "document"))
+  # interchangeable plain-text extensions (the app's upload checks)
+  expect_equal(MVPapp:::normalize_text_ext(c(".ctl", ".mod", ".cpp", ".lst", ".txt", ".pdf")),
+               c(".txt", ".txt", ".txt", ".txt", ".txt", ".pdf"))
+  # a .mod control stream without NONMEM-only blocks is still NONMEM
+  f <- tempfile(fileext = ".mod")
+  writeLines(c("$PROBLEM minimal", "$PK", "CL = THETA(1)", "$THETA 1"), f)
+  expect_equal(MVPapp:::read_model_file(f)$kind, "nonmem")
+  g <- tempfile(fileext = ".txt"); file.copy(f, g)
+  expect_equal(MVPapp:::read_model_file(g)$kind, "document")   # by content only: no NONMEM-only block
 })
 
 test_that("mvp_model() reads model files and reports compiler errors", {

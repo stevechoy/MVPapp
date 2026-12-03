@@ -100,6 +100,11 @@ execution in the Claude app), install MVPapp there and use the R functions:
 | a NONMEM model otherwise, or a paper / model description (PDF or text file) on the user's computer | you translate it (below) | `mvp_load_model(model_file = ...)` returns **TRANSLATION NEEDED** with MVPapp's instructions and the file's text |
 | a model description pasted into the chat | `mvp_translation_prompt(text = ...)` | `mvp_load_model(attachment = "the description above")` |
 
+For an attached NONMEM control stream (`.ctl`, `.mod` or `.lst`), the final estimates are in the
+run's `.ext` (or `.lst`) file: if only the control stream is attached, translate it with the
+initial estimates, say so, and ask for the `.ext` file to rerun. An attached `.cpp` file is
+mrgsolve code already: load it as it is (`code`), without translating.
+
 The tools run on the user's computer and cannot open a file attached to the conversation; you can.
 So for an attachment, ask for the instructions with `attachment` and translate from what you
 read. Prefer this over `model_file` for a PDF you can also read yourself: from a file path the

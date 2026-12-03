@@ -130,6 +130,10 @@ test_that("the MCP tools load the user's own models: files, NONMEM translation a
   expect_match(att, substr(trimws(env$mrgsolve_translation_system_prompt), 1, 80), fixed = TRUE)
   expect_match(att, "`translated_from` = 'Smith2021.pdf'", fixed = TRUE)
   expect_false(any(grepl("Smith2021", list.files(out))))   # nothing read or written
+  expect_match(tools$mvp_load_model(attachment = "run7.ctl"), "NONMEM control stream 'run7.ctl'", fixed = TRUE)
+  cpp <- tools$mvp_load_model(attachment = "pk.cpp")      # mrgsolve code already
+  expect_match(cpp, "no translation is needed")
+  expect_false(grepl("TRANSLATION NEEDED", cpp))
 
   # the assistant's translation does not compile: errors and the app's fixing prompt come back
   fix <- tools$mvp_load_model(code = bad, translated_from = fixture("run1.ctl"))

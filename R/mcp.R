@@ -330,6 +330,11 @@ mvp_mcp_tools <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts_
       ext_file <- blank(ext_file); translated_from <- blank(translated_from); attachment <- blank(attachment)
       via <- NULL
       if (!is.null(attachment) && is.null(code) && is.null(template) && is.null(model_file)) {
+        if (model_kind_from_name(attachment) == "mrgsolve") {
+          return(mcp_lines(paste0("'", attachment, "' is mrgsolve code (.cpp): no translation is needed. Call ",
+                                  "mvp_load_model with `code` = the file's full text, unchanged, and `translated_from` = '",
+                                  attachment, "'.")))
+        }
         p <- mvp_translation_prompt(attachment = attachment, prompts_path = prompts_path)
         return(mcp_lines(
           paste0("TRANSLATION NEEDED. '", attachment, "' is attached to the conversation, so you read it yourself; ",
