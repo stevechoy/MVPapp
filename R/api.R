@@ -124,11 +124,13 @@ mvp_model <- function(template = NULL, code = NULL, file = NULL, params = NULL, 
     if (m$kind == "nonmem") {
       ext <- if (isTRUE(m$embedded)) NULL else find_ext_file(file, ext_file)
       if (is.null(ext) || !has_nonmem2mrgsolve()) {
-        stop(basename(file), " is a NONMEM model. To translate it to mrgsolve, either give its .ext file (next to it or ",
-             "as `ext_file`) with the 'nonmem2mrgsolve' package installed", if (is.null(ext)) "" else " (not installed)",
-             ", or use mvp_translate() (AI translation).", call. = FALSE)
+        stop(basename(file), " is a NONMEM model. To translate it to mrgsolve, either give its .ext file ",
+             "(next to it or as `ext_file`) with the 'nonmem2mrgsolve' package installed",
+             if (is.null(ext)) "" else " (not installed)", ", or use mvp_translate() (AI translation).", call. = FALSE)
       }
-      if (!quiet) message("Translating ", basename(file), " with nonmem2mrgsolve (final estimates from ", basename(ext), ").")
+      if (!quiet) {
+        message("Translating ", basename(file), " with nonmem2mrgsolve (final estimates from ", basename(ext), ").")
+      }
       code <- translate_nonmem(file, ext)
     } else if (m$kind == "document") {
       stop(basename(file), " does not look like mrgsolve or NONMEM code. To translate a model description ",
@@ -164,7 +166,9 @@ set_model_params <- function(mod, params) {
          paste(known, collapse = ", "), ".", call. = FALSE)
   }
   bad <- !vapply(params, function(v) is.numeric(v) && length(v) == 1 && is.finite(v), logical(1))
-  if (any(bad)) stop("Parameter values must be single finite numbers: ", paste(names(params)[bad], collapse = ", "), call. = FALSE)
+  if (any(bad)) {
+    stop("Parameter values must be single finite numbers: ", paste(names(params)[bad], collapse = ", "), call. = FALSE)
+  }
   mrgsolve::param(mod, params)
 }
 
@@ -283,7 +287,9 @@ mvp_dose <- function(amt, ii = 0, n = 1, start = 0, cmt = NULL, tinf = 0) {
   check_number(n, "n", "a single positive number", min = 0, above = TRUE)
   if (n != round(n)) stop("`n` must be a whole number of doses.", call. = FALSE)
   if (n > 1 && ii <= 0) stop("`ii` (the dosing interval) must be > 0 when `n` > 1.", call. = FALSE)
-  if (!is.null(cmt) && (length(cmt) != 1 || is.na(cmt))) stop("`cmt` must be a single compartment name or number.", call. = FALSE)
+  if (!is.null(cmt) && (length(cmt) != 1 || is.na(cmt))) {
+    stop("`cmt` must be a single compartment name or number.", call. = FALSE)
+  }
   out <- data.frame(amt = amt, ii = ii, n = n, start = start,
                     cmt = if (is.null(cmt)) NA_character_ else as.character(cmt),
                     tinf = tinf, stringsAsFactors = FALSE)
@@ -331,7 +337,8 @@ as_mvp_events <- function(dose, mod, pred_model = FALSE, mw_conversion = 1) {
                                           paste(cmts, collapse = ", "), ".", call. = FALSE)
       cmt <- cmts[k]
     } else if (!cmt %in% cmts) {
-      stop("Unknown compartment '", cmt, "'. The model's compartments are: ", paste(cmts, collapse = ", "), ".", call. = FALSE)
+      stop("Unknown compartment '", cmt, "'. The model's compartments are: ", paste(cmts, collapse = ", "), ".",
+           call. = FALSE)
     }
     list(amt = dose$amt[i], delay_time = dose$start[i], cmt = cmt, tinf = dose$tinf[i],
          total = dose$n[i], ii = dose$ii[i])
@@ -370,12 +377,16 @@ mvp_dose_options <- function(weight_based = FALSE, wt_name = "WT", mw = NULL, mw
   if (!is.logical(weight_based) || length(weight_based) != 1 || is.na(weight_based)) {
     stop("`weight_based` must be TRUE or FALSE.", call. = FALSE)
   }
-  if (!is.character(wt_name) || length(wt_name) != 1) stop("`wt_name` must be a parameter or covariate name.", call. = FALSE)
+  if (!is.character(wt_name) || length(wt_name) != 1) {
+    stop("`wt_name` must be a parameter or covariate name.", call. = FALSE)
+  }
   check_number(mw, "mw", "a positive molecular weight (g/mol)", min = 0, above = TRUE, null_ok = TRUE)
   check_number(mw_factor, "mw_factor", "a positive number", min = 0, above = TRUE)
   for (nm in c("model_duration", "model_rate")) {
     v <- get(nm)
-    if (!is.null(v) && (!is.logical(v) || length(v) != 1 || is.na(v))) stop("`", nm, "` must be NULL (automatic), TRUE or FALSE.", call. = FALSE)
+    if (!is.null(v) && (!is.logical(v) || length(v) != 1 || is.na(v))) {
+      stop("`", nm, "` must be NULL (automatic), TRUE or FALSE.", call. = FALSE)
+    }
   }
   structure(list(weight_based = weight_based, wt_name = wt_name, mw = mw, mw_factor = mw_factor,
                  model_duration = model_duration, model_rate = model_rate), class = "mvp_dose_options")
@@ -478,8 +489,8 @@ mvp_population <- function(n = 20, db = c("None", "NHANES", "CDC", "WHO"), age =
     v
   }
   if (db != "None") {
-    limits_mo <- range(mvp_dataset(switch(db, NHANES = "nhanes.filtered", CDC = "cdc.expand", WHO = "who.expand"))$AGEMO,
-                       na.rm = TRUE)
+    db_data   <- mvp_dataset(switch(db, NHANES = "nhanes.filtered", CDC = "cdc.expand", WHO = "who.expand"))
+    limits_mo <- range(db_data$AGEMO, na.rm = TRUE)
     if (is.null(age)) age <- if (db == "NHANES") c(18, 65) else limits_mo / 12
     age <- range2(age, "age")
     if (age[1] * 12 < limits_mo[1] || age[2] * 12 > limits_mo[2]) {
@@ -570,8 +581,8 @@ reserved_covariates <- c("AGE", "AGEMO", "SEX", "WT", "HT", "BMI", "BSA", "ID", 
 add_custom_covariates <- function(pop, covariates, seed) {
   if (!is.list(covariates) || is.null(names(covariates)) || any(!nzchar(names(covariates))) ||
       !all(vapply(covariates, inherits, logical(1), "mvp_covariate"))) {
-    stop("`covariates` must be a named list of mvp_covariate(), e.g. list(CRCL = mvp_covariate(\"normal\", mean = 110, sd = 20)).",
-         call. = FALSE)
+    stop("`covariates` must be a named list of mvp_covariate(), ",
+         "e.g. list(CRCL = mvp_covariate(\"normal\", mean = 110, sd = 20)).", call. = FALSE)
   }
   nms <- names(covariates)
   if (anyDuplicated(nms)) stop("Covariate names must be different from each other.", call. = FALSE)
@@ -599,7 +610,9 @@ add_custom_covariates <- function(pop, covariates, seed) {
 # The app's covariates from a dataset (one row per subject, seed + 40000)
 add_data_covariates <- function(pop, data, columns, seed) {
   data <- as.data.frame(data)
-  if (is.null(columns) || length(columns) == 0) stop("Give the covariate columns to take from `data` in `data_columns`.", call. = FALSE)
+  if (is.null(columns) || length(columns) == 0) {
+    stop("Give the covariate columns to take from `data` in `data_columns`.", call. = FALSE)
+  }
   check_columns(data, c("ID", columns))
   columns <- setdiff(columns, "ID")
   subj <- data[!duplicated(data$ID), columns, drop = FALSE]
@@ -612,7 +625,9 @@ add_data_covariates <- function(pop, data, columns, seed) {
   sampled <- subj[idx, , drop = FALSE]
   rownames(sampled) <- NULL
   replaced <- intersect(names(pop), columns)
-  if (length(replaced)) message(paste(replaced, collapse = ", "), " from the database replaced by the values from `data`.")
+  if (length(replaced)) {
+    message(paste(replaced, collapse = ", "), " from the database replaced by the values from `data`.")
+  }
   pop <- pop[setdiff(names(pop), replaced)]
   cbind(pop, sampled)
 }
@@ -679,7 +694,8 @@ model_infusion_flags <- function(mod, ev, model_dur, model_rate) {
 }
 
 # Settings shared by the simulation functions, checked once
-sim_setup <- function(model, dose, times, params, omega = NULL, sigma = NULL, dose_options = NULL, time_unit = "hours") {
+sim_setup <- function(model, dose, times, params, omega = NULL, sigma = NULL, dose_options = NULL,
+                      time_unit = "hours") {
   opts <- as_dose_options(dose_options)
   mod  <- set_model_params(as_mvp_model(model), params)
   mod  <- set_model_matrix(mod, omega, "omega")
@@ -895,10 +911,15 @@ mvp_batch <- function(model, dose = NULL, times = mvp_times(), params = NULL, in
   table <- batch_table_values(table)
   if (!is.null(ranges)) {
     ranges <- as.data.frame(ranges)
-    if (!all(c("Name", "Lower", "Upper") %in% names(ranges))) stop("`ranges` needs columns Name, Lower and Upper.", call. = FALSE)
+    if (!all(c("Name", "Lower", "Upper") %in% names(ranges))) {
+      stop("`ranges` needs columns Name, Lower and Upper.", call. = FALSE)
+    }
     check_names(ranges$Name, "ranges")
     i <- match(ranges$Name, table$Name)
-    if (anyNA(i)) stop("`ranges` names parameters that are not varied: ", paste(ranges$Name[is.na(i)], collapse = ", "), call. = FALSE)
+    if (anyNA(i)) {
+      stop("`ranges` names parameters that are not varied: ", paste(ranges$Name[is.na(i)], collapse = ", "),
+           call. = FALSE)
+    }
     table$Lower[i] <- ranges$Lower
     table$Upper[i] <- ranges$Upper
     if ("Reference" %in% names(ranges)) table$Reference[i] <- ranges$Reference
@@ -928,7 +949,8 @@ print.mvp_sim <- function(x, ...) {
   if (identical(x$type, "population") && ncol(x$population) > 1) {
     cat("  Covariates:", paste(setdiff(names(x$population), "ID"), collapse = ", "), "\n")
   }
-  cat("  Use mvp_plot(), mvp_exposures(), as.data.frame()", if (x$type %in% c("typical", "population")) "or mvp_bundle()", "\n")
+  cat("  Use mvp_plot(), mvp_exposures(), as.data.frame()",
+      if (x$type %in% c("typical", "population")) "or mvp_bundle()", "\n")
   invisible(x)
 }
 
@@ -975,7 +997,9 @@ default_output <- function(x, var) {
 #' }
 #' @export
 mvp_exposures <- function(x, var = NULL, start = NULL, end = NULL, summarise = FALSE) {
-  if (!inherits(x, "mvp_sim")) stop("`x` must be a result of mvp_simulate(), mvp_sensitivity() or mvp_batch().", call. = FALSE)
+  if (!inherits(x, "mvp_sim")) {
+    stop("`x` must be a result of mvp_simulate(), mvp_sensitivity() or mvp_batch().", call. = FALSE)
+  }
   var <- default_output(x, var)
   check_number(start, "start", null_ok = TRUE)
   check_number(end, "end", null_ok = TRUE)
@@ -992,9 +1016,12 @@ mvp_exposures <- function(x, var = NULL, start = NULL, end = NULL, summarise = F
     metrics <- c("Cmin", "Cmax", "Cavg", "Clast", "AUC", "Tmax", "Tmin")
     out <- do.call(rbind, lapply(metrics, function(m) {
       v <- out[[m]]
-      data.frame(metric = m, median = stats::median(v, na.rm = TRUE), mean = mean(v, na.rm = TRUE),
-                 p05 = unname(stats::quantile(v, 0.05, na.rm = TRUE)), p95 = unname(stats::quantile(v, 0.95, na.rm = TRUE)),
-                 n = sum(!is.na(v)), stringsAsFactors = FALSE)
+      data.frame(metric = m,
+                 median = stats::median(v, na.rm = TRUE),
+                 mean   = mean(v, na.rm = TRUE),
+                 p05    = unname(stats::quantile(v, 0.05, na.rm = TRUE)),
+                 p95    = unname(stats::quantile(v, 0.95, na.rm = TRUE)),
+                 n      = sum(!is.na(v)), stringsAsFactors = FALSE)
     }))
     out$.varname <- var
   }

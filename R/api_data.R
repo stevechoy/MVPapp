@@ -4,7 +4,9 @@
 # A data frame, or a .csv / tab-delimited .txt file read as the app does
 read_dataset <- function(data) {
   if (is.data.frame(data)) return(as.data.frame(data))
-  if (!is.character(data) || length(data) != 1) stop("`data` must be a data frame or the path of a .csv or .txt file.", call. = FALSE)
+  if (!is.character(data) || length(data) != 1) {
+    stop("`data` must be a data frame or the path of a .csv or .txt file.", call. = FALSE)
+  }
   path <- path.expand(data)
   if (!file.exists(path)) stop("File not found: ", data, call. = FALSE)
   ext <- tolower(sub(".*\\.", "", basename(path)))
@@ -59,16 +61,23 @@ mvp_data <- function(data, ..., remove_dosing = FALSE, remove_blq = TRUE, cfb = 
 
 # Filters given as text (for the MCP tools): "DOSE == 100 & CMT == 2",
 # "SEX != 1", "ARM in A, B". Parsed, never evaluated as R code.
+# column, operator, value(s)
+filter_pattern <- "^([A-Za-z_.][A-Za-z0-9_.]*)\\s*(==|!=|>=|<=|>|<|=|\\bin\\b|\\bnot in\\b)\\s*(.+)$"
 filter_by_text <- function(d, filter) {
   if (is.null(filter) || !nzchar(trimws(filter))) return(d)
   conds <- trimws(strsplit(filter, "&|;|\\band\\b", perl = TRUE)[[1]])
   conds <- conds[nzchar(conds)]
   keep <- rep(TRUE, nrow(d))
   for (cond in conds) {
-    m <- regmatches(cond, regexec("^([A-Za-z_.][A-Za-z0-9_.]*)\\s*(==|!=|>=|<=|>|<|=|\\bin\\b|\\bnot in\\b)\\s*(.+)$", cond, perl = TRUE))[[1]]
-    if (!length(m)) stop("Cannot read the filter '", cond, "'. Use e.g. 'DOSE == 100 & CMT == 2' or 'ARM in A, B'.", call. = FALSE)
+    m <- regmatches(cond, regexec(filter_pattern, cond, perl = TRUE))[[1]]
+    if (!length(m)) {
+      stop("Cannot read the filter '", cond, "'. Use e.g. 'DOSE == 100 & CMT == 2' or 'ARM in A, B'.", call. = FALSE)
+    }
     col <- toupper(m[2]); op <- m[3]; val <- trimws(gsub("^[\"']|[\"']$", "", trimws(strsplit(m[4], ",")[[1]])))
-    if (!col %in% names(d)) stop("The filter's column '", m[2], "' is not in the dataset. Columns: ", paste(names(d), collapse = ", "), call. = FALSE)
+    if (!col %in% names(d)) {
+      stop("The filter's column '", m[2], "' is not in the dataset. Columns: ", paste(names(d), collapse = ", "),
+           call. = FALSE)
+    }
     x <- d[[col]]
     num <- suppressWarnings(as.numeric(val))
     v <- if (is.numeric(x) && !anyNA(num)) num else val
@@ -158,7 +167,9 @@ population_of <- function(x) {
     if (is.null(x$population)) stop("This simulation has no population (a typical subject).", call. = FALSE)
     return(x$population)
   }
-  if (!is.data.frame(x) || !"ID" %in% names(x)) stop("`x` must be a population from mvp_population() or a result of mvp_simulate().", call. = FALSE)
+  if (!is.data.frame(x) || !"ID" %in% names(x)) {
+    stop("`x` must be a population from mvp_population() or a result of mvp_simulate().", call. = FALSE)
+  }
   x
 }
 
@@ -190,7 +201,9 @@ population_of <- function(x) {
 #' @export
 mvp_population_summary <- function(x, by_sex = TRUE) {
   pop <- population_of(x)
-  if (ncol(pop) < 2) stop("The population has no covariates to summarise (no database or custom covariates).", call. = FALSE)
+  if (ncol(pop) < 2) {
+    stop("The population has no covariates to summarise (no database or custom covariates).", call. = FALSE)
+  }
   units <- c(AGE = "AGE (y)", WT = "WT (kg)", HT = "HT (cm)", BSA = "BSA (m2)", BMI = "BMI (kg/m2)")
   one <- function(d, label) {
     s <- summary_table(d)
@@ -199,7 +212,8 @@ mvp_population_summary <- function(x, by_sex = TRUE) {
   }
   out <- one(pop, "All")
   if (isTRUE(by_sex) && "SEX" %in% names(pop) && all(c(0, 1) %in% pop$SEX)) {
-    out <- rbind(out, one(pop[pop$SEX == 0, , drop = FALSE], "Males"), one(pop[pop$SEX == 1, , drop = FALSE], "Females"))
+    out <- rbind(out, one(pop[pop$SEX == 0, , drop = FALSE], "Males"),
+                 one(pop[pop$SEX == 1, , drop = FALSE], "Females"))
   }
   rownames(out) <- NULL
   out
@@ -211,7 +225,8 @@ mvp_population_plot <- function(x, var = NULL) {
   pop <- population_of(x)
   if (is.null(var)) {
     if (!all(c("AGE", "WT", "SEX") %in% names(pop))) {
-      stop("The age and weight plot needs a database population (AGE, WT, SEX). Give `var` to plot a covariate.", call. = FALSE)
+      stop("The age and weight plot needs a database population (AGE, WT, SEX). Give `var` to plot a covariate.",
+           call. = FALSE)
     }
     return(print_demog_plots(pop))
   }

@@ -33,7 +33,9 @@ mvp_observed <- function(data, y = "DV", cmt = NULL, color = NULL, median = FALS
   data <- as.data.frame(data)
   check_columns(data, c("ID", "TIME", y, if (!is.null(cmt)) "CMT", color, median_by),
                 hint = " mvp_data() prepares a dataset as the app does (e.g. upper-case names, ID and TIME columns).")
-  if (!is.null(cmt) && !any(data$CMT %in% cmt)) stop("The observed data have no rows with CMT ", paste(cmt, collapse = ", "), ".", call. = FALSE)
+  if (!is.null(cmt) && !any(data$CMT %in% cmt)) {
+    stop("The observed data have no rows with CMT ", paste(cmt, collapse = ", "), ".", call. = FALSE)
+  }
   structure(list(data = data, y = y, cmt = cmt, color = color, median = isTRUE(median) || !is.null(median_by),
                  median_by = median_by, points = isTRUE(points)), class = "mvp_observed")
 }
@@ -43,7 +45,8 @@ print.mvp_observed <- function(x, ...) {
   d <- x$data
   cat("<mvp_observed>", x$y, "of", length(unique(d$ID)), "subjects,", nrow(d), "rows",
       if (!is.null(x$cmt)) paste0("(CMT ", paste(x$cmt, collapse = ", "), ")"), "\n")
-  shown <- c(if (x$points) "points", if (x$median) paste0("median", if (!is.null(x$median_by)) paste(" by", x$median_by)),
+  shown <- c(if (x$points) "points", if (x$median) paste0("median",
+                                                          if (!is.null(x$median_by)) paste(" by", x$median_by)),
              if (!is.null(x$color)) paste("coloured by", x$color))
   cat("  Shown as lines", if (length(shown)) paste0("+ ", paste(shown, collapse = ", ")), "\n")
   invisible(x)
@@ -120,7 +123,9 @@ mvp_plot <- function(x, var = NULL, log_y = FALSE, log_x = FALSE, title = NULL, 
                      points = FALSE, observed = NULL, interval = c(0.025, 0.975), individuals = FALSE, mean = FALSE,
                      window = NULL, target = NULL, target_time = NULL, type = c("tornado", "spider"), metric = "AUC",
                      display = c("Percentage", "Ratio", "Value"), top = 20) {
-  if (!inherits(x, "mvp_sim")) stop("`x` must be a result of mvp_simulate(), mvp_sensitivity() or mvp_batch().", call. = FALSE)
+  if (!inherits(x, "mvp_sim")) {
+    stop("`x` must be a result of mvp_simulate(), mvp_sensitivity() or mvp_batch().", call. = FALSE)
+  }
   var  <- default_output(x, var)
   xlab <- xlab %||% x$settings$time_label
   ylab <- ylab %||% var
@@ -138,7 +143,9 @@ mvp_plot <- function(x, var = NULL, log_y = FALSE, log_x = FALSE, title = NULL, 
 
   check_window(window)
   zoom <- function(p) {
-    if (!is.null(target) && x$type != "batch") p <- p + ggplot2::geom_hline(yintercept = target, linetype = "longdash", alpha = 0.5)
+    if (!is.null(target) && x$type != "batch") {
+      p <- p + ggplot2::geom_hline(yintercept = target, linetype = "longdash", alpha = 0.5)
+    }
     if (!is.null(target_time) && x$type != "batch") {
       p <- p + ggplot2::geom_vline(xintercept = target_time / x$settings$divide_by, linetype = "longdash", alpha = 0.5)
     }
@@ -165,7 +172,9 @@ mvp_plot <- function(x, var = NULL, log_y = FALSE, log_x = FALSE, title = NULL, 
       line_color_1           = model_1_color),
 
     population = {
-      if (!is.numeric(interval) || length(interval) != 2 || any(interval < 0 | interval > 1) || interval[1] >= interval[2]) {
+      ok <- is.numeric(interval) && length(interval) == 2 && all(interval >= 0 & interval <= 1) &&
+        interval[1] < interval[2]
+      if (!isTRUE(ok)) {
         stop("`interval` must be two quantiles between 0 and 1, e.g. c(0.05, 0.95).", call. = FALSE)
       }
       q <- quantile_output(data, yvar = var, lower_quartile = interval[1], upper_quartile = interval[2])

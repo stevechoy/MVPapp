@@ -64,8 +64,12 @@ app_session_state <- function(sims, observed = NULL, target = NULL, target_time 
 
     # parameter values and variability as used in R
     state$extras[[paste0("param_values_model_", m)]] <- as.list(mrgsolve::param(x$model))
-    if (length(as.matrix(mrgsolve::omat(x$model)))) state$extras[[paste0("omega_model_", m)]] <- extract_matrix(x$model, "omega")
-    if (length(as.matrix(mrgsolve::smat(x$model)))) state$extras[[paste0("sigma_model_", m)]] <- extract_matrix(x$model, "sigma")
+    if (length(as.matrix(mrgsolve::omat(x$model)))) {
+      state$extras[[paste0("omega_model_", m)]] <- extract_matrix(x$model, "omega")
+    }
+    if (length(as.matrix(mrgsolve::smat(x$model)))) {
+      state$extras[[paste0("sigma_model_", m)]] <- extract_matrix(x$model, "sigma")
+    }
 
     # population, as the app's Variability page samples it
     v <- function(id) paste0(id, "_model_", m)
@@ -74,8 +78,10 @@ app_session_state <- function(sims, observed = NULL, target = NULL, target_time 
       state$variability[[v("n_subj")]] <- nrow(x$population)
       state$variability[[v("seed_number")]] <- how$seed %||% s$seed
       if (is.null(how)) {
-        if (ncol(x$population) > 1) notes <- c(notes, paste0("Model ", m, ": the population's covariates were not ",
-                                                           "made with mvp_population(), so the app will sample its own."))
+        if (ncol(x$population) > 1) {
+          notes <- c(notes, paste0("Model ", m, ": the population's covariates were not made with mvp_population(), ",
+                                   "so the app will sample its own."))
+        }
         state$variability[[v("db")]] <- "None"
       } else {
         state$variability[[v("db")]]       <- how$db
@@ -84,20 +90,27 @@ app_session_state <- function(sims, observed = NULL, target = NULL, target_time 
         state$variability[[v("bmi_db")]]   <- how$bmi
         state$variability[[v("males_db")]] <- 100 * how$prop_male
         covs <- how$covariates
-        if (length(covs) > 3) notes <- c(notes, paste0("Model ", m, ": the app has 3 custom covariates; only the first 3 are passed on."))
+        if (length(covs) > 3) {
+          notes <- c(notes, paste0("Model ", m, ": the app has 3 custom covariates; only the first 3 are passed on."))
+        }
         for (i in seq_len(min(3, length(covs)))) {
           cv <- covs[[i]]
           state$variability[[paste0("custom_cov_", i, "_model_", m)]] <- names(covs)[i]
           state$variability[[paste0("custom_cov_", i, "_dist_model_", m)]] <- app_cov_dist[[cv$dist]]
-          set_cov <- function(field, value) state$settings[[paste0("custom_cov_", i, "_", field, "_model_", m)]] <<- value
-          switch(cv$dist,
-                 normal    = { set_cov("mean", cv$mean); set_cov("sd", cv$sd) },
-                 lognormal = { set_cov("meanlog", cv$gmean); set_cov("sdlog", cv$gsd) },
-                 uniform   = { set_cov("min", cv$min); set_cov("max", cv$max) },
-                 binary    = { set_cov("catprop", cv$percent); set_cov("catvalue1", cv$values[1]); set_cov("catvalue2", cv$values[2]) })
+          # the app's inputs for this distribution, e.g. custom_cov_1_mean_model_1
+          values <- switch(cv$dist,
+                           normal    = list(mean = cv$mean, sd = cv$sd),
+                           lognormal = list(meanlog = cv$gmean, sdlog = cv$gsd),
+                           uniform   = list(min = cv$min, max = cv$max),
+                           binary    = list(catprop = cv$percent, catvalue1 = cv$values[1], catvalue2 = cv$values[2]))
+          for (field in names(values)) {
+            state$settings[[paste0("custom_cov_", i, "_", field, "_model_", m)]] <- values[[field]]
+          }
         }
-        if (length(how$data_columns)) notes <- c(notes, paste0("Model ", m, ": covariates taken from a dataset (",
-                                                               paste(how$data_columns, collapse = ", "), ") are not passed on."))
+        if (length(how$data_columns)) {
+          notes <- c(notes, paste0("Model ", m, ": covariates taken from a dataset (",
+                                   paste(how$data_columns, collapse = ", "), ") are not passed on."))
+        }
       }
       if (!identical(how$seed %||% s$seed, s$seed)) {
         notes <- c(notes, paste0("Model ", m, ": the app uses one seed for sampling subjects and for variability, ",
@@ -185,7 +198,8 @@ mvp_open_in_app <- function(x, x2 = NULL, observed = NULL, target = NULL,
   args_txt <- paste(vapply(names(args), function(nm) paste0(nm, " = ", deparse(args[[nm]], width.cutoff = 500L)),
                            character(1)), collapse = ", ")
   rscript <- file.path(R.home("bin"), if (.Platform$OS.type == "windows") "Rscript.exe" else "Rscript")
-  system2(rscript, c("-e", shQuote(paste0("MVPapp::run_mvp(", args_txt, ")"))), wait = FALSE, stdout = FALSE, stderr = FALSE)
+  system2(rscript, c("-e", shQuote(paste0("MVPapp::run_mvp(", args_txt, ")"))), wait = FALSE, stdout = FALSE,
+          stderr = FALSE)
   url <- paste0("http://127.0.0.1:", port)
   message("MVPapp is starting at ", url, " (it opens in your browser).")
   invisible(url)
@@ -211,7 +225,9 @@ mvp_save_session <- function(x, file, x2 = NULL, observed = NULL,
   if (!all(vapply(sims, function(s) inherits(s, "mvp_sim") && s$type %in% c("typical", "population"), logical(1)))) {
     stop("`x` (and `x2`) must be results of mvp_simulate().", call. = FALSE)
   }
-  if (missing(file) || !is.character(file) || length(file) != 1) stop("`file` must be the path of the .rds file to write.", call. = FALSE)
+  if (missing(file) || !is.character(file) || length(file) != 1) {
+    stop("`file` must be the path of the .rds file to write.", call. = FALSE)
+  }
   if (length(sims) == 2 && !identical(sims[[1]]$times, sims[[2]]$times)) {
     warning("The app samples both models at the same times; Model 1's sampling times are used.", call. = FALSE)
   }

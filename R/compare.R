@@ -132,8 +132,11 @@ mvp_compare <- function(..., var = NULL, type = c("profile", "exposure", "table"
   obs <- observed_for_plot(ob, divide_by)
   check_number(target_time, "target_time", "one time (model time units)", null_ok = TRUE)
   p <- ggplot2::ggplot() %>%
-    add_observed_layers(obs, "TIMEADJ", ob$y %||% "DV", show_points = isTRUE(ob$points), show_median = isTRUE(ob$median))
-  if (!is.null(target_time)) p <- p + ggplot2::geom_vline(xintercept = target_time / divide_by, linetype = "longdash", alpha = 0.5)
+    add_observed_layers(obs, "TIMEADJ", ob$y %||% "DV", show_points = isTRUE(ob$points),
+                        show_median = isTRUE(ob$median))
+  if (!is.null(target_time)) {
+    p <- p + ggplot2::geom_vline(xintercept = target_time / divide_by, linetype = "longdash", alpha = 0.5)
+  }
   if (!is.null(ribbons)) {
     ribbons$.sim <- factor(ribbons$.sim, levels = names(sims))
     p <- p + ggplot2::geom_ribbon(data = ribbons, ggplot2::aes(x = .data$TIMEADJ, ymin = .data$lower_yvar,
@@ -201,21 +204,24 @@ mvp_target <- function(x, target, var = NULL, at = NULL, metric = NULL, start = 
       ex <- mvp_exposures(s, v, start = start, end = end)
       if (!metric %in% names(ex)) stop("`metric` must be one of Cmin, Cmax, Cavg, AUC, Clast.", call. = FALSE)
       hit <- if (above) ex[[metric]] > target else ex[[metric]] < target
-      return(data.frame(simulation = nm, output = v, metric = metric, window = paste0("[", start %||% min(s$data$TIME), ", ",
-                        end %||% max(s$data$TIME), "]"), target = target, n_meeting = sum(hit, na.rm = TRUE),
-                        n = nrow(ex), percent = round(100 * mean(hit, na.rm = TRUE), 1), stringsAsFactors = FALSE))
+      window <- paste0("[", start %||% min(s$data$TIME), ", ", end %||% max(s$data$TIME), "]")
+      return(data.frame(simulation = nm, output = v, metric = metric, window = window, target = target,
+                        n_meeting = sum(hit, na.rm = TRUE), n = nrow(ex),
+                        percent = round(100 * mean(hit, na.rm = TRUE), 1), stringsAsFactors = FALSE))
     }
     sampled <- sampled_times(s$data)
     off <- at[!vapply(at, function(t) any(abs(sampled - t) < 1e-8), logical(1))]
     if (length(off)) {
+      nearest <- vapply(off, function(t) sampled[which.min(abs(sampled - t))], numeric(1))
       stop("Time(s) ", paste(off, collapse = ", "), " are not sampling times. Nearest sampled: ",
-           paste(vapply(off, function(t) sampled[which.min(abs(sampled - t))], numeric(1)), collapse = ", "), ".", call. = FALSE)
+           paste(nearest, collapse = ", "), ".", call. = FALSE)
     }
     do.call(rbind, lapply(at, function(t) {
       t_exact <- sampled[which.min(abs(sampled - t))]
       n_all <- length(unique(s$data$ID))
       n_hit <- if (above) {
-        pct_above_y_at_x(TRUE, s$data, y_name = v, y_value = target, x_name = "TIME", x_value = t_exact, return_number_ids = TRUE)
+        pct_above_y_at_x(TRUE, s$data, y_name = v, y_value = target, x_name = "TIME", x_value = t_exact,
+                         return_number_ids = TRUE)
       } else {
         d <- obs_only(s$data)
         length(unique(d$ID[d[[v]] < target & d$TIME == t_exact]))
@@ -243,37 +249,48 @@ describe_differences <- function(sims) {
   dose_txt <- function(x) {
     d <- x$dose
     if (is.null(d) || !nrow(d)) return("events table given directly")
-    paste(apply(d, 1, function(r) paste0(trimws(r[["amt"]]), " x", trimws(r[["n"]]),
-                                         if (as.numeric(r[["n"]]) > 1) paste0(" every ", trimws(r[["ii"]])) else "",
-                                         " from t = ", trimws(r[["start"]]),
-                                         if (!is.na(r[["cmt"]])) paste0(" into ", r[["cmt"]]) else "",
-                                         if (as.numeric(r[["tinf"]]) > 0) paste0(" (infusion ", trimws(r[["tinf"]]), ")") else "")),
-          collapse = "; ")
+    one_row <- function(r) {
+      paste0(trimws(r[["amt"]]), " x", trimws(r[["n"]]),
+             if (as.numeric(r[["n"]]) > 1) paste0(" every ", trimws(r[["ii"]])),
+             " from t = ", trimws(r[["start"]]),
+             if (!is.na(r[["cmt"]])) paste0(" into ", r[["cmt"]]),
+             if (as.numeric(r[["tinf"]]) > 0) paste0(" (infusion ", trimws(r[["tinf"]]), ")"))
+    }
+    paste(apply(d, 1, one_row), collapse = "; ")
   }
   params <- lapply(sims, function(x) unlist(as.list(mrgsolve::param(x$model))))
   all_p  <- unique(unlist(lapply(params, names)))
-  diff_p <- all_p[vapply(all_p, function(p) length(unique(vapply(params, function(v) if (p %in% names(v)) v[[p]] else NA_real_, 0))) > 1, logical(1))]
-  same_model <- length(unique(lapply(sims, function(x) gsub("Model-[0-9]+-[A-Za-z0-9]+|mvp_[A-Za-z0-9_]+", "", x$model@code)))) == 1
+  value_in <- function(v, p) if (p %in% names(v)) v[[p]] else NA_real_
+  differs  <- function(p) length(unique(vapply(params, value_in, 0, p = p))) > 1
+  diff_p   <- all_p[vapply(all_p, differs, logical(1))]
+  # the model code without its generated model name
+  model_code <- function(x) gsub("Model-[0-9]+-[A-Za-z0-9]+|mvp_[A-Za-z0-9_]+", "", x$model@code)
+  same_model <- length(unique(lapply(sims, model_code))) == 1
   for (nm in names(sims)) {
     x <- sims[[nm]]
     who <- if (x$type == "population") paste0(nrow(x$population), " subjects") else "typical subject"
-    lines <- c(lines, paste0("- ", nm, ": ", who, "; dosing: ", dose_txt(x),
-                             if (length(diff_p)) paste0("; ", paste0(diff_p, " = ", signif(params[[nm]][diff_p], 4), collapse = ", ")) else ""))
+    own_p <- if (length(diff_p)) paste0("; ", paste0(diff_p, " = ", signif(params[[nm]][diff_p], 4), collapse = ", "))
+    lines <- c(lines, paste0("- ", nm, ": ", who, "; dosing: ", dose_txt(x), own_p))
   }
   same_pop   <- length(unique(lapply(sims, function(x) x$population))) == 1
   same_times <- length(unique(lapply(sims, function(x) x$times))) == 1
   same_seed  <- length(unique(vapply(sims, function(x) x$settings$seed, 0))) == 1
   c(lines, "",
-    paste0("Model code: ", if (same_model) "the same for all" else "differs between the simulations (see each model.cpp)", "."),
-    if (length(diff_p)) paste0("Parameters that differ: ", paste(diff_p, collapse = ", "), ".") else "Parameter values: the same for all.",
-    paste0("Virtual subjects: ", if (same_pop) "the same for all (same covariates)" else "differ between the simulations", "."),
+    paste0("Model code: ",
+           if (same_model) "the same for all." else "differs between the simulations (see each model.cpp)."),
+    if (length(diff_p)) paste0("Parameters that differ: ", paste(diff_p, collapse = ", "), ".")
+    else "Parameter values: the same for all.",
+    paste0("Virtual subjects: ",
+           if (same_pop) "the same for all (same covariates)." else "differ between the simulations."),
     paste0("Variability seed: ", if (same_seed) "the same for all" else "differs", "; sampling times: ",
            if (same_times) "the same for all" else "differ", "."))
 }
 
 bundle_comparison <- function(x, file, var = NULL, start = NULL, end = NULL, target = NULL, at = NULL) {
   sims <- as_sim_list(x)
-  if (length(sims) < 2) stop("Give at least two simulations for a comparison bundle (or one mvp_sim for a single bundle).", call. = FALSE)
+  if (length(sims) < 2) {
+    stop("Give at least two simulations for a comparison bundle (or one mvp_sim for a single bundle).", call. = FALSE)
+  }
   if (missing(file)) file <- NULL
   check_file_path(file)
   var <- var %||% default_output(sims[[1]], NULL)
@@ -339,7 +356,9 @@ bundle_comparison <- function(x, file, var = NULL, start = NULL, end = NULL, tar
     "  geom_line(linewidth = 1) +",
     "  labs(x = time_label, y = yvar, colour = NULL, fill = NULL) +",
     "  theme_bw() + theme(legend.position = 'bottom')",
-    "if (!is.null(target)) plot_compare <- plot_compare + geom_hline(yintercept = target, linetype = 'longdash', alpha = 0.5)",
+    "if (!is.null(target)) {",
+    "  plot_compare <- plot_compare + geom_hline(yintercept = target, linetype = 'longdash', alpha = 0.5)",
+    "}",
     "print(plot_compare)",
     "",
     "## 2. Exposures in [start, end] (sampled times only; AUC by the linear trapezoidal rule,",
@@ -378,8 +397,10 @@ bundle_comparison <- function(x, file, var = NULL, start = NULL, end = NULL, tar
     "",
     "compare.R runs every simulation and redraws the comparison: the profiles (median and 95%",
     paste0("interval) of ", var, ", the exposures (Cmax, Cmin, Cavg, AUC) in the window",
-           if (!is.null(start) || !is.null(end)) paste0(" [", start %||% "start", ", ", end %||% "end", "]") else " (whole simulation)",
-           if (!is.null(target)) paste0(", and the percentage of subjects above ", target, " at t = ", paste(at, collapse = ", ")) else "", "."),
+           if (is.null(start) && is.null(end)) " (whole simulation)"
+           else paste0(" [", start %||% "start", ", ", end %||% "end", "]"),
+           if (!is.null(target)) paste0(", and the percentage of subjects above ", target, " at t = ",
+                                        paste(at, collapse = ", ")), "."),
     "Open compare.R and edit the settings at its top to change the comparison.",
     "",
     "Population results match MVPapp to 5 significant digits (MVPapp rounds population output on purpose).")

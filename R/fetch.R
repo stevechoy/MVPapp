@@ -20,6 +20,13 @@ fetch_url <- function(url, dest) {
   ok && file.exists(dest) && file.size(dest) > 0
 }
 
+# The content of a page's <meta name="..." content="..."> tag (NA if none)
+meta_content <- function(html, name) {
+  if (is.null(html)) return(NA_character_)
+  m <- regmatches(html, regexec(paste0(name, "\"? content=\"([^\"]+)\""), html))[[1]]
+  if (length(m) == 2) m[2] else NA_character_
+}
+
 fetch_text <- function(url) {
   f <- tempfile()
   on.exit(unlink(f))
@@ -91,7 +98,9 @@ parse_paper_source <- function(source) {
   s <- trimws(utils::URLdecode(source))
   pmc <- regmatches(s, regexpr("PMC[0-9]+", s, ignore.case = TRUE))
   if (length(pmc)) return(list(type = "pmcid", id = toupper(pmc)))
-  pmid <- regmatches(s, regexec("^(?:PMID:?\\s*)?([0-9]{6,9})$|pubmed\\.ncbi\\.nlm\\.nih\\.gov/([0-9]{6,9})", s, perl = TRUE))[[1]]
+  pmid <- regmatches(s,
+                     regexec("^(?:PMID:?\\s*)?([0-9]{6,9})$|pubmed\\.ncbi\\.nlm\\.nih\\.gov/([0-9]{6,9})", s,
+                             perl = TRUE))[[1]]
   if (length(pmid) && any(nzchar(pmid[-1]))) return(list(type = "pmid", id = pmid[-1][nzchar(pmid[-1])][1]))
   if (grepl("^https?://", s, ignore.case = TRUE)) {
     path <- sub("[?#].*$", "", s)
@@ -113,7 +122,8 @@ parse_paper_source <- function(source) {
 epmc_record <- function(type, id) {
   query <- switch(type, doi = paste0("DOI:\"", id, "\""), pmid = paste0("EXT_ID:", id, " AND SRC:MED"),
                   pmcid = paste0("PMCID:", id))
-  xml <- fetch_text(paste0(epmc_base, "search?resultType=lite&pageSize=1&query=", utils::URLencode(query, reserved = TRUE)))
+  xml <- fetch_text(paste0(epmc_base, "search?resultType=lite&pageSize=1&query=",
+                           utils::URLencode(query, reserved = TRUE)))
   if (is.null(xml)) return(NULL)
   field <- function(tag) {
     m <- regmatches(xml, regexec(paste0("<", tag, ">([^<]*)</", tag, ">"), xml))[[1]]
@@ -140,7 +150,9 @@ unzip_all <- function(zipfile, dir) {
 classify_paper_files <- function(dir) {
   paths <- list.files(dir, recursive = TRUE, full.names = TRUE)
   paths <- paths[!grepl("(^|/)(__MACOSX|\\.)", sub(dir, "", paths, fixed = TRUE))]
-  if (!length(paths)) return(data.frame(file = character(), kind = character(), size_kb = numeric(), path = character()))
+  if (!length(paths)) {
+    return(data.frame(file = character(), kind = character(), size_kb = numeric(), path = character()))
+  }
   kind <- vapply(paths, function(p) {
     ext <- tolower(tools::file_ext(p))
     if (ext == "ext") return("NONMEM estimates (.ext)")
@@ -203,15 +215,17 @@ mvp_fetch_paper <- function(source, dir = NULL) {
   if (src$type == "file") {
     name <- basename(sub("[?#].*$", "", src$id))
     dest <- file.path(dir, name)
-    if (!fetch_url(src$id, dest)) stop("Could not download ", src$id, ". Download it yourself and give its location.", call. = FALSE)
+    if (!fetch_url(src$id, dest)) {
+      stop("Could not download ", src$id, ". Download it yourself and give its location.", call. = FALSE)
+    }
     if (grepl("\\.zip$", name, ignore.case = TRUE)) { unzip_all(dest, dir); unlink(dest) }
     note("Downloaded a file; no paper text (give the paper's DOI for its dosing and sampling).")
   } else {
     page_html <- NULL
     if (src$type == "page") {
       page_html <- fetch_text(src$id)
-      doi <- if (!is.null(page_html)) regmatches(page_html, regexec("citation_doi\"? content=\"([^\"]+)\"", page_html))[[1]] else character()
-      if (length(doi) == 2) src <- list(type = "doi", id = doi[2])
+      doi <- meta_content(page_html, "citation_doi")
+      if (!is.na(doi)) src <- list(type = "doi", id = doi)
     }
     rec <- if (src$type %in% c("doi", "pmid", "pmcid")) epmc_record(src$type, src$id) else NULL
     if (src$type == "pmcid") paper$pmcid <- src$id
@@ -249,9 +263,9 @@ mvp_fetch_paper <- function(source, dir = NULL) {
     # otherwise: the publisher's PDF, if this computer has access
     if (is.na(paper$text)) {
       landing <- page_html %||% (if (!is.na(paper$doi)) fetch_text(paste0("https://doi.org/", paper$doi)))
-      pdf_url <- if (!is.null(landing)) regmatches(landing, regexec("citation_pdf_url\"? content=\"([^\"]+)\"", landing))[[1]] else character()
+      pdf_url <- meta_content(landing, "citation_pdf_url")
       pdf <- file.path(dir, "paper.pdf")
-      if (length(pdf_url) == 2 && fetch_url(pdf_url[2], pdf) && identical(readBin(pdf, "raw", 4), charToRaw("%PDF"))) {
+      if (!is.na(pdf_url) && fetch_url(pdf_url, pdf) && identical(readBin(pdf, "raw", 4), charToRaw("%PDF"))) {
         if (requireNamespace("pdftools", quietly = TRUE)) {
           paper$text <- tidy_text(paste(pdftools::pdf_text(pdf), collapse = "\n\n"))
         } else {
@@ -285,7 +299,8 @@ print.mvp_paper <- function(x, ...) {
   ids <- c(if (!is.na(x$doi)) paste("DOI", x$doi), if (!is.na(x$pmcid)) x$pmcid,
            if (isTRUE(x$open_access)) "open access")
   if (length(ids)) cat(" ", paste(ids, collapse = ", "), "\n")
-  cat("  Paper text:", if (is.na(x$text)) "not available" else paste0(nchar(x$text), " characters (", x$text_file, ")"), "\n")
+  cat("  Paper text:", if (is.na(x$text)) "not available" else paste0(nchar(x$text), " characters (", x$text_file, ")"),
+      "\n")
   cat("  Files in", x$dir, "\n")
   if (nrow(x$files)) print(x$files[c("file", "kind", "size_kb")], row.names = FALSE) else cat("  (none)\n")
   for (n in x$notes) cat("  Note:", n, "\n")

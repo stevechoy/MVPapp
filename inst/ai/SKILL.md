@@ -26,7 +26,7 @@ Everything the app's main pages do is available here:
 | Data Exploration: NCA | `mvp_nca()` | `mvp_nca` |
 | Model editor, templates, NONMEM translation | `mvp_model()`, `mvp_translation_prompt()` | `mvp_load_model` |
 | Simulation (Model 1 and Model 2) | `mvp_simulate()`, `mvp_compare()` | `mvp_simulate`, `mvp_compare` |
-| Dosing: weight-based, molecular weight (Transform Dose) | `dose_options = mvp_dose_options(weight_based =, mw =)` in `mvp_simulate()` | `wt_based_dosing`, `mw` |
+| Dosing: weight-based, molecular weight (Transform Dose) | `dose_options = mvp_dose_options(weight_based =, mw =)` in `mvp_simulate()` | `weight_based`, `mw` |
 | Variability: database, covariate distributions | `mvp_population()`, `mvp_covariate()` | `population` in `mvp_simulate` |
 | Variability: population summary and plots | `mvp_population_summary()`, `mvp_population_plot()` | `mvp_population` |
 | Threshold calculations (% above a target) | `mvp_target()` | `mvp_target` |
@@ -160,7 +160,7 @@ When the user gives a link, a DOI or a PubMed (Central) id for a published model
 3. **Take the defaults from the study design** (the Methods), unless the user said otherwise, and
    say where each came from (e.g. "Methods, Study design"; "Table 1"):
    - **Dosing**: the regimen(s) studied: dose, route, infusion duration, interval, number of doses
-     or cycles, loading doses, weight-based dosing (`mvp_dose_options(weight_based = TRUE)`; MCP: `wt_based_dosing`). With several dose levels,
+     or cycles, loading doses, weight-based dosing (`mvp_dose_options(weight_based = TRUE)`; MCP: `weight_based`). With several dose levels,
      use the one the user named, else the recommended or highest one, or compare them
      (`mvp_compare`); say which.
    - **Patients**: match the study population: healthy volunteers or patients, age and weight
@@ -211,7 +211,7 @@ When the user gives a link, a DOI or a PubMed (Central) id for a published model
 | "what does the population look like?" | `mvp_population_summary(sim)`, `mvp_population_plot(sim)` (MCP: `mvp_population`) |
 | "typical patient", "no variability" | `population = NULL` (default) |
 | "IIV on CL of 30% CV" | `omega = c(ECL = log(1 + 0.3^2))` (about 0.086); check the OMEGA names with `mvp_params()` |
-| "mg/kg" | `dose_options = mvp_dose_options(weight_based = TRUE)` (dose x `WT`; MCP: `wt_based_dosing`) |
+| "mg/kg" | `dose_options = mvp_dose_options(weight_based = TRUE)` (dose x `WT`; MCP: `weight_based`) |
 | infusion over 1 h | `tinf = 1` |
 
 Times are in the model's time units (hours for all templates). `time_unit = "days"` or

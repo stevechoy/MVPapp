@@ -175,7 +175,8 @@ compile_model_code <- function(name, code, quiet = TRUE) {
 # using the final estimates in its .ext file (default: same name, same folder),
 # as the app does when both files are uploaded. Used by mvp_model().
 translate_nonmem <- function(file, ext_file = NULL) {
-  rlang::check_installed("nonmem2mrgsolve", reason = "to translate NONMEM models (see https://stevechoy.r-universe.dev).")
+  rlang::check_installed("nonmem2mrgsolve",
+                         reason = "to translate NONMEM models (see https://stevechoy.r-universe.dev).")
   if (!file.exists(path.expand(file))) stop("File not found: ", file, call. = FALSE)
   ext <- find_ext_file(file, ext_file)
   if (is.null(ext)) {
@@ -219,7 +220,9 @@ load_prompts <- function(prompts_path = NULL) {
   needed <- c("mrgsolve_translation_system_prompt", "mrgsolve_translation_long_user_prompt",
               "mrgsolve_refine_system_prompt", "mrgsolve_refine_long_user_prompt")
   missing <- needed[!vapply(needed, exists, logical(1), envir = env, inherits = FALSE)]
-  if (length(missing)) stop("The prompts file ", path, " does not define: ", paste(missing, collapse = ", "), call. = FALSE)
+  if (length(missing)) {
+    stop("The prompts file ", path, " does not define: ", paste(missing, collapse = ", "), call. = FALSE)
+  }
   list(translate = llm_prompts("mrgsolve_translation", env), refine = llm_prompts("mrgsolve_refine", env))
 }
 
@@ -272,13 +275,17 @@ mvp_translation_prompt <- function(file = NULL, code = NULL, error = NULL, ext_f
     return(structure(list(system = prompts$translate$system, user = user, task = "translate"), class = "mvp_prompt"))
   }
   if (!is.null(text)) {
-    user <- paste0(prompts$translate$long, "\n\n<model_file name=\"model description\">\n", paste(text, collapse = "\n"),
-                   "\n</model_file>")
+    user <- paste0(prompts$translate$long, "\n\n<model_file name=\"model description\">\n",
+                   paste(text, collapse = "\n"), "\n</model_file>")
     return(structure(list(system = prompts$translate$system, user = user, task = "translate"), class = "mvp_prompt"))
   }
-  if (is.null(file)) stop("Give the model `file`, `text` or `attachment` to translate (or `code` and `error` to fix).", call. = FALSE)
+  if (is.null(file)) {
+    stop("Give the model `file`, `text` or `attachment` to translate (or `code` and `error` to fix).", call. = FALSE)
+  }
   m <- read_model_file(file)
-  if (m$kind == "mrgsolve") stop(basename(file), " is already mrgsolve code: load it with mvp_model(file = ...).", call. = FALSE)
+  if (m$kind == "mrgsolve") {
+    stop(basename(file), " is already mrgsolve code: load it with mvp_model(file = ...).", call. = FALSE)
+  }
   user <- paste0(prompts$translate$long, "\n\n<model_file name=\"", basename(file), "\">\n", m$text, "\n</model_file>")
   if (m$kind == "nonmem") {
     ext <- find_ext_file(file, ext_file)
@@ -295,7 +302,8 @@ mvp_translation_prompt <- function(file = NULL, code = NULL, error = NULL, ext_f
 
 #' @export
 print.mvp_prompt <- function(x, ...) {
-  cat("<mvp_prompt>", if (identical(x$task, "refine")) "fix code that did not compile" else "translate to mrgsolve", "\n")
+  cat("<mvp_prompt>", if (identical(x$task, "refine")) "fix code that did not compile" else "translate to mrgsolve",
+      "\n")
   cat("System prompt:", nchar(x$system), "characters. User message:", nchar(x$user), "characters.\n")
   cat("Use x$system and x$user with your AI model, or let mvp_translate() do it.\n")
   invisible(x)
@@ -346,7 +354,8 @@ mvp_translate <- function(file, chat, ext_file = NULL, max_retries = 3, params =
   for (attempt in 0:max_retries) {
     mod <- tryCatch(mvp_model(code = code, params = params), mvp_compile_error = function(e) e)
     if (mrgsolve::is.mrgmod(mod)) {
-      say("Compiled", if (attempt > 0) paste0(" after ", attempt, " fix(es)"), ". Check the translation: mvp_params() and mrgsolve::see().")
+      say("Compiled", if (attempt > 0) paste0(" after ", attempt, " fix(es)"),
+          ". Check the translation: mvp_params() and mrgsolve::see().")
       attr(mod, "mrgsolve_code") <- code
       return(mod)
     }
