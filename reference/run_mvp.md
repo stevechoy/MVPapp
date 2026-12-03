@@ -44,6 +44,7 @@ mvp_app(
   brand_logo = NULL,
   brand_favicon = NULL,
   page_title = NULL,
+  session_file = NA_character_,
   ...
 )
 
@@ -79,6 +80,7 @@ run_mvp(
   brand_logo = NULL,
   brand_favicon = NULL,
   page_title = NULL,
+  session_file = NA_character_,
   ...
 )
 ```
@@ -244,6 +246,14 @@ run_mvp(
   shown in the navbar. When set, it is also used as the browser tab
   title.
 
+- session_file:
+
+  Character. Optional path to a session file (`.rds`) to load when the
+  app starts, as with the "Load Session" button, e.g. from
+  [`mvp_save_session()`](https://stevechoy.github.io/MVPapp/reference/mvp_open_in_app.md).
+  [`mvp_open_in_app()`](https://stevechoy.github.io/MVPapp/reference/mvp_open_in_app.md)
+  uses it.
+
 - ...:
 
   For `run_mvp()`,
@@ -269,10 +279,6 @@ environment. Objects useful for debugging are kept in an internal
 environment, `MVPapp:::.mvp_state`, and remain available in the R
 session after the app is closed. List them with
 `ls(MVPapp:::.mvp_state)`:
-
-- `last_ev_df$model_1`, `last_ev_df$model_2`: the dosing event tables
-  used in each model's most recent simulation (also used for the
-  reproducible bundle download).
 
 - `deps_env`: an internal cache used to run the app; not useful for
   debugging.

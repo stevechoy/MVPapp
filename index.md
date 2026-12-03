@@ -447,6 +447,41 @@ or access the vignette on this topic in R
 for a short guide on how to set up MVP to use generative AI models to
 translate any document into mrgsolve, rxode2, or NONMEM code.
 
+### Scripting MVPapp
+
+MVPapp’s main features can also be run from R code without the app:
+simulations with your own model or a template
+([`mvp_model()`](https://stevechoy.github.io/MVPapp/reference/mvp_model.md),
+[`mvp_simulate()`](https://stevechoy.github.io/MVPapp/reference/mvp_simulate.md)),
+populations with your own covariate distributions, comparisons of
+regimens or models
+([`mvp_compare()`](https://stevechoy.github.io/MVPapp/reference/mvp_compare.md)),
+target attainment
+([`mvp_target()`](https://stevechoy.github.io/MVPapp/reference/mvp_target.md)),
+sensitivity analyses, dataset preparation and summaries
+([`mvp_data()`](https://stevechoy.github.io/MVPapp/reference/mvp_data.md)),
+NCA and plots.
+[`mvp_open_in_app()`](https://stevechoy.github.io/MVPapp/reference/mvp_open_in_app.md)
+opens a result in the app to carry on by hand. See the article on
+[Scripting
+MVPapp](https://stevechoy.github.io/MVPapp/articles/scripting.html)
+([`vignette("scripting", package = "MVPapp")`](https://stevechoy.github.io/MVPapp/articles/scripting.md)).
+
+### Using MVPapp with AI
+
+AI assistants such as Claude can run MVPapp for you from a
+plain-language request, e.g. *“Use MVPapp to compare 200 mg once daily
+and 100 mg twice daily in 200 adults. What percentage of patients stay
+above 0.5 mg/L at the trough?”*. No R installation is needed: in the
+Claude app, upload the [MVPapp
+skill](https://github.com/stevechoy/MVPapp/raw/master/claude-plugin/mvpapp-skill.zip)
+once (Customize \> Skills). With R on your computer, install the MVPapp
+plugin in Claude instead (marketplace `stevechoy/MVPapp`). See the
+article on [Using MVPapp with
+AI](https://stevechoy.github.io/MVPapp/articles/using-ai.html)
+([`vignette("using-ai", package = "MVPapp")`](https://stevechoy.github.io/MVPapp/articles/using-ai.md))
+for the setup and many example requests.
+
 ### Providing external models and changing default settings
 
 Please see the article on [Supplying Passworded

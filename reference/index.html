@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">MVPapp</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -20,7 +20,9 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/automatic-translation.html">Automatic Model Translation</a></li>
     <li><a class="dropdown-item" href="../articles/data-exploration.html">Effective Exploratory Data Analysis</a></li>
+    <li><a class="dropdown-item" href="../articles/scripting.html">Scripting MVPapp</a></li>
     <li><a class="dropdown-item" href="../articles/supply-passwords.html">Supplying Passworded Models</a></li>
+    <li><a class="dropdown-item" href="../articles/using-ai.html">Using MVPapp with AI</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -37,7 +39,7 @@
     </div>
 
     <div class="section level2">
-      <h2 id="all-functions">All functions<a class="anchor" aria-label="anchor" href="#all-functions"></a></h2>
+      <h2 id="launch-the-app">Launch the app<a class="anchor" aria-label="anchor" href="#launch-the-app"></a></h2>
 
 
 
@@ -48,12 +50,301 @@
 
       <dl><dt>
 
-          <code><a href="cdc.expand.html">cdc.expand</a></code>
+          <code><a href="run_mvp.html">mvp_app()</a></code> <code><a href="run_mvp.html">run_mvp()</a></code>
 
         </dt>
-        <dd>CDC pediatric virtual population</dd>
+        <dd>Launch Model Visualization Platform App</dd>
+      </dl></div><div class="section level2">
+      <h2 id="models">Models<a class="anchor" aria-label="anchor" href="#models"></a></h2>
+
+      <div class="section-desc"><p>Built-in templates, compiling a model and what it contains.</p></div>
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="mvp_templates.html">mvp_templates()</a></code>
+
+        </dt>
+        <dd>Built-in model templates</dd>
 
         <dt>
+
+          <code><a href="mvp_model.html">mvp_model()</a></code>
+
+        </dt>
+        <dd>Compile a model</dd>
+
+        <dt>
+
+          <code><a href="mvp_params.html">mvp_params()</a></code>
+
+        </dt>
+        <dd>Parameters, outputs and variability of a model</dd>
+      </dl></div><div class="section level2">
+      <h2 id="your-own-models-nonmem-and-ai-translation-">Your own models (NONMEM and AI translation)<a class="anchor" aria-label="anchor" href="#your-own-models-nonmem-and-ai-translation-"></a></h2>
+
+
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="mvp_translate.html">mvp_translate()</a></code>
+
+        </dt>
+        <dd>Translate a model to mrgsolve with an AI model</dd>
+
+        <dt>
+
+          <code><a href="mvp_fetch_paper.html">mvp_fetch_paper()</a></code>
+
+        </dt>
+        <dd>Get a model from a publication</dd>
+
+        <dt>
+
+          <code><a href="mvp_translation_prompt.html">mvp_translation_prompt()</a></code>
+
+        </dt>
+        <dd>Prompts for translating a model to mrgsolve with an AI model</dd>
+
+        <dt>
+
+          <code><a href="mvp_nonmem_estimates.html">mvp_nonmem_estimates()</a></code>
+
+        </dt>
+        <dd>Final parameter estimates of a NONMEM run</dd>
+      </dl></div><div class="section level2">
+      <h2 id="dosing-sampling-and-populations">Dosing, sampling and populations<a class="anchor" aria-label="anchor" href="#dosing-sampling-and-populations"></a></h2>
+
+
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="mvp_dose.html">mvp_dose()</a></code>
+
+        </dt>
+        <dd>A dosing regimen</dd>
+
+        <dt>
+
+          <code><a href="mvp_times.html">mvp_times()</a></code>
+
+        </dt>
+        <dd>Sampling times</dd>
+
+        <dt>
+
+          <code><a href="mvp_population.html">mvp_population()</a></code>
+
+        </dt>
+        <dd>A virtual population</dd>
+
+        <dt>
+
+          <code><a href="mvp_covariate.html">mvp_covariate()</a></code>
+
+        </dt>
+        <dd>A covariate distribution</dd>
+
+        <dt>
+
+          <code><a href="mvp_population_summary.html">mvp_population_summary()</a></code> <code><a href="mvp_population_summary.html">mvp_population_plot()</a></code>
+
+        </dt>
+        <dd>Summary and plots of a virtual population</dd>
+      </dl></div><div class="section level2">
+      <h2 id="simulation-and-sensitivity-analysis">Simulation and sensitivity analysis<a class="anchor" aria-label="anchor" href="#simulation-and-sensitivity-analysis"></a></h2>
+
+      <div class="section-desc"><p>The Simulation, Variability and Parameter Sensitivity pages from R code.</p></div>
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="mvp_simulate.html">mvp_simulate()</a></code>
+
+        </dt>
+        <dd>Simulate a model</dd>
+
+        <dt>
+
+          <code><a href="mvp_dose_options.html">mvp_dose_options()</a></code>
+
+        </dt>
+        <dd>Dosing options</dd>
+
+        <dt>
+
+          <code><a href="mvp_sensitivity.html">mvp_sensitivity()</a></code>
+
+        </dt>
+        <dd>Single-parameter sensitivity analysis</dd>
+
+        <dt>
+
+          <code><a href="mvp_batch.html">mvp_batch()</a></code>
+
+        </dt>
+        <dd>Batch sensitivity runs (tornado and spider plots)</dd>
+
+        <dt>
+
+          <code><a href="mvp_exposures.html">mvp_exposures()</a></code>
+
+        </dt>
+        <dd>Exposure metrics</dd>
+
+        <dt>
+
+          <code><a href="mvp_compare.html">mvp_compare()</a></code>
+
+        </dt>
+        <dd>Compare simulations</dd>
+
+        <dt>
+
+          <code><a href="mvp_target.html">mvp_target()</a></code>
+
+        </dt>
+        <dd>Target attainment</dd>
+
+        <dt>
+
+          <code><a href="mvp_plot.html">mvp_plot()</a></code>
+
+        </dt>
+        <dd>Plot a simulation</dd>
+
+        <dt>
+
+          <code><a href="mvp_observed.html">mvp_observed()</a></code>
+
+        </dt>
+        <dd>Observed data to overlay on simulation plots</dd>
+
+        <dt>
+
+          <code><a href="mvp_bundle.html">mvp_bundle()</a></code>
+
+        </dt>
+        <dd>Reproducible bundle</dd>
+      </dl></div><div class="section level2">
+      <h2 id="data-exploration-and-nca">Data exploration and NCA<a class="anchor" aria-label="anchor" href="#data-exploration-and-nca"></a></h2>
+
+
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="mvp_data.html">mvp_data()</a></code>
+
+        </dt>
+        <dd>Prepare a dataset as the app's Data Input page</dd>
+
+        <dt>
+
+          <code><a href="mvp_data_summary.html">mvp_data_summary()</a></code>
+
+        </dt>
+        <dd>Summary statistics of a dataset</dd>
+
+        <dt>
+
+          <code><a href="mvp_data_plot.html">mvp_data_plot()</a></code>
+
+        </dt>
+        <dd>General plot of a dataset</dd>
+
+        <dt>
+
+          <code><a href="mvp_ind_plot.html">mvp_ind_plot()</a></code>
+
+        </dt>
+        <dd>Individual plots of a dataset</dd>
+
+        <dt>
+
+          <code><a href="mvp_corr_plot.html">mvp_corr_plot()</a></code> <code><a href="mvp_corr_plot.html">mvp_hist_plot()</a></code>
+
+        </dt>
+        <dd>Correlation and histogram plots of a dataset</dd>
+
+        <dt>
+
+          <code><a href="mvp_nca.html">mvp_nca()</a></code>
+
+        </dt>
+        <dd>Non-compartmental analysis of a dataset</dd>
+      </dl></div><div class="section level2">
+      <h2 id="back-to-the-app">Back to the app<a class="anchor" aria-label="anchor" href="#back-to-the-app"></a></h2>
+
+
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="mvp_open_in_app.html">mvp_open_in_app()</a></code> <code><a href="mvp_open_in_app.html">mvp_save_session()</a></code>
+
+        </dt>
+        <dd>Open a simulation in the app</dd>
+      </dl></div><div class="section level2">
+      <h2 id="ai-assistants-mcp-">AI assistants (MCP)<a class="anchor" aria-label="anchor" href="#ai-assistants-mcp-"></a></h2>
+
+      <div class="section-desc"><p>Tools for AI assistants such as Claude; see vignette(“using-ai”).</p></div>
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="mvp_mcp_tools.html">mvp_mcp_tools()</a></code> <code><a href="mvp_mcp_tools.html">mvp_mcp_server()</a></code>
+
+        </dt>
+        <dd>MVPapp tools for AI assistants (MCP)</dd>
+
+        <dt>
+
+          <code><a href="mvp_mcp_config.html">mvp_mcp_config()</a></code>
+
+        </dt>
+        <dd>Set up MVPapp's MCP server in Claude</dd>
+      </dl></div><div class="section level2">
+      <h2 id="virtual-patient-databases">Virtual patient databases<a class="anchor" aria-label="anchor" href="#virtual-patient-databases"></a></h2>
+
+
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
 
           <code><a href="nhanes.filtered.html">nhanes.filtered</a></code>
 
@@ -62,10 +353,10 @@
 
         <dt>
 
-          <code><a href="run_mvp.html">mvp_app()</a></code> <code><a href="run_mvp.html">run_mvp()</a></code>
+          <code><a href="cdc.expand.html">cdc.expand</a></code>
 
         </dt>
-        <dd>Launch Model Visualization Platform App</dd>
+        <dd>CDC pediatric virtual population</dd>
 
         <dt>
 
@@ -73,8 +364,25 @@
 
         </dt>
         <dd>WHO pediatric virtual population</dd>
+      </dl></div><div class="section level2">
+      <h2 id="internal">Internal<a class="anchor" aria-label="anchor" href="#internal"></a></h2>
+
+
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="pipe.html">`%&gt;%`</a></code>
+
+        </dt>
+        <dd>Pipe operator</dd>
       </dl></div>
-  </main></div>
+  </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
+    </nav></aside></div>
 
 
     <footer><div class="pkgdown-footer-left">

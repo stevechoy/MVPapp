@@ -1,6 +1,244 @@
 # Changelog
 
-## MVPapp (development version)
+## MVPapp 1.1.0
+
+### New features
+
+- A scripting interface runs MVPapp’s analyses from R code, without the
+  app. It uses the app’s own simulation, exposure, plot and bundle code,
+  so results match the app:
+  - Models:
+    [`mvp_templates()`](https://stevechoy.github.io/MVPapp/reference/mvp_templates.md)
+    lists the built-in models by id (e.g. `"2cmt"`),
+    [`mvp_model()`](https://stevechoy.github.io/MVPapp/reference/mvp_model.md)
+    compiles a template, mrgsolve code or a `.cpp` file (optionally with
+    new parameter values), and
+    [`mvp_params()`](https://stevechoy.github.io/MVPapp/reference/mvp_params.md)
+    shows its parameters, compartments, outputs, OMEGA and SIGMA.
+  - Inputs:
+    [`mvp_dose()`](https://stevechoy.github.io/MVPapp/reference/mvp_dose.md)
+    (dosing regimens, combined with
+    [`c()`](https://rdrr.io/r/base/c.html)),
+    [`mvp_times()`](https://stevechoy.github.io/MVPapp/reference/mvp_times.md)
+    (sampling times) and
+    [`mvp_population()`](https://stevechoy.github.io/MVPapp/reference/mvp_population.md)
+    (subjects sampled from the NHANES, CDC or WHO databases, with extra
+    covariates from
+    [`mvp_covariate()`](https://stevechoy.github.io/MVPapp/reference/mvp_covariate.md)
+    distributions, as the app’s Covariate Distributions, or sampled from
+    a dataset’s subjects).
+  - Simulation:
+    [`mvp_simulate()`](https://stevechoy.github.io/MVPapp/reference/mvp_simulate.md)
+    simulates a typical subject or, with a `population`, a population
+    with variability;
+    [`mvp_sensitivity()`](https://stevechoy.github.io/MVPapp/reference/mvp_sensitivity.md)
+    varies one parameter;
+    [`mvp_batch()`](https://stevechoy.github.io/MVPapp/reference/mvp_batch.md)
+    runs the batch (tornado/spider) analysis;
+    [`mvp_exposures()`](https://stevechoy.github.io/MVPapp/reference/mvp_exposures.md)
+    gives Cmin, Cmax, Cavg, AUC, Tmax, etc. per subject or run;
+    [`mvp_bundle()`](https://stevechoy.github.io/MVPapp/reference/mvp_bundle.md)
+    writes the reproducible bundle, also of several compared
+    simulations: one ZIP with a folder per simulation, a `compare.R`
+    that redraws the comparison (profiles, exposures, percentage above a
+    target; the same numbers as
+    [`mvp_compare()`](https://stevechoy.github.io/MVPapp/reference/mvp_compare.md)
+    and
+    [`mvp_target()`](https://stevechoy.github.io/MVPapp/reference/mvp_target.md))
+    and a README of what differs between them (also via the `mvp_bundle`
+    MCP tool with `result_ids`).
+  - Plots and NCA:
+    [`mvp_plot()`](https://stevechoy.github.io/MVPapp/reference/mvp_plot.md)
+    draws the simulation, variability, sensitivity, tornado and spider
+    plots, with observed data and a target line;
+    [`mvp_data_plot()`](https://stevechoy.github.io/MVPapp/reference/mvp_data_plot.md)
+    and
+    [`mvp_ind_plot()`](https://stevechoy.github.io/MVPapp/reference/mvp_ind_plot.md)
+    draw the Data Exploration general and individual plots;
+    [`mvp_nca()`](https://stevechoy.github.io/MVPapp/reference/mvp_nca.md)
+    runs the NCA (with an optional PDF report). Datasets can be given as
+    data frames or as file paths.
+  - [`mvp_batch()`](https://stevechoy.github.io/MVPapp/reference/mvp_batch.md)
+    runs, by default, three values between the reference and each bound
+    (`gradient = TRUE`, as the app’s checkbox), so its results support
+    spider plots as they are; `gradient = FALSE` runs the bounds only.
+  - Comparisons and targets:
+    [`mvp_compare()`](https://stevechoy.github.io/MVPapp/reference/mvp_compare.md)
+    compares two or more simulations (as Model 1 and Model 2 in the app)
+    in one plot, as exposure box plots or as a table;
+    [`mvp_target()`](https://stevechoy.github.io/MVPapp/reference/mvp_target.md)
+    gives the percentage of subjects above or below a target at given
+    times or for an exposure metric, as the app’s Threshold
+    Calculations.
+  - Datasets:
+    [`mvp_data()`](https://stevechoy.github.io/MVPapp/reference/mvp_data.md)
+    reads and prepares a dataset as the Data Input page (upper-case
+    names, ID/TIME/CMT columns, BLQ and dosing-row filters, change from
+    baseline columns, filters);
+    [`mvp_data_summary()`](https://stevechoy.github.io/MVPapp/reference/mvp_data_summary.md),
+    [`mvp_corr_plot()`](https://stevechoy.github.io/MVPapp/reference/mvp_corr_plot.md)
+    and
+    [`mvp_hist_plot()`](https://stevechoy.github.io/MVPapp/reference/mvp_corr_plot.md)
+    give the Data Exploration page’s summary statistics, correlation
+    plot and covariate histograms.
+  - Populations:
+    [`mvp_population_summary()`](https://stevechoy.github.io/MVPapp/reference/mvp_population_summary.md)
+    and
+    [`mvp_population_plot()`](https://stevechoy.github.io/MVPapp/reference/mvp_population_summary.md)
+    give the Variability page’s summary statistics and plots of the
+    sampled subjects.
+  - Dosing options:
+    [`mvp_dose_options()`](https://stevechoy.github.io/MVPapp/reference/mvp_dose_options.md)
+    collects the app’s Transform Dose options (weight-based dosing,
+    conversion by molecular weight, modelled infusion duration or rate)
+    for the `dose_options` argument of
+    [`mvp_simulate()`](https://stevechoy.github.io/MVPapp/reference/mvp_simulate.md),
+    [`mvp_sensitivity()`](https://stevechoy.github.io/MVPapp/reference/mvp_sensitivity.md)
+    and
+    [`mvp_batch()`](https://stevechoy.github.io/MVPapp/reference/mvp_batch.md)
+    (also in bundles and app sessions).
+  - Observed data:
+    [`mvp_observed()`](https://stevechoy.github.io/MVPapp/reference/mvp_observed.md)
+    gives observed data the app’s overlay options (compartments, colour,
+    median, median by group, points) for the `observed` argument of
+    [`mvp_plot()`](https://stevechoy.github.io/MVPapp/reference/mvp_plot.md),
+    [`mvp_compare()`](https://stevechoy.github.io/MVPapp/reference/mvp_compare.md),
+    [`mvp_open_in_app()`](https://stevechoy.github.io/MVPapp/reference/mvp_open_in_app.md)
+    and
+    [`mvp_save_session()`](https://stevechoy.github.io/MVPapp/reference/mvp_open_in_app.md),
+    which also take a plain data frame. `target_time` in
+    [`mvp_plot()`](https://stevechoy.github.io/MVPapp/reference/mvp_plot.md)
+    and
+    [`mvp_compare()`](https://stevechoy.github.io/MVPapp/reference/mvp_compare.md)
+    draws a dashed vertical line.
+  - Back to the app:
+    [`mvp_open_in_app()`](https://stevechoy.github.io/MVPapp/reference/mvp_open_in_app.md)
+    opens the app with one or two simulations (and optional observed
+    data) loaded;
+    [`mvp_save_session()`](https://stevechoy.github.io/MVPapp/reference/mvp_open_in_app.md)
+    writes them as a session file for “Load Session”.
+    [`run_mvp()`](https://stevechoy.github.io/MVPapp/reference/run_mvp.md)
+    and
+    [`mvp_app()`](https://stevechoy.github.io/MVPapp/reference/run_mvp.md)
+    gain `session_file` to open a saved session at launch.
+- The random seed arguments of these functions leave the R session’s
+  random number state unchanged.
+- Your own models:
+  [`mvp_model()`](https://stevechoy.github.io/MVPapp/reference/mvp_model.md)
+  reads mrgsolve files, code saved from the app’s editor and NONMEM
+  control streams (translated with ‘nonmem2mrgsolve’ when the run’s
+  `.ext` file is next to them), and its error message now shows the
+  compiler’s errors.
+  [`mvp_translate()`](https://stevechoy.github.io/MVPapp/reference/mvp_translate.md)
+  runs the app’s AI translation (translate, compile, fix) from R with an
+  ‘ellmer’ chat;
+  [`mvp_translation_prompt()`](https://stevechoy.github.io/MVPapp/reference/mvp_translation_prompt.md)
+  gives the app’s translation and fixing prompts for any AI tool, also
+  for a paper attached to an AI chat (`attachment =`) or a pasted
+  description (`text =`);
+  [`mvp_nonmem_estimates()`](https://stevechoy.github.io/MVPapp/reference/mvp_nonmem_estimates.md)
+  reads a run’s final estimates.
+- MCP server for AI assistants:
+  [`mvp_mcp_server()`](https://stevechoy.github.io/MVPapp/reference/mvp_mcp_tools.md)
+  (with the ‘mcptools’ and ‘ellmer’ packages, both optional) lets an
+  assistant such as Claude Desktop or Claude Code load models
+  (templates, mrgsolve code or files, NONMEM control streams and model
+  descriptions, including a paper or NONMEM control stream attached to
+  the conversation, which the assistant reads and translates with the
+  app’s prompts, without an API key, and returns as a compiled mrgsolve
+  `.cpp` file; file types follow the app’s conventions, e.g. `.ctl`,
+  `.mod` and `.lst` are NONMEM and `.cpp` is mrgsolve code), simulate,
+  run sensitivity analyses and NCA, compare simulations, report target
+  attainment, open results in the app, and return plots (as images),
+  data and reproducible bundles. Translated NONMEM models are compared
+  with the run’s final estimates.
+  [`mvp_mcp_tools()`](https://stevechoy.github.io/MVPapp/reference/mvp_mcp_tools.md)
+  returns the tools for use with an ‘ellmer’ chat, and
+  [`mvp_mcp_config()`](https://stevechoy.github.io/MVPapp/reference/mvp_mcp_config.md)
+  prints (or installs) the settings for Claude Desktop and Claude Code.
+- `mvp_plot(points = TRUE)` also marks the sampling times on population
+  plots (on the median), and the MCP `mvp_plot` tool has `points`; the
+  assistant guide explains how to plot sparse or custom sampling times
+  without drawing lines across unsampled gaps.
+- The `mvp_exposures` MCP tool gives, per subject, the subjects’
+  covariates too (e.g. to relate exposure to body weight).
+- MCP tools for datasets and populations: `mvp_prepare_data`,
+  `mvp_data_summary` and `mvp_population`; `mvp_plot_dataset` draws
+  correlation plots and histograms; data files are read as on the app’s
+  Data Input page and can be filtered (e.g. `"DOSE == 100 & CMT == 2"`;
+  parsed, never evaluated as R code).
+- Models from publications:
+  [`mvp_fetch_paper()`](https://stevechoy.github.io/MVPapp/reference/mvp_fetch_paper.md)
+  (and the `mvp_fetch_paper` MCP tool) downloads a paper and its
+  supplementary files from a DOI, PubMed Central or PubMed id, or link
+  (open-access papers from Europe PMC; otherwise the publisher’s PDF
+  where the computer has access), unpacks them and lists the model
+  files, so an assistant can load the published model and simulate it
+  with the study’s dosing, patients and sampling schedule as defaults.
+  Model files can now also be Word documents (`.docx`),
+  e.g. supplementary NONMEM code.
+- No R needed: the skill (`claude-plugin/mvpapp-skill.zip`, to upload in
+  the Claude app) includes an installer that sets up R and MVPapp in an
+  AI assistant’s code sandbox, also where CRAN is blocked, so users
+  without R can run MVPapp from a chat.
+- Claude plugin: the GitHub repository is a Claude plugin marketplace.
+  The `mvpapp` plugin adds the MCP server and the skill in one step
+  (Claude app: Customize \> Plugins \> Add marketplace
+  `stevechoy/MVPapp`; Claude Code:
+  `claude plugin marketplace add stevechoy/MVPapp`).
+- A guide for AI assistants (`system.file("ai", package = "MVPapp")`:
+  `SKILL.md` and reference files for the MCP tools, the R functions and
+  models from publications) explains how to turn a plain-language
+  request into MVPapp’s tools and which assumptions to state. The MCP
+  tool `mvp_guide` returns the parts an MCP assistant needs.
+- New vignettes “Scripting MVPapp”
+  ([`vignette("scripting", package = "MVPapp")`](https://stevechoy.github.io/MVPapp/articles/scripting.md))
+  and “Using MVPapp with AI”
+  ([`vignette("using-ai", package = "MVPapp")`](https://stevechoy.github.io/MVPapp/articles/using-ai.md):
+  setup for users with or without R, and example requests).
+
+### Improvements
+
+- Variability page: a new “Reset” button next to “Update Model” puts the
+  OMEGA and SIGMA values from the model code back into the tables and
+  the model ([\#44](https://github.com/stevechoy/MVPapp/issues/44)).
+
+### Bug fixes
+
+- The correlation plot failed with GGally 2.2.1 when no “Color by”
+  column was set.
+- Loading a session restored neither the parameter values nor the custom
+  covariate settings on tabs that had not been opened yet; they are now
+  restored.
+- OMEGA/SIGMA values edited on the Variability page are no longer reset
+  when a parameter is changed on the Simulation page; the model’s own
+  matrices are read when the model is compiled
+  ([\#44](https://github.com/stevechoy/MVPapp/issues/44)).
+- A successful AI translation no longer compiles the model twice: the
+  test compile and “Generate Model” now share one build
+  ([`mrgsolve::mcode_cache()`](https://mrgsolve.org/docs/reference/mcode.html))
+  ([\#66](https://github.com/stevechoy/MVPapp/issues/66)).
+- Compiled models are unloaded when they are replaced and when a session
+  ends, so a long-running server no longer reaches R’s limit on loaded
+  DLLs. AI translation retries reuse one model name instead of adding a
+  library per attempt
+  ([\#80](https://github.com/stevechoy/MVPapp/issues/80)).
+- The “Batch run results are out of date” warning now also covers
+  weight-based dosing, the modelled duration/rate options, the gradient
+  option and edits to the batch run table
+  ([\#81](https://github.com/stevechoy/MVPapp/issues/81)).
+- The dosing events kept for the reproducible bundle are stored per
+  session only; the copy in package state, shared by every session of a
+  hosted R process, was removed (`last_ev_df` is no longer listed in
+  [`?run_mvp`](https://stevechoy.github.io/MVPapp/reference/run_mvp.md))
+  ([\#43](https://github.com/stevechoy/MVPapp/issues/43)).
+- Removed outputs that had no place in the UI (`descriptive_stats` and
+  the six `cfbpct_*` value boxes)
+  ([\#44](https://github.com/stevechoy/MVPapp/issues/44)).
+- Population simulations stay rounded to 5 significant digits (mrgsolve
+  `digits = 5`) on purpose, to keep large simulations small; the
+  reproducible bundle reproduces them to that precision
+  ([\#44](https://github.com/stevechoy/MVPapp/issues/44), not a bug).
 
 ## MVPapp 1.0.0
 

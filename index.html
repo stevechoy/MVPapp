@@ -22,7 +22,7 @@
 
     <a class="navbar-brand me-2" href="index.html">MVPapp</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -37,7 +37,9 @@
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="articles/automatic-translation.html">Automatic Model Translation</a></li>
     <li><a class="dropdown-item" href="articles/data-exploration.html">Effective Exploratory Data Analysis</a></li>
+    <li><a class="dropdown-item" href="articles/scripting.html">Scripting MVPapp</a></li>
     <li><a class="dropdown-item" href="articles/supply-passwords.html">Supplying Passworded Models</a></li>
+    <li><a class="dropdown-item" href="articles/using-ai.html">Using MVPapp with AI</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="news/index.html">Changelog</a></li>
@@ -325,6 +327,16 @@
 <h3 id="ai-model-translation">AI model translation<a class="anchor" aria-label="anchor" href="#ai-model-translation"></a>
 </h3>
 <p>Please see the article on <a href="https://stevechoy.github.io/MVPapp/articles/automatic-translation.html">Automatic Model Translation</a>, or access the vignette on this topic in R (<code><a href="articles/automatic-translation.html">vignette("automatic-translation", package = "MVPapp")</a></code>) for a short guide on how to set up MVP to use generative AI models to translate any document into mrgsolve, rxode2, or NONMEM code.</p>
+</div>
+<div class="section level3">
+<h3 id="scripting-mvpapp">Scripting MVPapp<a class="anchor" aria-label="anchor" href="#scripting-mvpapp"></a>
+</h3>
+<p>MVPapp’s main features can also be run from R code without the app: simulations with your own model or a template (<code><a href="reference/mvp_model.html">mvp_model()</a></code>, <code><a href="reference/mvp_simulate.html">mvp_simulate()</a></code>), populations with your own covariate distributions, comparisons of regimens or models (<code><a href="reference/mvp_compare.html">mvp_compare()</a></code>), target attainment (<code><a href="reference/mvp_target.html">mvp_target()</a></code>), sensitivity analyses, dataset preparation and summaries (<code><a href="reference/mvp_data.html">mvp_data()</a></code>), NCA and plots. <code><a href="reference/mvp_open_in_app.html">mvp_open_in_app()</a></code> opens a result in the app to carry on by hand. See the article on <a href="https://stevechoy.github.io/MVPapp/articles/scripting.html">Scripting MVPapp</a> (<code><a href="articles/scripting.html">vignette("scripting", package = "MVPapp")</a></code>).</p>
+</div>
+<div class="section level3">
+<h3 id="using-mvpapp-with-ai">Using MVPapp with AI<a class="anchor" aria-label="anchor" href="#using-mvpapp-with-ai"></a>
+</h3>
+<p>AI assistants such as Claude can run MVPapp for you from a plain-language request, e.g. <em>“Use MVPapp to compare 200 mg once daily and 100 mg twice daily in 200 adults. What percentage of patients stay above 0.5 mg/L at the trough?”</em>. No R installation is needed: in the Claude app, upload the <a href="https://github.com/stevechoy/MVPapp/raw/master/claude-plugin/mvpapp-skill.zip" class="external-link">MVPapp skill</a> once (Customize &gt; Skills). With R on your computer, install the MVPapp plugin in Claude instead (marketplace <code>stevechoy/MVPapp</code>). See the article on <a href="https://stevechoy.github.io/MVPapp/articles/using-ai.html">Using MVPapp with AI</a> (<code><a href="articles/using-ai.html">vignette("using-ai", package = "MVPapp")</a></code>) for the setup and many example requests.</p>
 </div>
 <div class="section level3">
 <h3 id="providing-external-models-and-changing-default-settings">Providing external models and changing default settings<a class="anchor" aria-label="anchor" href="#providing-external-models-and-changing-default-settings"></a>
