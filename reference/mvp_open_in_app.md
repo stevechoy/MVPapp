@@ -93,7 +93,8 @@ are sampled again by the app with the same settings and seed.
 ``` r
 # \donttest{
 if (interactive()) {
-  sim <- mvp_simulate(mvp_model("1cmt"), dose = mvp_dose(100, ii = 24, n = 7), times = mvp_times(168))
+  sim <- mvp_simulate(mvp_model("1cmt"), dose = mvp_dose(100, ii = 24, n = 7),
+                      times = mvp_times(168))
   mvp_open_in_app(sim)
 }
 # }
