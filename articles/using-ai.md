@@ -208,7 +208,7 @@ instructions as the app’s AI translation, checks that it works, and
 tells you which values it took from where. Attach the NONMEM `.ext` file
 too, so it uses the final estimates rather than the initial ones.
 
-### Get the model as mrgsolve code
+### Get the model as code
 
 You can also ask only for the translation, e.g. to check the model or to
 use it in the app later.
@@ -220,11 +220,21 @@ use it in the app later.
 > *(attach run7.mod and run7.ext)* Use MVP to translate this NONMEM
 > model to mrgsolve and give me the .cpp file.
 
-You get a `.cpp` file that has compiled in MVPapp, the parameter values
-with where each came from, and what was checked. Open it in the app with
-“Upload External .cpp File”, or in mrgsolve. This needs no API key: the
-assistant translates the model itself, with the same instructions as the
-app’s AI translation.
+> *(attach the paper as a PDF)* Use MVP to translate the final model in
+> this paper into rxode2 code.
+
+> *(attach the paper as a PDF)* Use MVP to write this model as a NONMEM
+> control stream.
+
+For mrgsolve, you get a `.cpp` file that has compiled in MVPapp, the
+parameter values with where each came from, and what was checked. Open
+it in the app with “Upload External .cpp File”, or in mrgsolve. For
+NONMEM or rxode2, you get a `.ctl` or `.R` file written with the app’s
+NONMEM or rxode2 instructions: MVPapp checks that a control stream has
+the blocks it needs, and rxode2 code is checked by rxode2 where it is
+installed, but MVPapp cannot run either, so check them in NONMEM or
+rxode2. This needs no API key: the assistant translates the model
+itself, with the same instructions as the app’s AI translation.
 
 ### Work with your own data
 

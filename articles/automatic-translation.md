@@ -6,7 +6,7 @@
 
 From v1.1.0, you can also provide files to an LLM directly and ask it to
 use MVP’s internal tools to translate it for you (see [Using MVPapp with
-AI](https://stevechoy.github.io/MVPapp/articles/using-ai.html#get-the-model-as-mrgsolve-code)).
+AI](https://stevechoy.github.io/MVPapp/articles/using-ai.html#get-the-model-as-code)).
 You would not require API keys for this simpler approach.
 
 ## Motivation

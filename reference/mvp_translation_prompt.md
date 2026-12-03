@@ -1,4 +1,4 @@
-# Prompts for translating a model to mrgsolve with an AI model
+# Prompts for translating a model with an AI model
 
 The app's AI-translation prompts (from `prompts.R`, or your own prompts
 file), filled in for a model file, for a model description given as
@@ -6,7 +6,9 @@ text, for a document attached to an AI chat, or for fixing code that did
 not compile. Use them with any AI model;
 [`mvp_translate()`](https://stevechoy.github.io/MVPapp/reference/mvp_translate.md)
 does the whole loop with an 'ellmer' chat, and the MCP tools give them
-to the assistant.
+to the assistant. Translations are to mrgsolve by default (the language
+MVPapp simulates with); the app's NONMEM and rxode2 prompts are used
+with `target`.
 
 ## Usage
 
@@ -18,7 +20,8 @@ mvp_translation_prompt(
   ext_file = NULL,
   prompts_path = NULL,
   text = NULL,
-  attachment = NULL
+  attachment = NULL,
+  target = c("mrgsolve", "nonmem", "rxode2")
 )
 ```
 
@@ -34,6 +37,7 @@ mvp_translation_prompt(
   For fixing code instead: the mrgsolve code and the compiler's error
   message (from
   [`mvp_model()`](https://stevechoy.github.io/MVPapp/reference/mvp_model.md)).
+  mrgsolve only.
 
 - ext_file:
 
@@ -59,10 +63,17 @@ mvp_translation_prompt(
   translate that attachment, which it reads itself (tables and figures
   included); nothing is read from disk.
 
+- target:
+
+  The language to translate to: `"mrgsolve"` (default), `"nonmem"` or
+  `"rxode2"`. MVPapp can only load and simulate mrgsolve models; NONMEM
+  and rxode2 code is for use elsewhere.
+
 ## Value
 
-A list of class `mvp_prompt` with `system` (the system prompt) and
-`user` (the user message, with the file contents or the code and error).
+A list of class `mvp_prompt` with `system` (the system prompt), `user`
+(the user message, with the file contents or the code and error) and
+`target`.
 
 ## See also
 
@@ -79,10 +90,11 @@ p <- mvp_translation_prompt(ctl)
 cat(substr(p$user, 1, 200))
 #> Convert the model described in this file into mrgsolve code.
 #> 
-#> <model_file name="file1cd85d01ca3.ctl">
+#> <model_file name="file1c4a45af8107.ctl">
 #> $PROBLEM one compartment
 #> $INPUT ID TIME AMT DV
 #> $SUBROUTINE ADVAN1 TRANS2
 #> $PK
-#> CL = THETA(1)*EXP(ETA
+#> CL = THETA(1)*EXP(ET
+p_rx <- mvp_translation_prompt(ctl, target = "rxode2")   # the app's rxode2 prompts
 ```

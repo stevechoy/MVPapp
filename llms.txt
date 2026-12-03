@@ -602,7 +602,7 @@ Built-in templates, compiling a model and what it contains.
 - [`mvp_fetch_paper()`](https://stevechoy.github.io/MVPapp/reference/mvp_fetch_paper.md)
   : Get a model from a publication
 - [`mvp_translation_prompt()`](https://stevechoy.github.io/MVPapp/reference/mvp_translation_prompt.md)
-  : Prompts for translating a model to mrgsolve with an AI model
+  : Prompts for translating a model with an AI model
 - [`mvp_nonmem_estimates()`](https://stevechoy.github.io/MVPapp/reference/mvp_nonmem_estimates.md)
   : Final parameter estimates of a NONMEM run
 

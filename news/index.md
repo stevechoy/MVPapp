@@ -135,7 +135,8 @@
   [`mvp_translation_prompt()`](https://stevechoy.github.io/MVPapp/reference/mvp_translation_prompt.md)
   gives the app’s translation and fixing prompts for any AI tool, also
   for a paper attached to an AI chat (`attachment =`) or a pasted
-  description (`text =`);
+  description (`text =`), and, with `target = "nonmem"` or `"rxode2"`,
+  the app’s NONMEM and rxode2 translation prompts;
   [`mvp_nonmem_estimates()`](https://stevechoy.github.io/MVPapp/reference/mvp_nonmem_estimates.md)
   reads a run’s final estimates.
 - MCP server for AI assistants:
@@ -146,9 +147,11 @@
   streams and model descriptions, including a paper or NONMEM control
   stream attached to the conversation, which the assistant reads and
   translates with the app’s prompts, without an API key, and returns as
-  a compiled mrgsolve `.cpp` file; file types follow the app’s
-  conventions, e.g. `.ctl`, `.mod` and `.lst` are NONMEM and `.cpp` is
-  mrgsolve code), simulate, run sensitivity analyses and NCA, compare
+  a compiled mrgsolve `.cpp` file, or, with the `mvp_translate` tool, as
+  NONMEM or rxode2 code written with the app’s prompts and checked
+  before it is saved; file types follow the app’s conventions,
+  e.g. `.ctl`, `.mod` and `.lst` are NONMEM and `.cpp` is mrgsolve
+  code), simulate, run sensitivity analyses and NCA, compare
   simulations, report target attainment, open results in the app, and
   return plots (as images), data and reproducible bundles. Translated
   NONMEM models are compared with the run’s final estimates.

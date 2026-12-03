@@ -329,7 +329,7 @@ tells you which values it took from where. Attach the NONMEM
 the initial ones.</p>
 </div>
 <div class="section level3">
-<h3 id="get-the-model-as-mrgsolve-code">Get the model as mrgsolve code<a class="anchor" aria-label="anchor" href="#get-the-model-as-mrgsolve-code"></a>
+<h3 id="get-the-model-as-code">Get the model as code<a class="anchor" aria-label="anchor" href="#get-the-model-as-code"></a>
 </h3>
 <p>You can also ask only for the translation, e.g. to check the model or
 to use it in the app later.</p>
@@ -342,11 +342,24 @@ each parameter value and the table it came from.</p>
 <p><em>(attach run7.mod and run7.ext)</em> Use MVP to translate this
 NONMEM model to mrgsolve and give me the .cpp file.</p>
 </blockquote>
-<p>You get a <code>.cpp</code> file that has compiled in MVPapp, the
-parameter values with where each came from, and what was checked. Open
-it in the app with “Upload External .cpp File”, or in mrgsolve. This
-needs no API key: the assistant translates the model itself, with the
-same instructions as the app’s AI translation.</p>
+<blockquote>
+<p><em>(attach the paper as a PDF)</em> Use MVP to translate the final
+model in this paper into rxode2 code.</p>
+</blockquote>
+<blockquote>
+<p><em>(attach the paper as a PDF)</em> Use MVP to write this model as a
+NONMEM control stream.</p>
+</blockquote>
+<p>For mrgsolve, you get a <code>.cpp</code> file that has compiled in
+MVPapp, the parameter values with where each came from, and what was
+checked. Open it in the app with “Upload External .cpp File”, or in
+mrgsolve. For NONMEM or rxode2, you get a <code>.ctl</code> or
+<code>.R</code> file written with the app’s NONMEM or rxode2
+instructions: MVPapp checks that a control stream has the blocks it
+needs, and rxode2 code is checked by rxode2 where it is installed, but
+MVPapp cannot run either, so check them in NONMEM or rxode2. This needs
+no API key: the assistant translates the model itself, with the same
+instructions as the app’s AI translation.</p>
 </div>
 <div class="section level3">
 <h3 id="work-with-your-own-data">Work with your own data<a class="anchor" aria-label="anchor" href="#work-with-your-own-data"></a>

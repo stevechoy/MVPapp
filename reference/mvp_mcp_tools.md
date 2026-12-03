@@ -140,12 +140,12 @@ if (requireNamespace("ellmer", quietly = TRUE)) {
   tools <- mvp_mcp_tools()
   vapply(tools, function(t) t@name, character(1))
 }
-#>  [1] "mvp_list_templates" "mvp_load_model"     "mvp_simulate"      
-#>  [4] "mvp_sensitivity"    "mvp_batch"          "mvp_exposures"     
-#>  [7] "mvp_plot"           "mvp_save_data"      "mvp_bundle"        
-#> [10] "mvp_nca"            "mvp_plot_dataset"   "mvp_compare"       
-#> [13] "mvp_target"         "mvp_open_in_app"    "mvp_fetch_paper"   
-#> [16] "mvp_prepare_data"   "mvp_data_summary"   "mvp_population"    
-#> [19] "mvp_guide"         
+#>  [1] "mvp_list_templates" "mvp_translate"      "mvp_load_model"    
+#>  [4] "mvp_simulate"       "mvp_sensitivity"    "mvp_batch"         
+#>  [7] "mvp_exposures"      "mvp_plot"           "mvp_save_data"     
+#> [10] "mvp_bundle"         "mvp_nca"            "mvp_plot_dataset"  
+#> [13] "mvp_compare"        "mvp_target"         "mvp_open_in_app"   
+#> [16] "mvp_fetch_paper"    "mvp_prepare_data"   "mvp_data_summary"  
+#> [19] "mvp_population"     "mvp_guide"         
 # }
 ```
