@@ -4,6 +4,8 @@
 [here](https://github.com/Boehringer-Ingelheim/MVPapp) for earlier
 versions of MVPapp (\<= v0.3.3).**
 
+Documentation: <https://stevechoy.github.io/MVPapp/>
+
 `MVPapp` is an R package that bundles the [Model Visualization Platform
 (MVP)](https://lagom.shinyapps.io/MVPapp/) Shiny application for local
 use and/or deployment. MVP is an interactive pharmacometrics environment
@@ -16,7 +18,8 @@ balancing complexity for advanced users. Some features include:
 - Automatic model translation into mrgsolve,
 [rxode2](https://github.com/nlmixr2/rxode2/), or
 [NONMEM](https://www.iconplc.com/solutions/technologies/nonmem) code
-using generative AI  
+using generative AI, either in the app with your own API key, or by
+asking an AI assistant (no API key needed)  
 - Flexible dosing regimens, supporting up to 5 independent dosing
 schedules per model  
 - Basic data exploration and data cleaning, and overlaying of data  
@@ -32,10 +35,18 @@ and [CDC](https://www.cdc.gov/growthcharts/percentile_data_files.htm)
 virtual patients  
 - Custom covariate distributions to further assess variability  
 - Saving and restoring sessions, and off-the-shelf **100% reproducible
-code for all simulations** readily available
+code for all simulations** readily available  
+- Running MVP’s analyses from R code
+([`mvp_simulate()`](https://stevechoy.github.io/MVPapp/reference/mvp_simulate.md),
+[`mvp_compare()`](https://stevechoy.github.io/MVPapp/reference/mvp_compare.md),
+…) or from an AI assistant in plain language, e.g. *“Use MVP to compare
+200 mg once daily and 100 mg twice daily”*  
+- Simulating published models from a link or DOI, using the study’s
+dosing and sampling as defaults
 
 **The goal of MVP is to support initial model development and facilitate
-internal discussions more efficiently.**
+internal discussions more efficiently.** From v1.1.0, the same analyses
+are also available from R scripts and AI assistants.
 
 ## Installation
 
@@ -84,6 +95,14 @@ shiny::runGitHub("MVPapp", username = "stevechoy", subdir = "inst/shiny", launch
 
 Note that this runs the latest code on GitHub, which may include changes
 that are not yet in the CRAN release.
+
+## Ways to use MVP
+
+|  | What you need | Start here |
+|----|----|----|
+| **The app** | R and MVPapp | [`run_mvp()`](https://stevechoy.github.io/MVPapp/reference/run_mvp.md), and the Getting Started tour below |
+| **R scripts** | R and MVPapp | [Scripting MVPapp](https://stevechoy.github.io/MVPapp/articles/scripting.html) |
+| **An AI assistant** | Only the Claude app, no R needed (or R with Claude desktop, Claude Code or another MCP client) | [Using MVPapp with AI](https://stevechoy.github.io/MVPapp/articles/using-ai.html) |
 
 ## Getting Started
 
@@ -438,14 +457,43 @@ workflow, allowing it to be easily QC’d. 
 
 ## Extended Features and Vignettes
 
-### AI model translation
+### Using MVP with AI
 
-Please see the article on [Automatic Model
-Translation](https://stevechoy.github.io/MVPapp/articles/automatic-translation.html),
-or access the vignette on this topic in R
-([`vignette("automatic-translation", package = "MVPapp")`](https://stevechoy.github.io/MVPapp/articles/automatic-translation.md))
-for a short guide on how to set up MVP to use generative AI models to
-translate any document into mrgsolve, rxode2, or NONMEM code.
+AI assistants can run MVP for you from a plain-language request (MVP and
+MVPapp both work):
+
+> Use MVP to compare 200 mg once daily and 100 mg twice daily in 200
+> adults. What percentage of patients stay above 0.5 mg/L at the trough?
+
+> *(attach a paper)* Use MVP to translate the final model in this paper
+> into mrgsolve code and give me the .cpp file.
+
+> Use MVP to simulate the model from this paper with the dosing they
+> studied: *(paste its DOI or link)*
+
+The results come from MVP itself, with the assumptions the assistant
+made listed for you.
+
+- **No R (Claude app):** upload the [MVPapp
+  skill](https://github.com/stevechoy/MVPapp/raw/master/claude-plugin/mvpapp-skill.zip)
+  once (Customize \> Skills); Claude installs and runs MVP in its own
+  workspace.
+- **R on your computer (Claude desktop or Claude Code):** install the
+  MVPapp plugin (marketplace `stevechoy/MVPapp`), which adds MVP’s MCP
+  server and guide. Results can be opened in the app.
+- **Other assistants that support MCP** (e.g. OpenAI Codex, Gemini CLI):
+  run
+  [`MVPapp::mvp_mcp_server()`](https://stevechoy.github.io/MVPapp/reference/mvp_mcp_tools.md);
+  [`MVPapp::mvp_mcp_config()`](https://stevechoy.github.io/MVPapp/reference/mvp_mcp_config.md)
+  prints the settings. This needs the optional packages mcptools and
+  ellmer.
+
+Organisation accounts may need an administrator to turn on code
+execution and skills. Use de-identified data only. See the article on
+[Using MVPapp with
+AI](https://stevechoy.github.io/MVPapp/articles/using-ai.html)
+([`vignette("using-ai", package = "MVPapp")`](https://stevechoy.github.io/MVPapp/articles/using-ai.md))
+for setup details and many more example requests.
 
 ### Scripting MVPapp
 
@@ -460,27 +508,27 @@ target attainment
 ([`mvp_target()`](https://stevechoy.github.io/MVPapp/reference/mvp_target.md)),
 sensitivity analyses, dataset preparation and summaries
 ([`mvp_data()`](https://stevechoy.github.io/MVPapp/reference/mvp_data.md)),
-NCA and plots.
+NCA and plots, models from publications
+([`mvp_fetch_paper()`](https://stevechoy.github.io/MVPapp/reference/mvp_fetch_paper.md)),
+and reproducible bundles for a simulation or a comparison
+([`mvp_bundle()`](https://stevechoy.github.io/MVPapp/reference/mvp_bundle.md)).
 [`mvp_open_in_app()`](https://stevechoy.github.io/MVPapp/reference/mvp_open_in_app.md)
 opens a result in the app to carry on by hand. See the article on
 [Scripting
 MVPapp](https://stevechoy.github.io/MVPapp/articles/scripting.html)
 ([`vignette("scripting", package = "MVPapp")`](https://stevechoy.github.io/MVPapp/articles/scripting.md)).
 
-### Using MVPapp with AI
+### AI model translation
 
-AI assistants such as Claude can run MVP for you from a plain-language
-request, e.g. *“Use MVP to compare 200 mg once daily and 100 mg twice
-daily in 200 adults. What percentage of patients stay above 0.5 mg/L at
-the trough?”* (MVP and MVPapp both work). No R installation is needed:
-in the Claude app, upload the [MVPapp
-skill](https://github.com/stevechoy/MVPapp/raw/master/claude-plugin/mvpapp-skill.zip)
-once (Customize \> Skills). With R on your computer, install the MVPapp
-plugin in Claude instead (marketplace `stevechoy/MVPapp`). See the
-article on [Using MVPapp with
-AI](https://stevechoy.github.io/MVPapp/articles/using-ai.html)
-([`vignette("using-ai", package = "MVPapp")`](https://stevechoy.github.io/MVPapp/articles/using-ai.md))
-for the setup and many example requests.
+Please see the article on [Automatic Model
+Translation](https://stevechoy.github.io/MVPapp/articles/automatic-translation.html),
+or access the vignette on this topic in R
+([`vignette("automatic-translation", package = "MVPapp")`](https://stevechoy.github.io/MVPapp/articles/automatic-translation.md))
+for a short guide on how to set up MVP to use generative AI models to
+translate any document into mrgsolve, rxode2, or NONMEM code. Without an
+API key, you can instead ask an AI assistant to translate a model with
+MVP’s own instructions and return a compiled `.cpp` file (see [Using MVP
+with AI](#using-mvp-with-ai)).
 
 ### Providing external models and changing default settings
 
@@ -512,7 +560,9 @@ MVPapp::mvp_app(authentication_code = "some_password")
 ```
 
 The deployment then records the installed `MVPapp` version like any
-other package dependency.
+other package dependency. The AI assistant routes (see [Using MVP with
+AI](#using-mvp-with-ai)) run MVP in the assistant’s workspace or on the
+user’s computer, not in a deployed app.
 
 ### Company branding
 

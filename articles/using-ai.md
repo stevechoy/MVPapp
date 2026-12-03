@@ -160,7 +160,7 @@ model, and uses the study’s dosing, patients and sampling times unless
 you say otherwise.
 
 > Use MVP to simulate the model from this paper with the dosing they
-> studied: <https://doi.org/10.1002/psp4.12345>
+> studied: *(paste its DOI or link)*
 
 > Use MVP to simulate the final model in PMC7654321 in 200 children aged
 > 2 to 11, at the doses the study used. Show the concentrations at the
