@@ -76,17 +76,16 @@
 - Variability assessment using external databases such as the <a href="https://wwwn.cdc.gov/nchs/nhanes/Default.aspx" target="_blank" class="external-link">NHANES</a>, <a href="https://www.who.int/toolkits/child-growth-standards/standards/weight-for-age" target="_blank" class="external-link">WHO</a>, and <a href="https://www.cdc.gov/growthcharts/percentile_data_files.htm" target="_blank" class="external-link">CDC</a> virtual patients<br>
 - Custom covariate distributions to further assess variability<br>
 - Saving and restoring sessions, and off-the-shelf <strong>100% reproducible code for all simulations</strong> readily available<br>
-- (&gt;=1.1.0) Run MVP from an AI assistant in <a href="https://stevechoy.github.io/MVPapp/articles/using-ai.html">plain language</a>, no R installation required<br>
-- Simulating published models from a link or DOI, using the study’s dosing and sampling as defaults</p>
+- <strong>(&gt;=1.1.0)</strong> Run MVP from an AI assistant in <a href="https://stevechoy.github.io/MVPapp/articles/using-ai.html">plain language</a>, no R installation required</p>
 <p><strong>The goal of MVP is to support initial model development and facilitate internal discussions more efficiently.</strong></p>
 <div class="section level2">
 <h2 id="ways-to-use-mvp">Ways to use MVP<a class="anchor" aria-label="anchor" href="#ways-to-use-mvp"></a>
 </h2>
-<table style="width:100%;" class="table">
+<table class="table">
 <colgroup>
-<col width="8%">
-<col width="59%">
-<col width="32%">
+<col width="33%">
+<col width="33%">
+<col width="33%">
 </colgroup>
 <thead><tr>
 <th></th>
@@ -96,7 +95,7 @@
 <tbody>
 <tr>
 <td><strong>An AI assistant</strong></td>
-<td>An AI chat app that can run code with internet access (e.g. Claude), no R needed; or R with an assistant that supports MCP (e.g. Claude Code, Codex)</td>
+<td>An AI chat app that can run code with internet access, no R needed; or R with an assistant that supports MCP (e.g. Claude Code, Codex, Antigravity)</td>
 <td><a href="https://stevechoy.github.io/MVPapp/articles/using-ai.html">Using MVPapp with AI</a></td>
 </tr>
 <tr>
@@ -371,14 +370,17 @@
 <blockquote>
 <p>Use MVP to simulate the model from this paper with the dosing they studied: <em>(paste its DOI or link)</em></p>
 </blockquote>
-<p>The results come from MVP itself, with the assumptions the assistant made listed for you.</p>
+<p>The results come from MVP itself, with the assumptions the assistant made listed for you. Setup is simple:</p>
 <ul>
+<li><p><strong>No R (an AI chat app with skills):</strong> add the <a href="https://github.com/stevechoy/MVPapp/raw/master/claude-plugin/mvpapp-skill.zip" class="external-link">MVPapp skill</a> once (in Claude: Customize &gt; Skills); the assistant installs and runs MVP in its own workspace. The skill uses the open <a href="https://agentskills.io" class="external-link">Agent Skills</a> format; it needs an app that can run code with internet access, and has been tested with Claude.</p></li>
+<li><p><strong>R on your computer (Claude desktop or Claude Code):</strong> install the MVPapp plugin (marketplace <code>stevechoy/MVPapp</code>), which adds MVP’s MCP server and guide. Results can be opened in the app.</p></li>
+<li><p><strong>Other assistants that support MCP</strong> (e.g. OpenAI Codex, Gemini CLI, Cursor): run <code><a href="reference/mvp_mcp_tools.html">MVPapp::mvp_mcp_server()</a></code>; <code><a href="reference/mvp_mcp_config.html">MVPapp::mvp_mcp_config()</a></code> prints the settings. This needs the optional packages mcptools and ellmer.</p></li>
 <li>
-<strong>No R (an AI chat app with skills):</strong> add the <a href="https://github.com/stevechoy/MVPapp/raw/master/claude-plugin/mvpapp-skill.zip" class="external-link">MVPapp skill</a> once (in Claude: Customize &gt; Skills); the assistant installs and runs MVP in its own workspace. The skill uses the open <a href="https://agentskills.io" class="external-link">Agent Skills</a> format; it needs an app that can run code with internet access, and has been tested with Claude.</li>
-<li>
-<strong>R on your computer (Claude desktop or Claude Code):</strong> install the MVPapp plugin (marketplace <code>stevechoy/MVPapp</code>), which adds MVP’s MCP server and guide. Results can be opened in the app.</li>
-<li>
-<strong>Other assistants that support MCP</strong> (e.g. OpenAI Codex, Gemini CLI, Cursor): run <code><a href="reference/mvp_mcp_tools.html">MVPapp::mvp_mcp_server()</a></code>; <code><a href="reference/mvp_mcp_config.html">MVPapp::mvp_mcp_config()</a></code> prints the settings. This needs the optional packages mcptools and ellmer.</li>
+<p><strong>No install usage (prompt-only):</strong> in an AI chat that can run code with internet access, you can also start a conversation by pasting this paragraph before your request:</p>
+<pre class="text"><code>Use MVP (the MVPapp R package) for this. First set it up: run "git clone --depth 1 https://github.com/stevechoy/MVPapp",
+then "bash MVPapp/claude-plugin/skills/mvpapp/scripts/install_mvpapp.sh", and read
+MVPapp/claude-plugin/skills/mvpapp/SKILL.md and the reference files it points to, and follow them.</code></pre>
+</li>
 </ul>
 <p>See the article on <a href="https://stevechoy.github.io/MVPapp/articles/using-ai.html">Using MVPapp with AI</a> (<code><a href="articles/using-ai.html">vignette("using-ai", package = "MVPapp")</a></code>) for setup details and many more example requests.</p>
 </div>
@@ -406,7 +408,7 @@
 <h3 id="deploy-mvp-eg-posit-connect-shinyappsio">Deploy MVP (e.g. Posit Connect, shinyapps.io)<a class="anchor" aria-label="anchor" href="#deploy-mvp-eg-posit-connect-shinyappsio"></a>
 </h3>
 <p><code><a href="reference/run_mvp.html">mvp_app()</a></code> takes the same arguments as <code><a href="reference/run_mvp.html">run_mvp()</a></code> but returns the app instead of launching it. To deploy MVP, install <code>MVPapp</code> and use an <code>app.R</code> file containing a single line, for example:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">MVPapp</span><span class="fu">::</span><span class="fu"><a href="reference/run_mvp.html">mvp_app</a></span><span class="op">(</span>authentication_code <span class="op">=</span> <span class="st">"some_password"</span><span class="op">)</span></span></code></pre></div>
 <p>The deployment then records the installed <code>MVPapp</code> version like any other package dependency. The AI assistant routes (see <a href="#using-mvp-with-ai">Using MVP with AI</a>) run MVP in the assistant’s workspace or on the user’s computer, not in a deployed app.</p>
 </div>
@@ -414,7 +416,7 @@
 <h3 id="company-branding">Company branding<a class="anchor" aria-label="anchor" href="#company-branding"></a>
 </h3>
 <p>For a company deployment, the title, colour, logo and favicon can be set at launch without editing any package files. All arguments are optional; the default (<code>NULL</code>) keeps the standard look.</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">MVPapp</span><span class="fu">::</span><span class="fu"><a href="reference/run_mvp.html">mvp_app</a></span><span class="op">(</span></span>
 <span>  brand_color   <span class="op">=</span> <span class="st">"#F36633"</span>,                 <span class="co"># navbar, active tab, panel and table headers, spinners</span></span>
 <span>  brand_logo    <span class="op">=</span> <span class="st">"path/to/company_logo.png"</span>, <span class="co"># shown in the navbar in front of the title</span></span>
