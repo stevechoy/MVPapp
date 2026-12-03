@@ -73,8 +73,9 @@ these settings:
   of a paper, also allow `www.ebi.ac.uk` (Europe PMC); attaching the
   paper works without it.
 
-**No skill? No problem.** You can also start a conversation by pasting
-this paragraph before your request:
+**No install usage (prompt-only)**: in an AI chat app that can run code
+with internet access, you can also start a conversation by pasting this
+paragraph before your request:
 
 ``` text
 Use MVP (the MVPapp R package) for this. First set it up: run "git clone --depth 1 https://github.com/stevechoy/MVPapp",
