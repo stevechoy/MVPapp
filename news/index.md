@@ -6,7 +6,8 @@
 
 - A scripting interface runs MVPapp’s analyses from R code, without the
   app. It uses the app’s own simulation, exposure, plot and bundle code,
-  so results match the app:
+  so results match the app
+  ([\#84](https://github.com/stevechoy/MVPapp/issues/84)):
   - Models:
     [`mvp_templates()`](https://stevechoy.github.io/MVPapp/reference/mvp_templates.md)
     lists the built-in models by id (e.g. `"2cmt"`),
@@ -138,7 +139,8 @@
   description (`text =`), and, with `target = "nonmem"` or `"rxode2"`,
   the app’s NONMEM and rxode2 translation prompts;
   [`mvp_nonmem_estimates()`](https://stevechoy.github.io/MVPapp/reference/mvp_nonmem_estimates.md)
-  reads a run’s final estimates.
+  reads a run’s final estimates
+  ([\#87](https://github.com/stevechoy/MVPapp/issues/87)).
 - MCP server for AI assistants:
   [`mvp_mcp_server()`](https://stevechoy.github.io/MVPapp/reference/mvp_mcp_tools.md)
   (with the ‘mcptools’ and ‘ellmer’ packages, both optional) lets an
@@ -158,7 +160,8 @@
   [`mvp_mcp_tools()`](https://stevechoy.github.io/MVPapp/reference/mvp_mcp_tools.md)
   returns the tools for use with an ‘ellmer’ chat, and
   [`mvp_mcp_config()`](https://stevechoy.github.io/MVPapp/reference/mvp_mcp_config.md)
-  prints (or installs) the settings for Claude Desktop and Claude Code.
+  prints (or installs) the settings for Claude Desktop and Claude Code
+  ([\#85](https://github.com/stevechoy/MVPapp/issues/85)).
 - `mvp_plot(points = TRUE)` also marks the sampling times on population
   plots (on the median), and the MCP `mvp_plot` tool has `points`; the
   assistant guide explains how to plot sparse or custom sampling times
@@ -179,22 +182,25 @@
   files, so an assistant can load the published model and simulate it
   with the study’s dosing, patients and sampling schedule as defaults.
   Model files can now also be Word documents (`.docx`),
-  e.g. supplementary NONMEM code.
+  e.g. supplementary NONMEM code
+  ([\#88](https://github.com/stevechoy/MVPapp/issues/88)).
 - No R needed: the skill (`claude-plugin/mvpapp-skill.zip`, in the open
   Agent Skills format, e.g. to upload in the Claude app) includes an
   installer that sets up R and MVPapp in an AI assistant’s code sandbox,
   also where CRAN is blocked, so users without R can run MVPapp from a
-  chat.
+  chat ([\#86](https://github.com/stevechoy/MVPapp/issues/86)).
 - Claude plugin: the GitHub repository is a Claude plugin marketplace.
   The `mvpapp` plugin adds the MCP server and the skill in one step
   (Claude app: Customize \> Plugins \> Add marketplace
   `stevechoy/MVPapp`; Claude Code:
-  `claude plugin marketplace add stevechoy/MVPapp`).
+  `claude plugin marketplace add stevechoy/MVPapp`)
+  ([\#86](https://github.com/stevechoy/MVPapp/issues/86)).
 - A guide for AI assistants (`system.file("ai", package = "MVPapp")`:
   `SKILL.md` and reference files for the MCP tools, the R functions and
   models from publications) explains how to turn a plain-language
   request into MVPapp’s tools and which assumptions to state. The MCP
-  tool `mvp_guide` returns the parts an MCP assistant needs.
+  tool `mvp_guide` returns the parts an MCP assistant needs
+  ([\#86](https://github.com/stevechoy/MVPapp/issues/86)).
 - New vignettes “Scripting MVPapp”
   ([`vignette("scripting", package = "MVPapp")`](https://stevechoy.github.io/MVPapp/articles/scripting.md))
   and “Using MVPapp with AI”
