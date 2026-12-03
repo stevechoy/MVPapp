@@ -4178,53 +4178,7 @@ server <- function(input, output, session) {
   
   output$model_name_ui_model_1 <- renderUI({
     shiny::req(input$llm_model_1) # use the live modal input, not the saved reactive
-    
-    if (input$llm_model_1 == "Gemini") {
-      textInput('model_gemini_model_1',
-                label = "Model (Gemini)",
-                value = llm_settings_model_1$model_gemini
-      )      
-    } else if (input$llm_model_1 == "Claude") {
-      textInput('model_anthropic_model_1',
-                label = "Model (Claude)",
-                value = llm_settings_model_1$model_anthropic
-      )     
-    } else if (input$llm_model_1 == "OpenAI") {
-      textInput('model_openai_model_1',
-                label = "Model (OpenAI)",
-                value = llm_settings_model_1$model_openai
-      )     
-    } else if (input$llm_model_1 == "OpenRouter") {
-      textInput('model_openrouter_model_1',
-                label = "Model (OpenRouter)",
-                value = llm_settings_model_1$model_openrouter
-      )
-    } else if (input$llm_model_1 == "OpenAI-Compatible") {
-      textInput('model_openai_compatible_model_1',
-                label = "Model (OpenAI-Compatible)",
-                value = llm_settings_model_1$model_openai_compatible
-      )
-    } else if (input$llm_model_1 == "Azure OpenAI") {
-      textInput('model_azure_model_1',
-                label = "Model (Azure)",
-                value = llm_settings_model_1$model_azure
-      )      
-    } else if (input$llm_model_1 == "AWS Bedrock") {
-      textInput('model_aws_model_1',
-                label = "Model (AWS Bedrock)",
-                value = llm_settings_model_1$model_aws
-      )
-    } else if (input$llm_model_1 == "DeepSeek") {
-      textInput('model_deepseek_model_1',
-                label = "Model (DeepSeek)",
-                value = llm_settings_model_1$model_deepseek
-      )
-    } else if (input$llm_model_1 == "Test Provider" | input$llm_model_1 == "Apollo") {
-      textInput('model_apollo_model_1',
-                label = "Model (Apollo)",
-                value = llm_settings_model_1$model_apollo
-      )
-    }
+    llm_model_input(input$llm_model_1, llm_settings_model_1, "_model_1") # blank: provider's default model
   })
   
   output$api_upload_ui_model_1 <- renderUI({
@@ -4266,12 +4220,12 @@ server <- function(input, output, session) {
     shiny::req(input$llm_model_1) # use the live modal input, not the saved reactive
     
     if (!(input$llm_model_1 %in% dify_services)) {
-      sliderInput('temperature_model_1',
-                  label = llm_temp_label,
-                  value = llm_settings_model_1$temperature,
-                  min = 0,
-                  max = 1,
-                  step = 0.1
+      numericInput('temperature_model_1',
+                   label = llm_temp_label,
+                   value = blank_if_unset(llm_settings_model_1$temperature), # blank: not sent
+                   min = 0,
+                   max = 1,
+                   step = 0.1
       )
     }    
   })
@@ -4431,16 +4385,16 @@ server <- function(input, output, session) {
     updateTextInput(session, "api_chat_model_1",                    value = default_llm_settings$api_chat)
     updateTextInput(session, "user_id_model_1",                     value = default_llm_settings$user_id)
     updateCheckboxInput(session, "reuse_context_model_1",           value = default_llm_settings$reuse_context)
-    updateTextInput(session, "model_gemini_model_1",                value = default_llm_settings$model_gemini)
-    updateTextInput(session, "model_openai_model_1",                value = default_llm_settings$model_openai)
-    updateTextInput(session, "model_anthropic_model_1",             value = default_llm_settings$model_anthropic)
-    updateTextInput(session, "model_openrouter_model_1",            value = default_llm_settings$model_openrouter)
-    updateTextInput(session, "model_openai_compatible_model_1",     value = default_llm_settings$model_openai_compatible)
-    updateTextInput(session, "model_deepseek_model_1",              value = default_llm_settings$model_deepseek)
-    updateTextInput(session, "model_apollo_model_1",                value = default_llm_settings$model_apollo)
-    updateTextInput(session, "model_azure_model_1",                 value = default_llm_settings$model_azure)
-    updateTextInput(session, "model_aws_model_1",                   value = default_llm_settings$model_aws)
-    updateSliderInput(session, "temperature_model_1",               value = default_llm_settings$temperature)
+    updateTextInput(session, "model_gemini_model_1",                value = blank_if_unset(default_llm_settings$model_gemini))
+    updateTextInput(session, "model_openai_model_1",                value = blank_if_unset(default_llm_settings$model_openai))
+    updateTextInput(session, "model_anthropic_model_1",             value = blank_if_unset(default_llm_settings$model_anthropic))
+    updateTextInput(session, "model_openrouter_model_1",            value = blank_if_unset(default_llm_settings$model_openrouter))
+    updateTextInput(session, "model_openai_compatible_model_1",     value = blank_if_unset(default_llm_settings$model_openai_compatible))
+    updateTextInput(session, "model_deepseek_model_1",              value = blank_if_unset(default_llm_settings$model_deepseek))
+    updateTextInput(session, "model_apollo_model_1",                value = blank_if_unset(default_llm_settings$model_apollo))
+    updateTextInput(session, "model_azure_model_1",                 value = blank_if_unset(default_llm_settings$model_azure))
+    updateTextInput(session, "model_aws_model_1",                   value = blank_if_unset(default_llm_settings$model_aws))
+    updateNumericInput(session, "temperature_model_1",               value = blank_if_unset(default_llm_settings$temperature))
     updateNumericInput(session, "llm_seed_model_1",                 value = default_llm_settings$llm_seed)
     updateCheckboxInput(session, "nonmem2mrgsolve_model_1",         value = default_llm_settings$nonmem2mrgsolve)
     updateCheckboxInput(session, "nonmem2rx_model_1",               value = default_llm_settings$nonmem2rx)
@@ -4491,16 +4445,16 @@ server <- function(input, output, session) {
     }
     updateTextInput(session, "user_id_model_1",                     value = llm_settings_model_1$user_id)
     updateCheckboxInput(session, "reuse_context_model_1",           value = llm_settings_model_1$reuse_context)
-    updateTextInput(session, "model_gemini_model_1",                value = llm_settings_model_1$model_gemini)
-    updateTextInput(session, "model_openai_model_1",                value = llm_settings_model_1$model_openai)
-    updateTextInput(session, "model_anthropic_model_1",             value = llm_settings_model_1$model_anthropic)
-    updateTextInput(session, "model_openrouter_model_1",            value = llm_settings_model_1$model_openrouter)
-    updateTextInput(session, "model_openai_compatible_model_1",     value = llm_settings_model_1$model_openai_compatible)
-    updateTextInput(session, "model_deepseek_model_1",              value = llm_settings_model_1$model_deepseek)
-    updateTextInput(session, "model_apollo_model_1",                value = llm_settings_model_1$model_apollo)
-    updateTextInput(session, "model_azure_model_1",                 value = llm_settings_model_1$model_azure)
-    updateTextInput(session, "model_aws_model_1",                   value = llm_settings_model_1$model_aws)
-    updateSliderInput(session, "temperature_model_1",               value = llm_settings_model_1$temperature)
+    updateTextInput(session, "model_gemini_model_1",                value = blank_if_unset(llm_settings_model_1$model_gemini))
+    updateTextInput(session, "model_openai_model_1",                value = blank_if_unset(llm_settings_model_1$model_openai))
+    updateTextInput(session, "model_anthropic_model_1",             value = blank_if_unset(llm_settings_model_1$model_anthropic))
+    updateTextInput(session, "model_openrouter_model_1",            value = blank_if_unset(llm_settings_model_1$model_openrouter))
+    updateTextInput(session, "model_openai_compatible_model_1",     value = blank_if_unset(llm_settings_model_1$model_openai_compatible))
+    updateTextInput(session, "model_deepseek_model_1",              value = blank_if_unset(llm_settings_model_1$model_deepseek))
+    updateTextInput(session, "model_apollo_model_1",                value = blank_if_unset(llm_settings_model_1$model_apollo))
+    updateTextInput(session, "model_azure_model_1",                 value = blank_if_unset(llm_settings_model_1$model_azure))
+    updateTextInput(session, "model_aws_model_1",                   value = blank_if_unset(llm_settings_model_1$model_aws))
+    updateNumericInput(session, "temperature_model_1",               value = blank_if_unset(llm_settings_model_1$temperature))
     updateNumericInput(session, "llm_seed_model_1",                 value = llm_settings_model_1$llm_seed)
     if(llm_settings_model_1$model_lang == "mrgsolve" && requireNamespace("nonmem2mrgsolve", quietly = TRUE)) {
       updateCheckboxInput(session, "nonmem2mrgsolve_model_1",         value = llm_settings_model_1$nonmem2mrgsolve)
@@ -4885,53 +4839,7 @@ server <- function(input, output, session) {
   
   output$model_name_ui_model_2 <- renderUI({
     shiny::req(input$llm_model_2) # use the live modal input, not the saved reactive
-    
-    if (input$llm_model_2 == "Gemini") {
-      textInput('model_gemini_model_2',
-                label = "Model (Gemini)",
-                value = llm_settings_model_2$model_gemini
-      )      
-    } else if (input$llm_model_2 == "Claude") {
-      textInput('model_anthropic_model_2',
-                label = "Model (Claude)",
-                value = llm_settings_model_2$model_anthropic
-      )     
-    } else if (input$llm_model_2 == "OpenAI") {
-      textInput('model_openai_model_2',
-                label = "Model (OpenAI)",
-                value = llm_settings_model_2$model_openai
-      )     
-    } else if (input$llm_model_2 == "OpenRouter") {
-      textInput('model_openrouter_model_2',
-                label = "Model (OpenRouter)",
-                value = llm_settings_model_2$model_openrouter
-      )
-    } else if (input$llm_model_2 == "OpenAI-Compatible") {
-      textInput('model_openai_compatible_model_2',
-                label = "Model (OpenAI-Compatible)",
-                value = llm_settings_model_2$model_openai_compatible
-      )
-    } else if (input$llm_model_2 == "Azure OpenAI") {
-      textInput('model_azure_model_2',
-                label = "Model (Azure)",
-                value = llm_settings_model_2$model_azure
-      )      
-    } else if (input$llm_model_2 == "AWS Bedrock") {
-      textInput('model_aws_model_2',
-                label = "Model (AWS Bedrock)",
-                value = llm_settings_model_2$model_aws
-      )
-    } else if (input$llm_model_2 == "DeepSeek") {
-      textInput('model_deepseek_model_2',
-                label = "Model (DeepSeek)",
-                value = llm_settings_model_2$model_deepseek
-      )
-    } else if (input$llm_model_2 == "Test Provider" | input$llm_model_2 == "Apollo") {
-      textInput('model_apollo_model_2',
-                label = "Model (Apollo)",
-                value = llm_settings_model_2$model_apollo
-      )
-    }
+    llm_model_input(input$llm_model_2, llm_settings_model_2, "_model_2") # blank: provider's default model
   })
   
   output$api_upload_ui_model_2 <- renderUI({
@@ -4973,12 +4881,12 @@ server <- function(input, output, session) {
     shiny::req(input$llm_model_2) # use the live modal input, not the saved reactive
     
     if (!(input$llm_model_2 %in% dify_services)) {
-      sliderInput('temperature_model_2',
-                  label = llm_temp_label,
-                  value = llm_settings_model_2$temperature,
-                  min = 0,
-                  max = 1,
-                  step = 0.1
+      numericInput('temperature_model_2',
+                   label = llm_temp_label,
+                   value = blank_if_unset(llm_settings_model_2$temperature), # blank: not sent
+                   min = 0,
+                   max = 1,
+                   step = 0.1
       )
     }    
   })
@@ -5138,16 +5046,16 @@ server <- function(input, output, session) {
     updateTextInput(session, "api_chat_model_2",                    value = default_llm_settings$api_chat)
     updateTextInput(session, "user_id_model_2",                     value = default_llm_settings$user_id)
     updateCheckboxInput(session, "reuse_context_model_2",           value = default_llm_settings$reuse_context)
-    updateTextInput(session, "model_gemini_model_2",                value = default_llm_settings$model_gemini)
-    updateTextInput(session, "model_openai_model_2",                value = default_llm_settings$model_openai)
-    updateTextInput(session, "model_anthropic_model_2",             value = default_llm_settings$model_anthropic)
-    updateTextInput(session, "model_openrouter_model_2",            value = default_llm_settings$model_openrouter)
-    updateTextInput(session, "model_openai_compatible_model_2",     value = default_llm_settings$model_openai_compatible)
-    updateTextInput(session, "model_deepseek_model_2",              value = default_llm_settings$model_deepseek)
-    updateTextInput(session, "model_apollo_model_2",                value = default_llm_settings$model_apollo)
-    updateTextInput(session, "model_azure_model_2",                 value = default_llm_settings$model_azure)
-    updateTextInput(session, "model_aws_model_2",                   value = default_llm_settings$model_aws)
-    updateSliderInput(session, "temperature_model_2",               value = default_llm_settings$temperature)
+    updateTextInput(session, "model_gemini_model_2",                value = blank_if_unset(default_llm_settings$model_gemini))
+    updateTextInput(session, "model_openai_model_2",                value = blank_if_unset(default_llm_settings$model_openai))
+    updateTextInput(session, "model_anthropic_model_2",             value = blank_if_unset(default_llm_settings$model_anthropic))
+    updateTextInput(session, "model_openrouter_model_2",            value = blank_if_unset(default_llm_settings$model_openrouter))
+    updateTextInput(session, "model_openai_compatible_model_2",     value = blank_if_unset(default_llm_settings$model_openai_compatible))
+    updateTextInput(session, "model_deepseek_model_2",              value = blank_if_unset(default_llm_settings$model_deepseek))
+    updateTextInput(session, "model_apollo_model_2",                value = blank_if_unset(default_llm_settings$model_apollo))
+    updateTextInput(session, "model_azure_model_2",                 value = blank_if_unset(default_llm_settings$model_azure))
+    updateTextInput(session, "model_aws_model_2",                   value = blank_if_unset(default_llm_settings$model_aws))
+    updateNumericInput(session, "temperature_model_2",               value = blank_if_unset(default_llm_settings$temperature))
     updateNumericInput(session, "llm_seed_model_2",                 value = default_llm_settings$llm_seed)
     updateCheckboxInput(session, "nonmem2mrgsolve_model_2",         value = default_llm_settings$nonmem2mrgsolve)
     updateCheckboxInput(session, "nonmem2rx_model_2",               value = default_llm_settings$nonmem2rx)
@@ -5198,16 +5106,16 @@ server <- function(input, output, session) {
     }
     updateTextInput(session, "user_id_model_2",                     value = llm_settings_model_2$user_id)
     updateCheckboxInput(session, "reuse_context_model_2",           value = llm_settings_model_2$reuse_context)
-    updateTextInput(session, "model_gemini_model_2",                value = llm_settings_model_2$model_gemini)
-    updateTextInput(session, "model_openai_model_2",                value = llm_settings_model_2$model_openai)
-    updateTextInput(session, "model_anthropic_model_2",             value = llm_settings_model_2$model_anthropic)
-    updateTextInput(session, "model_openrouter_model_2",            value = llm_settings_model_2$model_openrouter)
-    updateTextInput(session, "model_openai_compatible_model_2",     value = llm_settings_model_2$model_openai_compatible)
-    updateTextInput(session, "model_deepseek_model_2",              value = llm_settings_model_2$model_deepseek)
-    updateTextInput(session, "model_apollo_model_2",                value = llm_settings_model_2$model_apollo)
-    updateTextInput(session, "model_azure_model_2",                 value = llm_settings_model_2$model_azure)
-    updateTextInput(session, "model_aws_model_2",                   value = llm_settings_model_2$model_aws)
-    updateSliderInput(session, "temperature_model_2",               value = llm_settings_model_2$temperature)
+    updateTextInput(session, "model_gemini_model_2",                value = blank_if_unset(llm_settings_model_2$model_gemini))
+    updateTextInput(session, "model_openai_model_2",                value = blank_if_unset(llm_settings_model_2$model_openai))
+    updateTextInput(session, "model_anthropic_model_2",             value = blank_if_unset(llm_settings_model_2$model_anthropic))
+    updateTextInput(session, "model_openrouter_model_2",            value = blank_if_unset(llm_settings_model_2$model_openrouter))
+    updateTextInput(session, "model_openai_compatible_model_2",     value = blank_if_unset(llm_settings_model_2$model_openai_compatible))
+    updateTextInput(session, "model_deepseek_model_2",              value = blank_if_unset(llm_settings_model_2$model_deepseek))
+    updateTextInput(session, "model_apollo_model_2",                value = blank_if_unset(llm_settings_model_2$model_apollo))
+    updateTextInput(session, "model_azure_model_2",                 value = blank_if_unset(llm_settings_model_2$model_azure))
+    updateTextInput(session, "model_aws_model_2",                   value = blank_if_unset(llm_settings_model_2$model_aws))
+    updateNumericInput(session, "temperature_model_2",               value = blank_if_unset(llm_settings_model_2$temperature))
     updateNumericInput(session, "llm_seed_model_2",                 value = llm_settings_model_2$llm_seed)
     if(llm_settings_model_2$model_lang == "mrgsolve" && requireNamespace("nonmem2mrgsolve", quietly = TRUE)) {
       updateCheckboxInput(session, "nonmem2mrgsolve_model_2",         value = llm_settings_model_2$nonmem2mrgsolve)

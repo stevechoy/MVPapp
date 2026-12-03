@@ -205,6 +205,91 @@ test_that("LLM helpers pick models, prompts and keys", {
   expect_equal(MVPapp:::get_api_key("AWS Bedrock"), "dummy")
 })
 
+test_that("models are taken from the settings, an option, an environment variable or the provider", {
+  old_opt <- options(MVPapp.model_anthropic = NULL, MVPapp.model_openai = NULL)
+  old_env <- Sys.getenv(c("MVPAPP_MODEL_ANTHROPIC", "MVPAPP_MODEL_OPENAI"), unset = NA)
+  on.exit({
+    options(old_opt)
+    for (v in names(old_env)) if (is.na(old_env[[v]])) Sys.unsetenv(v) else do.call(Sys.setenv, as.list(old_env[v]))
+  }, add = TRUE)
+  Sys.unsetenv(c("MVPAPP_MODEL_ANTHROPIC", "MVPAPP_MODEL_OPENAI"))
+
+  # unset (NA, "" or NULL): the provider's default (NULL, which ellmer replaces)
+  expect_null(MVPapp:::llm_model_name("Claude", list(model_anthropic = NA_character_)))
+  expect_null(MVPapp:::llm_model_name("Claude", list(model_anthropic = "  ")))
+  expect_null(MVPapp:::llm_model_name("OpenAI", list()))
+  # environment variable, then option, then the app's setting
+  Sys.setenv(MVPAPP_MODEL_ANTHROPIC = "from-env")
+  expect_equal(MVPapp:::llm_model_name("Claude", list()), "from-env")
+  options(MVPapp.model_anthropic = "from-option")
+  expect_equal(MVPapp:::llm_model_name("Claude", list()), "from-option")
+  expect_equal(MVPapp:::llm_model_name("Claude", list(model_anthropic = " typed ")), "typed")
+  expect_equal(MVPapp:::llm_model_name("Azure OpenAI", list(model_azure = "dep")), "dep")
+  expect_equal(MVPapp:::llm_model_label(NULL, "OpenAI"), "OpenAI default model")
+
+  # services without a default model must have one
+  expect_true(suppressMessages(MVPapp:::llm_missing_model("Azure OpenAI", NULL)))
+  expect_true(suppressMessages(MVPapp:::llm_missing_model("OpenAI-Compatible", NULL)))
+  expect_false(MVPapp:::llm_missing_model("Claude", NULL))
+  expect_false(MVPapp:::llm_missing_model("Azure OpenAI", "dep"))
+
+  # no model names are fixed in the app's defaults
+  defaults <- formals(MVPapp::mvp_app)
+  for (key in setdiff(unique(MVPapp:::llm_model_keys), c("model_openrouter", "model_apollo"))) {
+    expect_identical(defaults[[key]], NA_character_, label = key)
+  }
+  expect_identical(defaults$temperature, NA_real_)
+
+  # the settings field: empty when unset, with the default as placeholder
+  field <- as.character(MVPapp:::llm_model_input("OpenAI", list(model_openai = NA), "_model_1"))
+  expect_match(field, 'id="model_openai_model_1"', fixed = TRUE)
+  expect_match(field, 'value=""', fixed = TRUE)
+  expect_match(field, "default model", fixed = TRUE) # placeholder
+  expect_match(as.character(MVPapp:::llm_model_input("Azure OpenAI", list(), "_model_2")), "Required", fixed = TRUE)
+  expect_null(MVPapp:::llm_model_input("PROD", list(), "_model_1"))
+  expect_equal(MVPapp:::blank_if_unset(NA_real_), "")
+  expect_equal(MVPapp:::blank_if_unset(0.5), 0.5)
+})
+
+test_that("the temperature is only sent when set, and dropped when the model rejects it", {
+  skip_if_not_installed("ellmer")
+  skip_if_not_installed("httr2")
+  expect_null(MVPapp:::llm_params(NA, 42, 100)$temperature)
+  expect_null(MVPapp:::llm_params(NULL, NA, 100)$seed)
+  expect_equal(MVPapp:::llm_params(0, 42, 100)$temperature, 0)
+
+  old_key <- Sys.getenv("OPENAI_COMPATIBLE_API_KEY", unset = NA)
+  Sys.setenv(OPENAI_COMPATIBLE_API_KEY = "test-key")
+  on.exit(if (is.na(old_key)) Sys.unsetenv("OPENAI_COMPATIBLE_API_KEY") else Sys.setenv(OPENAI_COMPATIBLE_API_KEY = old_key), add = TRUE)
+  sent <- list()
+  mock <- function(req) {
+    sent[[length(sent) + 1]] <<- req$body$data
+    if (!is.null(req$body$data$temperature)) {
+      return(httr2::response_json(status_code = 400L, body = list(error = list(
+        message = "Unsupported value: 'temperature' does not support 0.2 with this model."))))
+    }
+    httr2::response_json(body = list(id = "x", object = "chat.completion", model = "m",
+      choices = list(list(index = 0, message = list(role = "assistant", content = "ok"), finish_reason = "stop")),
+      usage = list(prompt_tokens = 1, completion_tokens = 2, total_tokens = 3)))
+  }
+  ask <- function(temperature) {
+    sent <<- list()
+    httr2::with_mocked_responses(mock, suppressMessages(MVPapp:::run_ellmer_chat(
+      service = "OpenAI-Compatible", model_name = "m", system_prompt = "S",
+      optimal_params = MVPapp:::llm_params(temperature, 42, 100), api_chat = "https://example.test/v1",
+      instruction_prompt = "Q", locally_parse_file = TRUE, debug = FALSE)))
+  }
+  res <- ask(0.2) # rejected, then sent again without the temperature
+  expect_equal(as.character(res$answer), "ok")
+  expect_length(sent, 2)
+  expect_equal(sent[[1]]$temperature, 0.2)
+  expect_null(sent[[2]]$temperature)
+  expect_equal(sent[[2]]$seed, 42)
+  res <- ask(NA)      # not set: sent once, without a temperature
+  expect_length(sent, 1)
+  expect_null(sent[[1]]$temperature)
+})
+
 test_that("Dify requests continue the conversation only when asked", {
   skip_if_not_installed("httr2")
   skip_if_not_installed("curl")

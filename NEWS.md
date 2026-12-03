@@ -14,6 +14,7 @@
 * Variability page: a "Reset" button restores the model's own OMEGA and SIGMA, and edited values are no longer reset when a parameter changes (#44).
 * Compiled models are unloaded when they are replaced, so long-running servers no longer reach R's limit on loaded DLLs (#80), and an AI translation compiles the model once (#66).
 * The batch-run "out of date" warning covers more settings (#81), and dosing events for the reproducible bundle are stored per session (#43).
+* AI translation no longer fixes model names, which go out of date within months: by default each provider's current default model is used (via 'ellmer'), and a model can also be set with an R option (`MVPapp.model_anthropic`, ...) or an environment variable (`MVPAPP_MODEL_ANTHROPIC`, ...). The temperature is only sent when set, and a request whose temperature the model rejects is sent again without it.
 * Fixed the correlation plot with GGally 2.2.1, and session restore of parameters and covariates on tabs not yet opened.
 
 # MVPapp 1.0.0

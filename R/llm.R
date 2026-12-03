@@ -23,7 +23,7 @@
 #' @param models Named list of the model to use per service (`model_gemini`,
 #'   `model_openai`, `model_anthropic`, ... as in [mvp_app()]); see llm_model_name()
 #' @param display_info Set to TRUE to show how much time/tokens in Shiny UI when job is finished
-#' @param temperature Goes from 0 to 1, where 0 is deterministic
+#' @param temperature Between 0 (more deterministic) and 1; NULL or NA (default) uses the model's default
 #' @param seed seed number for LLMs
 #' @param locally_parse_file if TRUE, extracts text locally and includes in prompt instead of uploading file
 #' @param model_lang "mrgsolve", "nonmem" or "rxode2" (shown in the progress message)
@@ -52,7 +52,7 @@ translate_model_code <- function(ready_path,
                                  user_id = "mrgsolve_translator",
                                  models,
                                  display_info = TRUE,
-                                 temperature = 0.1,
+                                 temperature = NULL,
                                  seed = 42,
                                  locally_parse_file = FALSE,
                                  model_lang = "mrgsolve",
@@ -82,8 +82,9 @@ translate_model_code <- function(ready_path,
   }
 
   model_name <- llm_model_name(service, models)
-  if (debug) message(paste0("translate_model_code: 0) model_name is: ", model_name))
-  params <- llm_params(model_name, temperature, seed, max_tokens, warn = TRUE)
+  if (debug) message(paste0("translate_model_code: 0) model_name is: ", llm_model_label(model_name, service)))
+  if (llm_missing_model(service, model_name)) return(NULL)
+  params <- llm_params(temperature, seed, max_tokens)
 
   # Dify workflows take the short user prompt, the other services the long one
   instruction_prompt <- if (service %in% dify_services) prompts$short else prompts$long
@@ -115,7 +116,7 @@ translate_model_code <- function(ready_path,
         safely_incProgress(0.1, detail = paste("Uploading", file_name, "..."))
       }
 
-      safely_incProgress(0.3, detail = paste0("Generating ", model_lang, " code using ", model_name, " (please be patient, takes ~1 min)..."))
+      safely_incProgress(0.3, detail = paste0("Generating ", model_lang, " code using ", llm_model_label(model_name, service), " (please be patient, takes ~1 min)..."))
       llm_chat(service, model_name, instruction_prompt,
                system_prompt      = prompts$system,
                params             = params,
@@ -162,7 +163,7 @@ translate_model_code <- function(ready_path,
 #' @param progress_bar Starting point of Shiny progress bar, relevant for 2nd try
 #' @param max_retries Required to calculate a more accurate progress bar
 #' @param display_info Set to TRUE to show how much time/tokens in Shiny UI when job is finished
-#' @param temperature Goes from 0 to 1, where 0 is deterministic, if not reusing context
+#' @param temperature As in translate_model_code(), if not reusing context
 #' @param seed seed number for LLMs, if not reusing context
 #' @param attempt current attempt number
 #' @param prompts The refinement prompts, from llm_prompts(): a list of `system`, `long` and `short`
@@ -187,7 +188,7 @@ refine_model_code <- function(model_code,
                               progress_bar = 0.4,
                               max_retries = 2,
                               display_info = TRUE,
-                              temperature = 0,
+                              temperature = NULL,
                               seed = 42,
                               attempt = 1,
                               prompts,
@@ -198,7 +199,8 @@ refine_model_code <- function(model_code,
   rlang::check_installed(c("ellmer", "httr2"), reason = "to use `refine_model_code()`.")
 
   model_name <- llm_model_name(service, models)
-  params     <- llm_params(model_name, temperature, seed, max_tokens)
+  if (llm_missing_model(service, model_name)) return(NULL)
+  params     <- llm_params(temperature, seed, max_tokens)
 
   # Progress bar: translation ends at 40%, the retries share the remaining 60%
   segment_width <- (1 - 0.4) / max_retries
@@ -302,34 +304,162 @@ llm_prompts <- function(prefix, env) {
 }
 
 #-------------------------------------------------------------------------------
+#' @name llm_model_keys
+#'
+#' @title Setting that holds the model of each LLM service
+#'
+#' @description
+#' `llm_model_keys` maps each service to its `model_*` argument of [mvp_app()].
+#' `llm_needs_model` lists the services that have no default model: the model is
+#' the user's own deployment (Azure, an OpenAI-compatible server, Apollo).
+#' @noRd
+#-------------------------------------------------------------------------------
+llm_model_keys <- c("Gemini"            = "model_gemini",
+                    "OpenAI"            = "model_openai",
+                    "Claude"            = "model_anthropic",
+                    "OpenRouter"        = "model_openrouter",
+                    "OpenAI-Compatible" = "model_openai_compatible",
+                    "DeepSeek"          = "model_deepseek",
+                    "Apollo"            = "model_apollo",
+                    "Test Provider"     = "model_apollo",
+                    "Azure OpenAI"      = "model_azure",
+                    "AWS Bedrock"       = "model_aws")
+llm_needs_model <- c("OpenAI-Compatible", "Apollo", "Test Provider", "Azure OpenAI")
+
+#-------------------------------------------------------------------------------
+#' @name llm_setting
+#'
+#' @title A setting's value, or NULL when it is not set
+#'
+#' @param x a setting, e.g. from the app's settings dialog
+#' @param type "text" (a non-blank string, trimmed) or "number"
+#'
+#' @returns `x`, or NULL for NULL, NA, "" and values of another type
+#' @noRd
+#-------------------------------------------------------------------------------
+llm_setting <- function(x, type = c("text", "number")) {
+  type <- match.arg(type)
+  if (length(x) != 1 || is.na(x)) return(NULL)
+  if (type == "number") return(if (is.numeric(x)) x)
+  if (is.character(x) && nzchar(trimws(x))) trimws(x)
+}
+
+#-------------------------------------------------------------------------------
+#' @name blank_if_unset
+#'
+#' @title A setting for a text or number field of the settings dialog
+#'
+#' @param x a setting
+#' @returns `x`, or "" (an empty field) when it is not set
+#' @noRd
+#-------------------------------------------------------------------------------
+blank_if_unset <- function(x) {
+  if (length(x) != 1 || is.na(x)) "" else x
+}
+
+#-------------------------------------------------------------------------------
+#' @name llm_model_default
+#'
+#' @title Model set for a service outside the app's arguments
+#'
+#' @description
+#' The R option `MVPapp.<key>` (e.g. `MVPapp.model_anthropic`), else the
+#' environment variable `MVPAPP_<KEY>` (e.g. `MVPAPP_MODEL_ANTHROPIC`).
+#'
+#' @param key a value of `llm_model_keys`, e.g. "model_anthropic"
+#' @returns the model name, or NULL
+#' @noRd
+#-------------------------------------------------------------------------------
+llm_model_default <- function(key) {
+  llm_setting(getOption(paste0("MVPapp.", key))) %||%
+    llm_setting(Sys.getenv(toupper(paste0("MVPAPP_", key))))
+}
+
+#-------------------------------------------------------------------------------
 #' @name llm_model_name
 #'
 #' @title Model used for a service
 #'
-#' @param service  LLM service, e.g. "Claude"
-#' @param models   named list with `model_gemini`, `model_openai`, `model_anthropic`,
-#'   `model_openrouter`, `model_openai_compatible`, `model_deepseek`,
-#'   `model_apollo`, `model_azure` and `model_aws`
+#' @description
+#' The model given in the app (argument or settings dialog), else the one set by
+#' option or environment variable (see llm_model_default()), else NULL: ellmer
+#' then uses the provider's current default model.
 #'
-#' @returns the model name (a placeholder for Dify services, whose workflow picks the model)
+#' @param service  LLM service, e.g. "Claude"
+#' @param models   named list with the `model_*` settings (see `llm_model_keys`)
+#'
+#' @returns the model name, NULL for the provider's default, or a placeholder
+#'   for Dify services, whose workflow picks the model
 #' @noRd
 #-------------------------------------------------------------------------------
 llm_model_name <- function(service, models) {
-  switch(EXPR = service,
-         "PROD"              = "[PROD model]",
-         "PMx Co-Modeler"    = "[Apollo model]",
-         "EXP"               = "[EXP model]",
-         "Fast"              = "[Apollo model]",
-         "Gemini"            = models$model_gemini,
-         "OpenAI"            = models$model_openai,
-         "Claude"            = models$model_anthropic,
-         "OpenRouter"        = models$model_openrouter,
-         "OpenAI-Compatible" = models$model_openai_compatible,
-         "DeepSeek"          = models$model_deepseek,
-         "Apollo"            = ,
-         "Test Provider"     = models$model_apollo,
-         "Azure OpenAI"      = models$model_azure,
-         "AWS Bedrock"       = models$model_aws)
+  dify <- switch(EXPR = service,
+                 "PROD"           = "[PROD model]",
+                 "PMx Co-Modeler" = "[Apollo model]",
+                 "EXP"            = "[EXP model]",
+                 "Fast"           = "[Apollo model]",
+                 NULL)
+  if (!is.null(dify)) return(dify)
+  key <- llm_model_keys[service]
+  if (is.na(key)) return(NULL)
+  llm_setting(models[[key]]) %||% llm_model_default(key)
+}
+
+#-------------------------------------------------------------------------------
+#' @name llm_model_label
+#'
+#' @title Model name for messages
+#' @param model_name result of llm_model_name()
+#' @param service LLM service
+#' @noRd
+#-------------------------------------------------------------------------------
+llm_model_label <- function(model_name, service) {
+  model_name %||% paste(service, "default model")
+}
+
+#-------------------------------------------------------------------------------
+#' @name llm_missing_model
+#'
+#' @title Report a service that needs a model name but has none
+#'
+#' @param service LLM service
+#' @param model_name result of llm_model_name()
+#'
+#' @returns TRUE (after an error notification) when the model is missing
+#' @noRd
+#-------------------------------------------------------------------------------
+llm_missing_model <- function(service, model_name) {
+  if (!is.null(model_name) || !service %in% llm_needs_model) return(FALSE)
+  key <- llm_model_keys[[service]]
+  safely_showNotification(
+    paste0(service, " needs a model (deployment) name: enter it in the translation settings (gear button), ",
+           "or set the `", key, "` argument, the R option `MVPapp.", key, "` or the environment variable `",
+           toupper(paste0("MVPAPP_", key)), "`."),
+    type = "error", duration = NULL)
+  TRUE
+}
+
+#-------------------------------------------------------------------------------
+#' @name llm_model_input
+#'
+#' @title Model field of the translation settings dialog
+#'
+#' @param service LLM service selected in the dialog
+#' @param settings the dialog's saved settings (reactiveValues or list)
+#' @param suffix input id suffix, e.g. "_model_1"
+#'
+#' @returns a textInput (id `<key><suffix>`, e.g. "model_anthropic_model_1"), or NULL
+#' @noRd
+#-------------------------------------------------------------------------------
+llm_model_input <- function(service, settings, suffix) {
+  key <- llm_model_keys[service]
+  if (is.na(key)) return(NULL)
+  label <- switch(EXPR = service, "Azure OpenAI" = "Azure", "Test Provider" = "Apollo", service)
+  shiny::textInput(paste0(key, suffix),
+                   label       = paste0("Model (", label, ")"),
+                   value       = blank_if_unset(settings[[key]]),
+                   placeholder = if (service %in% llm_needs_model) "Required: model or deployment name"
+                                 else llm_model_default(key) %||% "Provider's default model")
 }
 
 #-------------------------------------------------------------------------------
@@ -338,27 +468,31 @@ llm_model_name <- function(service, models) {
 #' @title Request parameters for ellmer
 #'
 #' @description
-#' Only the models listed accept a temperature (newer reasoning models reject
-#' it); the others get the seed and maximum number of tokens only.
+#' The temperature is only sent when it is set: many newer (reasoning) models
+#' reject it, and run_ellmer_chat() then retries without it.
 #'
-#' @param model_name   model name
-#' @param temperature  temperature
-#' @param seed         seed
+#' @param temperature  temperature, or NULL/NA for the model's default
+#' @param seed         seed, or NULL/NA
 #' @param max_tokens   maximum output tokens
-#' @param warn         notify when the temperature is not used
 #'
 #' @returns an ellmer::params() object
 #' @noRd
 #-------------------------------------------------------------------------------
-llm_params <- function(model_name, temperature, seed, max_tokens, warn = FALSE) {
-  models_with_temperature <- c("claude-sonnet-4-6", "claude-opus-4-6", "claude-haiku-4-5", "claude-haiku-4-5-20251001",
-                               "gemini-3.7-flash", "gemini-3.6-flash", "gemini-3.5-flash",
-                               "gpt-5.2")
-  if (model_name %in% models_with_temperature) {
-    return(ellmer::params(temperature = temperature, seed = seed, max_tokens = max_tokens))
-  }
-  if (warn) safely_showNotification(paste0(model_name, " does not support temperature setting."), type = "warning")
-  ellmer::params(seed = seed, max_tokens = max_tokens)
+llm_params <- function(temperature, seed, max_tokens) {
+  ellmer::params(temperature = llm_setting(temperature, "number"),
+                 seed        = llm_setting(seed, "number"),
+                 max_tokens  = max_tokens)
+}
+
+#-------------------------------------------------------------------------------
+#' @name is_temperature_error
+#'
+#' @title Did the provider reject the temperature setting?
+#' @param e an error from an ellmer request
+#' @noRd
+#-------------------------------------------------------------------------------
+is_temperature_error <- function(e) {
+  grepl("temperature", llm_error_message(e), ignore.case = TRUE)
 }
 
 #-------------------------------------------------------------------------------
@@ -761,11 +895,13 @@ model_kind_from_name <- function(name) {
 #' @param service Provider to use. One of \code{"Gemini"}, \code{"OpenAI"},
 #'   \code{"Claude"}, \code{"OpenRouter"}, \code{"OpenAI-Compatible"}, \code{"DeepSeek"},
 #'    \code{"Apollo"}, \code{"Azure OpenAI"}, \code{"AWS Bedrock"}
-#' @param model_name Model identifier string passed to the ellmer chat constructor
+#' @param model_name Model identifier string passed to the ellmer chat constructor, or NULL
+#'   for the provider's default model
 #' @param system_prompt System prompt string defining model behaviour and output
 #'   format constraints
 #' @param optimal_params An \code{ellmer::params()} object controlling
-#'   temperature, seed, and other supported sampling parameters
+#'   temperature, seed, and other supported sampling parameters (a temperature the
+#'   provider rejects is dropped, with a notification)
 #' @param api_chat Base URL for the chat endpoint. Only required when
 #'   \code{service = "openai_compatible"}
 #' @param instruction_prompt Full user prompt string, including any extracted
@@ -806,49 +942,65 @@ run_ellmer_chat <- function(service,
                             debug = TRUE) {
   rlang::check_installed("ellmer", reason = "to use `run_ellmer_chat()`.")
   
-  # Continue the given conversation, or start a new one
-  if (is.null(chat_obj)) {
+  # A new chat for the service, with the given request parameters
+  new_chat <- function(params) {
     apollo_url <- Sys.getenv(if (internal_version) "APOLLO_BASE_URL" else "APOLLO_BASE_URL_EXT")
-    chat_obj <- switch(EXPR = service,
-           "Gemini"            = ellmer::chat_google_gemini(model = model_name, system = system_prompt, params = optimal_params),
-           "OpenAI"            = ellmer::chat_openai(model = model_name, system = system_prompt, params = optimal_params),
+    switch(EXPR = service,
+           "Gemini"            = ellmer::chat_google_gemini(model = model_name, system = system_prompt, params = params),
+           "OpenAI"            = ellmer::chat_openai(model = model_name, system = system_prompt, params = params),
            # uploading a file to Claude uses its Files API (beta)
            "Claude"            = if (!locally_parse_file) {
-             ellmer::chat_claude(model = model_name, system = system_prompt, params = optimal_params,
+             ellmer::chat_claude(model = model_name, system = system_prompt, params = params,
                                  beta_headers = "files-api-2025-04-14")
            } else {
-             ellmer::chat_claude(model = model_name, system = system_prompt, params = optimal_params)
+             ellmer::chat_claude(model = model_name, system = system_prompt, params = params)
            },
-           "OpenRouter"        = ellmer::chat_openrouter(model = model_name, system = system_prompt, params = optimal_params),
+           "OpenRouter"        = ellmer::chat_openrouter(model = model_name, system = system_prompt, params = params),
            "OpenAI-Compatible" = ellmer::chat_openai_compatible(base_url = api_chat,
                                                                  # without this, ellmer would use OPENAI_API_KEY
                                                                  credentials = function() Sys.getenv("OPENAI_COMPATIBLE_API_KEY"),
-                                                                 model = model_name, system = system_prompt, params = optimal_params),
-           "DeepSeek"          = ellmer::chat_deepseek(model = model_name, system = system_prompt, params = optimal_params),
+                                                                 model = model_name, system = system_prompt, params = params),
+           "DeepSeek"          = ellmer::chat_deepseek(model = model_name, system = system_prompt, params = params),
            "Apollo"            = ,
            "Test Provider"     = ellmer::chat_openai_compatible(base_url = paste0(apollo_url, "/llm-api"),
                                                                  credentials = function() get_apollo_token(external = !internal_version),
-                                                                 model = model_name, system = system_prompt, params = optimal_params),
-           "Azure OpenAI"      = ellmer::chat_azure_openai(model = model_name, system = system_prompt, params = optimal_params),
-           "AWS Bedrock"       = ellmer::chat_aws_bedrock(model = model_name, system = system_prompt, params = optimal_params)
+                                                                 model = model_name, system = system_prompt, params = params),
+           "Azure OpenAI"      = ellmer::chat_azure_openai(model = model_name, system = system_prompt, params = params),
+           "AWS Bedrock"       = ellmer::chat_aws_bedrock(model = model_name, system = system_prompt, params = params)
     )
   }
-  
-  final_answer <- if (locally_parse_file) {
-    if (debug) message(paste0("run_ellmer_chat: ", service, " text-only"))
-    chat_obj$chat(instruction_prompt, echo = FALSE)
-  } else {
-    if (debug) message(paste0("run_ellmer_chat: ", service, " with file upload"))
-    # Claude takes a file uploaded through its Files API, the others a PDF sent
-    # with the prompt (translate_model_code() only uploads where supported)
-    upload_file <- if (service == "Claude") {
+
+  # Claude takes a file uploaded through its Files API, the others a PDF sent
+  # with the prompt (translate_model_code() only uploads where supported)
+  upload_file <- if (!locally_parse_file) {
+    if (service == "Claude") {
       ellmer::claude_file_upload(path = file_path, beta_headers = "files-api-2025-04-14")
     } else {
       ellmer::content_pdf_file(file_path)
     }
-    chat_obj$chat(instruction_prompt, upload_file, echo = FALSE)
   }
-  
+  ask <- function(chat) {
+    if (debug) message(paste0("run_ellmer_chat: ", service, if (locally_parse_file) " text-only" else " with file upload"))
+    if (locally_parse_file) chat$chat(instruction_prompt, echo = FALSE)
+    else chat$chat(instruction_prompt, upload_file, echo = FALSE)
+  }
+
+  # Continue the given conversation, or start a new one. Many newer models
+  # reject a temperature: a new chat that sets one is retried once without it.
+  if (!is.null(chat_obj)) {
+    final_answer <- ask(chat_obj)
+  } else {
+    chat_obj <- new_chat(optimal_params)
+    final_answer <- tryCatch(ask(chat_obj), error = function(e) {
+      if (is.null(optimal_params$temperature) || !is_temperature_error(e)) stop(e)
+      safely_showNotification(paste0(chat_obj$get_model(), " does not accept a temperature setting; ",
+                                     "sending the request without it."), type = "warning")
+      optimal_params$temperature <- NULL
+      chat_obj <<- new_chat(optimal_params)
+      ask(chat_obj)
+    })
+  }
+
   if (debug) {
     message("run_ellmer_chat: chat_obj:")
     message_object(chat_obj)
