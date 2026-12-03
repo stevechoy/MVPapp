@@ -17,9 +17,10 @@ not installed:
    mrgsolve, shinyAce, shinyWidgets and MVPapp cloned from GitHub (`github.com/cran/<package>`
    has CRAN's releases; MVPapp is `github.com/stevechoy/MVPapp`).
 3. **If installing fails** (no network access to the archives, no compiler), stop and say so:
-   MVPapp cannot run here. Suggest allowing network access for code execution in the app's
-   settings (or asking an administrator to allow GitHub and the Ubuntu archives), or installing
-   R and MVPapp on the user's computer. Do not substitute your own simulation code.
+   MVPapp cannot run here. Suggest turning on network access for code execution: on a Team or
+   Enterprise plan an organisation owner sets it (Organization settings > Capabilities; the
+   default, "package managers only", is enough). Or suggest installing R and MVPapp on the
+   user's computer. Do not substitute your own simulation code.
 
 In a sandbox, save files in the folder the user can download from (e.g. the outputs folder) and
 give them the files. `mvp_open_in_app()` and `run_mvp()` need the user's own computer: never
