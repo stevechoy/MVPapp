@@ -94,8 +94,10 @@ window_start = 288, window_end = 336)`. Report both percentages; offer `mvp_open
 
 ## Setting up the tools (if the user asks)
 
-The MVPapp plugin adds the MCP server and this guide together. In the Claude app: Customize >
-Plugins > Add > Add marketplace, enter `stevechoy/MVPapp`, then install `mvpapp`. In Claude Code:
-`claude plugin marketplace add stevechoy/MVPapp`, then `claude plugin install mvpapp@mvpapp`.
-MVPapp must be installed in R. `MVPapp::mvp_mcp_config()` prints the settings for a manual setup
-(and the full path to `Rscript`, needed on Windows).
+MVPapp must be installed in R, with the mcptools and ellmer packages. Any assistant that supports
+local MCP servers can then start the server with `Rscript -e "MVPapp::mvp_mcp_server()"`;
+`MVPapp::mvp_mcp_config()` prints the settings (and the full path to `Rscript`, needed on
+Windows). For Claude, the MVPapp plugin adds the MCP server and this guide together: in the
+Claude app, Customize > Plugins > Add > Add marketplace, enter `stevechoy/MVPapp`, then install
+`mvpapp`; in Claude Code, `claude plugin marketplace add stevechoy/MVPapp`, then
+`claude plugin install mvpapp@mvpapp`.

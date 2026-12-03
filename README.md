@@ -107,11 +107,11 @@ that are not yet in the CRAN release.
 
 ## Ways to use MVP
 
-|                     | What you need                                                                                  | Start here                                                                        |
-|---------------------|------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------|
-| **The app**         | R and MVPapp                                                                                   | `run_mvp()`, and the Getting Started tour below                                   |
-| **R scripts**       | R and MVPapp                                                                                   | [Scripting MVPapp](https://stevechoy.github.io/MVPapp/articles/scripting.html)    |
-| **An AI assistant** | Only the Claude app, no R needed (or R with Claude desktop, Claude Code or another MCP client) | [Using MVPapp with AI](https://stevechoy.github.io/MVPapp/articles/using-ai.html) |
+|                     | What you need                                                                                                                                                         | Start here                                                                        |
+|---------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------|
+| **The app**         | R and MVPapp                                                                                                                                                          | `run_mvp()`, and the Getting Started tour below                                   |
+| **R scripts**       | R and MVPapp                                                                                                                                                          | [Scripting MVPapp](https://stevechoy.github.io/MVPapp/articles/scripting.html)    |
+| **An AI assistant** | An AI chat app that supports skills and code execution (e.g. Claude), no R needed; or R with an assistant that supports MCP (e.g. Claude desktop, Claude Code, Codex) | [Using MVPapp with AI](https://stevechoy.github.io/MVPapp/articles/using-ai.html) |
 
 ## Getting Started
 
@@ -484,16 +484,19 @@ MVPapp both work):
 The results come from MVP itself, with the assumptions the assistant
 made listed for you.
 
-- **No R (Claude app):** upload the [MVPapp
+- **No R (an AI chat app with skills):** add the [MVPapp
   skill](https://github.com/stevechoy/MVPapp/raw/master/claude-plugin/mvpapp-skill.zip)
-  once (Customize \> Skills); Claude installs and runs MVP in its own
-  workspace.
+  once (in Claude: Customize \> Skills); the assistant installs and runs
+  MVP in its own workspace. The skill uses the open [Agent
+  Skills](https://agentskills.io) format; it needs an app that can run
+  code with internet access, and has been tested with Claude.
 - **R on your computer (Claude desktop or Claude Code):** install the
   MVPapp plugin (marketplace `stevechoy/MVPapp`), which adds MVP’s MCP
   server and guide. Results can be opened in the app.
-- **Other assistants that support MCP** (e.g. OpenAI Codex, Gemini CLI):
-  run `MVPapp::mvp_mcp_server()`; `MVPapp::mvp_mcp_config()` prints the
-  settings. This needs the optional packages mcptools and ellmer.
+- **Other assistants that support MCP** (e.g. OpenAI Codex, Gemini CLI,
+  Cursor): run `MVPapp::mvp_mcp_server()`; `MVPapp::mvp_mcp_config()`
+  prints the settings. This needs the optional packages mcptools and
+  ellmer.
 
 Organisation accounts may need an administrator to turn on code
 execution and skills. Use de-identified data only. See the article on

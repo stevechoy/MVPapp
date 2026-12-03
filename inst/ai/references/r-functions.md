@@ -4,8 +4,8 @@ Use these when the `mvp_*` MCP tools are not connected but you can run R code.
 
 ## Installing MVPapp in a code sandbox
 
-If you are in a sandbox (e.g. code execution in the Claude app) and MVPapp 1.1.0 or later is
-not installed:
+If you are in a sandbox (code execution in an AI chat app) and MVPapp 1.1.0 or later is not
+installed:
 
 1. Run `bash scripts/install_mvpapp.sh` from this skill's folder. It installs R if needed and
    MVPapp with its dependencies, also where CRAN is blocked (it uses the Ubuntu/Debian archives
@@ -17,9 +17,10 @@ not installed:
    mrgsolve, shinyAce, shinyWidgets and MVPapp cloned from GitHub (`github.com/cran/<package>`
    has CRAN's releases; MVPapp is `github.com/stevechoy/MVPapp`).
 3. **If installing fails** (no network access to the archives, no compiler), stop and say so:
-   MVPapp cannot run here. Suggest turning on network access for code execution: on a Team or
-   Enterprise plan an organisation owner sets it (Organization settings > Capabilities; the
-   default, "package managers only", is enough). Or suggest installing R and MVPapp on the
+   MVPapp cannot run here. Suggest turning on network access for code execution in the app's
+   settings (GitHub and the Ubuntu package archives are needed); in an organisation account an
+   administrator may have to allow it (in Claude: Organization settings > Capabilities, where
+   the default "package managers only" is enough). Or suggest installing R and MVPapp on the
    user's computer. Do not substitute your own simulation code.
 
 In a sandbox, save files in the folder the user can download from (e.g. the outputs folder) and

@@ -33,9 +33,8 @@ attached to the conversation, see "Your own model" in the main guide.)
    paper's own numbers disagree, say so rather than adjusting the model.
 5. **If it fails** (paywalled, blocked, nothing found): say what was found and ask the user for
    the PDF and supplementary files (attach them or give their location). In a code sandbox
-   without access to `www.ebi.ac.uk` (Europe PMC), the user can attach the files, or have it
-   allowed (on a Team or Enterprise plan, by an organisation owner under Organization settings >
-   Capabilities).
+   without access to `www.ebi.ac.uk` (Europe PMC), the user can attach the files, or allow it in
+   the app's network settings (in an organisation account, an administrator may have to).
 
 **Example.** "Simulate the model from https://doi.org/10.1002/psp4.12345 with the dosing they
 studied": fetch it and say what was found (e.g. a NONMEM control stream and its `.ext`); load
