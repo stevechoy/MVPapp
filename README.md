@@ -471,7 +471,7 @@ the article on [Scripting
 MVPapp](https://stevechoy.github.io/MVPapp/articles/scripting.html)
 (`vignette("scripting", package = "MVPapp")`).
 
-### Calling MVPapp using AI
+### Using MVPapp with AI
 
 AI assistants such as Claude can run MVPapp for you from a
 plain-language request, e.g. *“Use MVPapp to compare 200 mg once daily
@@ -481,7 +481,7 @@ Claude app, upload the [MVPapp
 skill](https://github.com/stevechoy/MVPapp/raw/master/claude-plugin/mvpapp-skill.zip)
 once (Customize \> Skills). With R on your computer, install the MVPapp
 plugin in Claude instead (marketplace `stevechoy/MVPapp`). See the
-article on [Calling MVPapp using
+article on [Using MVPapp with
 AI](https://stevechoy.github.io/MVPapp/articles/using-ai.html)
 (`vignette("using-ai", package = "MVPapp")`) for the setup and many
 example requests.

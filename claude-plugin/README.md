@@ -23,7 +23,7 @@ Settings > Capabilities. Claude then installs MVPapp in its code sandbox with
 others built from GitHub's CRAN mirror; about 2 minutes) and runs the R
 functions there.
 
-Setup for users, and example requests: the article "Calling MVPapp using AI"
+Setup for users, and example requests: the article "Using MVPapp with AI"
 (`vignette("using-ai", package = "MVPapp")`).
 
 **Keep in sync**: `skills/mvpapp/SKILL.md` must be identical to

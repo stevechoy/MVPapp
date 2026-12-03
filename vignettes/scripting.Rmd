@@ -430,4 +430,4 @@ nca[1:3, c("ID", "CMAX", "TMAX", "AUCLST", "LAMZHL")]
 
 An AI assistant such as Claude can run these functions for you from a plain-language request,
 also for users without R. Setup, example requests and the technical details are in
-`vignette("using-ai")` ([Calling MVPapp using AI](https://stevechoy.github.io/MVPapp/articles/using-ai.html)).
+`vignette("using-ai")` ([Using MVPapp with AI](https://stevechoy.github.io/MVPapp/articles/using-ai.html)).

@@ -1,8 +1,8 @@
 ---
-title: "Calling MVPapp using AI"
+title: "Using MVPapp with AI"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Calling MVPapp using AI}
+  %\VignetteIndexEntry{Using MVPapp with AI}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---

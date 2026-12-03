@@ -22,7 +22,7 @@
 * No R needed: the skill (`claude-plugin/mvpapp-skill.zip`, to upload in the Claude app) includes an installer that sets up R and MVPapp in an AI assistant's code sandbox, also where CRAN is blocked, so users without R can run MVPapp from a chat.
 * Claude plugin: the GitHub repository is a Claude plugin marketplace. The `mvpapp` plugin adds the MCP server and the skill in one step (Claude app: Customize > Plugins > Add marketplace `stevechoy/MVPapp`; Claude Code: `claude plugin marketplace add stevechoy/MVPapp`).
 * A skill file for AI assistants that run R code (`system.file("ai", "SKILL.md", package = "MVPapp")`) explains how to turn a plain-language request into these functions and which assumptions to state.
-* New vignettes "Scripting MVPapp" (`vignette("scripting", package = "MVPapp")`) and "Calling MVPapp using AI" (`vignette("using-ai", package = "MVPapp")`: setup for users with or without R, and example requests).
+* New vignettes "Scripting MVPapp" (`vignette("scripting", package = "MVPapp")`) and "Using MVPapp with AI" (`vignette("using-ai", package = "MVPapp")`: setup for users with or without R, and example requests).
 
 ## Improvements
 
