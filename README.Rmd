@@ -35,8 +35,7 @@ knitr::opts_chunk$set(
 - Variability assessment using external databases such as the [NHANES](https://wwwn.cdc.gov/nchs/nhanes/Default.aspx){target="_blank"}, [WHO](https://www.who.int/toolkits/child-growth-standards/standards/weight-for-age){target="_blank"}, and [CDC](https://www.cdc.gov/growthcharts/percentile_data_files.htm){target="_blank"} virtual patients\
 - Custom covariate distributions to further assess variability\
 - Saving and restoring sessions, and off-the-shelf **100% reproducible code for all simulations** readily available\
-- (>=1.1.0) Run MVP from an AI assistant in [plain language](https://stevechoy.github.io/MVPapp/articles/using-ai.html), no R installation required\
-- Simulating published models from a link or DOI, using the study's dosing and sampling as defaults
+- **(>=1.1.0)** Run MVP from an AI assistant in [plain language](https://stevechoy.github.io/MVPapp/articles/using-ai.html), no R installation required\
 
 **The goal of MVP is to support initial model development and facilitate internal discussions more efficiently.**
 

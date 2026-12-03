@@ -49,22 +49,20 @@ target="_blank">CDC</a> virtual patients
 - Custom covariate distributions to further assess variability  
 - Saving and restoring sessions, and off-the-shelf **100% reproducible
 code for all simulations** readily available  
-- (\>=1.1.0) Run MVP from an AI assistant in [plain
+- **(\>=1.1.0)** Run MVP from an AI assistant in [plain
 language](https://stevechoy.github.io/MVPapp/articles/using-ai.html), no
 R installation required  
-- Simulating published models from a link or DOI, using the study’s
-dosing and sampling as defaults
 
 **The goal of MVP is to support initial model development and facilitate
 internal discussions more efficiently.**
 
 ## Ways to use MVP
 
-|                     | What you need                                                                                                                                        | Start here                                                                        |
-|---------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------|
+|  | What you need | Start here |
+|----|----|----|
 | **An AI assistant** | An AI chat app that can run code with internet access (e.g. Claude), no R needed; or R with an assistant that supports MCP (e.g. Claude Code, Codex) | [Using MVPapp with AI](https://stevechoy.github.io/MVPapp/articles/using-ai.html) |
-| **The app**         | R and MVPapp                                                                                                                                         | Follow the Installation and Getting Started tour below                            |
-| **R scripts**       | R and MVPapp                                                                                                                                         | [Scripting MVPapp](https://stevechoy.github.io/MVPapp/articles/scripting.html)    |
+| **The app** | R and MVPapp | Follow the Installation and Getting Started tour below |
+| **R scripts** | R and MVPapp | [Scripting MVPapp](https://stevechoy.github.io/MVPapp/articles/scripting.html) |
 
 ## Installation
 
