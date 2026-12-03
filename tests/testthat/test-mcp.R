@@ -153,7 +153,7 @@ test_that("the MCP tools load the user's own models: files, NONMEM translation a
   # the assistant's translation does not compile: errors and the app's fixing prompt come back
   fix <- tools$mvp_load_model(code = bad, translated_from = fixture("run1.ctl"))
   expect_match(fix, "^DID NOT COMPILE \\(fix 1 of 2\\)")
-  expect_match(fix, "Vx\\W* was not declared")   # quotes are curly in UTF-8 locales
+  expect_match(fix, "Vx\\W* was not declared|undeclared identifier \\W*Vx")  # gcc or clang (macOS) wording
   expect_match(fix, substr(trimws(env$mrgsolve_refine_system_prompt), 1, 60), fixed = TRUE)
   # fixed: compiled, compared with the NONMEM final estimates
   ok <- tools$mvp_load_model(code = good, translated_from = fixture("run1.ctl"))
