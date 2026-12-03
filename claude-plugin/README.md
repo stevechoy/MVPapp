@@ -23,10 +23,24 @@ Settings > Capabilities. Claude then installs MVPapp in its code sandbox with
 others built from GitHub's CRAN mirror; about 2 minutes) and runs the R
 functions there.
 
+**No install usage (prompt-only)**: in an AI chat app that can run code with
+internet access, you can also start a conversation by pasting this paragraph
+before your request:
+
+```text
+Use MVP (the MVPapp R package) for this. First set it up: run "git clone --depth 1 https://github.com/stevechoy/MVPapp",
+then "bash MVPapp/claude-plugin/skills/mvpapp/scripts/install_mvpapp.sh", and read
+MVPapp/claude-plugin/skills/mvpapp/SKILL.md and the reference files it points to, and follow them.
+```
+
+Without the skill or this paragraph, the assistant does not know how to install
+MVPapp in its workspace and will tell you it cannot run it.
+
 Setup for users, and example requests: the article "Using MVPapp with AI"
 (`vignette("using-ai", package = "MVPapp")`).
 
-**Keep in sync**: `skills/mvpapp/SKILL.md` must be identical to
-`inst/ai/SKILL.md`, and `mvpapp-skill.zip` must match `skills/mvpapp/` (tests
-check both). After changing either, run `source("claude-plugin/build-skill-zip.R")`
-from the repository root.
+**Keep in sync**: `skills/mvpapp/` must hold exact copies of every file in
+`inst/ai/` (`SKILL.md` and `references/`; a test checks this), and
+`mvpapp-skill.zip` must match `skills/mvpapp/`. After changing `inst/ai/` or the
+scripts, run `source("claude-plugin/build-skill-zip.R")` from the repository
+root: it copies the files and rebuilds the ZIP.
