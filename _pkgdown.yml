@@ -62,4 +62,4 @@ reference:
   - who.expand
 - title: Internal
   contents:
-  - pipe
+  - '`%>%`'
