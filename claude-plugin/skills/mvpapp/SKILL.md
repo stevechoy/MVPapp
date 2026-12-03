@@ -1,6 +1,6 @@
 ---
 name: mvpapp
-description: Run pharmacometric (PK/PD) simulations with the MVPapp R package (also called MVP, the Model Visualization Platform; mrgsolve-based) from a plain-language request, and translate models from papers, NONMEM runs or descriptions into mrgsolve code (.cpp). Covers built-in or the user's own models, typical-subject and virtual-population runs (NHANES/CDC/WHO, custom covariates), dosing regimens, regimen or model comparisons, target attainment, sensitivity analyses, exposure metrics, observed-data overlays, NCA and plots of NONMEM-style datasets, and reproducible bundles. Use when the user mentions MVPapp or MVP in a modelling or simulation context, or asks for any of these, and MVPapp's MCP tools (mvp_*) are connected or you can run R.
+description: Run pharmacometric (PK/PD) simulations with the MVPapp R package (also called MVP, the Model Visualization Platform; mrgsolve-based) from a plain-language request, and translate models from papers, NONMEM runs or descriptions into mrgsolve (.cpp), NONMEM or rxode2 code. Covers built-in or the user's own models, typical-subject and virtual-population runs (NHANES/CDC/WHO, custom covariates), dosing regimens, regimen or model comparisons, target attainment, sensitivity analyses, exposure metrics, observed-data overlays, NCA and plots of NONMEM-style datasets, and reproducible bundles. Use when the user mentions MVPapp or MVP in a modelling or simulation context, or asks for any of these, and MVPapp's MCP tools (mvp_*) are connected or you can run R.
 ---
 
 # MVPapp
@@ -84,6 +84,13 @@ can be opened in MVPapp ("Upload External .cpp File") or with `mrgsolve::mread()
 simulation, but do not run one unasked. If the code never compiles, still give it, clearly
 marked as not compiling, with the errors.
 
+**When the user wants NONMEM or rxode2 code:** translate with MVPapp's instructions for that
+language (the app's own NONMEM and rxode2 prompts; see the reference for your route) and give
+the user the file (`.ctl` or `.R`) with the parameter values and their sources. MVPapp checks a
+control stream for the blocks it needs and has rxode2 check rxode2 code where it is installed,
+but it simulates only mrgsolve models: to simulate, translate the same source to mrgsolve too,
+and say that the NONMEM or rxode2 code should be checked in NONMEM or rxode2.
+
 ## Reading a request
 
 | User says | Means |
@@ -110,6 +117,7 @@ marked as not compiling, with the errors.
 | "only the 100 mg arm" (a dataset) | filter `DOSE == 100` |
 | "what does the population look like?" | population summary and plot |
 | "translate this model/paper to mrgsolve", "give me the .cpp" | translation only (above) |
+| "translate it to NONMEM / rxode2", "give me a control stream" | translation to that language (above) |
 | "give me the code / bundle" after a simulation or a comparison | the reproducible bundle (one for all compared simulations) |
 
 Times are in the model's time units (hours for all templates); a time-unit option only rescales

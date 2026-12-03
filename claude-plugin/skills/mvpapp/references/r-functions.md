@@ -101,6 +101,11 @@ Other analyses:
 - **Save the code** for the user: `writeLines(code, "Smith2021_mrgsolve.cpp")` (in the
   download folder in a sandbox). It opens in MVPapp ("Upload External .cpp File") and in
   `mrgsolve::mread()`.
+- **To NONMEM or rxode2:** `mvp_translation_prompt(attachment = "Smith2021.pdf", target = "rxode2")`
+  (or `"nonmem"`; also with a file or `text`) gives the app's prompts for that language. Save the
+  code with `writeLines(code, "Smith2021_rxode2.R")` (or `_nonmem.ctl`). Where rxode2 is installed,
+  check rxode2 code with `rxode2::rxode2(eval(parse(text = code)))`. MVPapp cannot simulate
+  either: for a simulation, also translate to mrgsolve.
 - A user with an AI provider's API key in R can instead run
   `mod <- mvp_translate("run1.ctl", chat = ellmer::chat_anthropic())`, which does the whole loop;
   the code is in `attr(mod, "mrgsolve_code")`.

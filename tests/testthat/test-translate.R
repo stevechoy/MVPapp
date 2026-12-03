@@ -130,3 +130,53 @@ test_that("mvp_translate() runs the app's translate-compile-fix loop with an ell
                "did not compile after 1 fixes")
   expect_error(mvp_translate(fixture("run1.ctl"), chat = list()), "ellmer chat")
 })
+
+test_that("translation prompts for NONMEM and rxode2 are the app's prompts for that language", {
+  env <- new.env(); sys.source(system.file("shiny", "prompts.R", package = "MVPapp"), envir = env)
+  rx <- mvp_translation_prompt(fixture("run1.ctl"), target = "rxode2")
+  expect_identical(rx$system, env$rxode2_translation_system_prompt)
+  expect_match(rx$user, env$rxode2_translation_long_user_prompt, fixed = TRUE)
+  expect_match(rx$user, "variances of the rxode2 model", fixed = TRUE)   # final estimates from run1.ext
+  expect_equal(rx$target, "rxode2")
+  expect_output(print(rx), "translate to rxode2")
+  nm <- mvp_translation_prompt(text = "One compartment, CL = 4 L/h, V = 35 L.", target = "nonmem")
+  expect_identical(nm$system, env$nonmem_translation_system_prompt)
+  expect_output(print(nm), "translate to NONMEM")
+  att <- mvp_translation_prompt(attachment = "run7.mod", target = "rxode2")$user
+  expect_match(att, "Translate it to rxode2.", fixed = TRUE)
+  expect_false(grepl("$MAIN", att, fixed = TRUE))                     # the mrgsolve block mapping is not used
+  expect_identical(mvp_translation_prompt(fixture("run1_mrgsolve.cpp"), target = "nonmem")$system,
+                   env$nonmem_translation_system_prompt)                # mrgsolve code to NONMEM
+  expect_error(mvp_translation_prompt(fixture("run1.ctl"), target = "nonmem"), "NONMEM code already")
+  expect_error(mvp_translation_prompt(attachment = "run7.mod", target = "nonmem"), "NONMEM code already")
+  expect_error(mvp_translation_prompt(code = "x", error = "e", target = "rxode2"), "mrgsolve code only")
+  expect_error(mvp_translation_prompt(text = "x", target = "monolix"), "should be one of")
+  own <- tempfile(fileext = ".R")
+  writeLines(c("mrgsolve_translation_system_prompt <- 'S'", "mrgsolve_translation_long_user_prompt <- 'T'",
+               "mrgsolve_refine_system_prompt <- 'F'", "mrgsolve_refine_long_user_prompt <- 'G'"), own)
+  expect_error(mvp_translation_prompt(text = "x", target = "rxode2", prompts_path = own),
+               "rxode2_translation_system_prompt")
+})
+
+test_that("translated NONMEM and rxode2 code is checked", {
+  ctl <- c("$PROBLEM one compartment", "$INPUT ID TIME AMT DV", "$SUBROUTINE ADVAN1 TRANS2",
+           "$PK", "CL = THETA(1)*EXP(ETA(1))", "V = THETA(2)", "S1 = V", "$ERROR", "Y = F*(1 + EPS(1))",
+           "$THETA 2 20", "$OMEGA 0.09", "$SIGMA 0.01")
+  expect_true(MVPapp:::check_translation(ctl, "nonmem")$ok)
+  bad <- MVPapp:::check_translation(ctl[!grepl("THETA|ERROR", ctl)], "nonmem")
+  expect_false(bad$ok)
+  expect_match(bad$errors, "$THETA, $ERROR", fixed = TRUE)
+  expect_match(MVPapp:::check_translation("f <- function() { ini({", "rxode2")$errors, "not valid R")
+  expect_match(MVPapp:::check_translation("f <- function() 1", "rxode2")$errors, "ini")
+  rx <- c("one_cmt <- function() {", "  ini({", "    tcl <- log(4); label('CL (L/h)')", "    tv <- log(35)",
+          "    eta.cl ~ 0.09", "    add.sd <- 0.1", "  })", "  model({", "    cl <- exp(tcl + eta.cl)", "    v <- exp(tv)",
+          "    d/dt(center) <- -cl / v * center", "    cp <- center / v", "    cp ~ add(add.sd)", "  })", "}")
+  ok <- MVPapp:::check_translation(rx, "rxode2")
+  expect_true(ok$ok)
+  if (!requireNamespace("rxode2", quietly = TRUE)) expect_match(ok$checked, "rxode2 is not installed")
+  # only the model function is evaluated: other top-level code is not run
+  marker <- tempfile()
+  expect_false(MVPapp:::check_translation(paste0("file.create('", marker, "')"), "rxode2")$ok)
+  MVPapp:::check_translation(c(paste0("file.create('", marker, "')"), rx), "rxode2")
+  expect_false(file.exists(marker))
+})

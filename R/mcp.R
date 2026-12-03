@@ -357,6 +357,60 @@ mvp_mcp_tools <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts_
       "", "=== Translation instructions ===", p$system, "", "=== Task ===", p$user)
   }
 
+  tools$translate <- ellmer::tool(
+    function(target, attachment = NULL, model_file = NULL, ext_file = NULL, code = NULL, translated_from = NULL,
+             file_name = NULL) {
+      blank <- function(x) if (is.null(x) || !nzchar(x)) NULL else x
+      attachment <- blank(attachment); model_file <- blank(model_file); ext_file <- blank(ext_file)
+      code <- blank(code); translated_from <- blank(translated_from)
+      target <- match.arg(target, c("nonmem", "rxode2"))
+      label  <- target_label(target)
+      if (is.null(code)) {
+        if (is.null(attachment) && is.null(model_file)) {
+          stop("Give `attachment` (a file attached to the conversation, or 'the description above' for a ",
+               "description in the chat) or `model_file` (a path on the user's computer).", call. = FALSE)
+        }
+        p <- if (!is.null(model_file)) {
+          mvp_translation_prompt(model_file, ext_file = ext_file, prompts_path = prompts_path, target = target)
+        } else {
+          mvp_translation_prompt(attachment = attachment, prompts_path = prompts_path, target = target)
+        }
+        return(mcp_lines(
+          paste0("TRANSLATION TO ", label, ". Translate the model yourself, following MVPapp's ", label,
+                 " translation instructions below (the app's own prompts). Then call mvp_translate again with ",
+                 "target = '", target, "', `code` = the ", label, " code only, and `translated_from` = '",
+                 model_file %||% attachment, "'. MVPapp checks the code and saves it as a file for the user."),
+          "", "=== Translation instructions ===", p$system, "", "=== Task ===", p$user))
+      }
+      chk <- check_translation(code, target)
+      if (!chk$ok) {
+        return(mcp_lines(paste0("CHECK FAILED (", label, "): ", chk$errors, "."),
+                         "Fix only what this points to and call mvp_translate again with the corrected `code`."))
+      }
+      src  <- tools::file_path_sans_ext(basename(translated_from %||% "model"))
+      path <- mcp_output_path(output_dir, file_name, paste0(src, "_", target), target_ext(target))
+      writeLines(code, path)
+      mcp_lines(paste0(label, " code saved to ", path, "."), paste0("Checked: ", chk$checked, "."),
+                paste("MVPapp simulates mrgsolve models only: to simulate this model in MVPapp, translate the same",
+                      "source to mrgsolve with mvp_load_model. Tell the user the file, the parameter values you",
+                      "used and where each came from."))
+    },
+    name = "mvp_translate",
+    description = paste("Translate a model (a paper, a NONMEM control stream or a model description) to NONMEM or",
+                        "rxode2 code with MVPapp's own translation instructions, and save it as a file (.ctl or .R)",
+                        "for the user. Call it first without `code` to get the instructions, then with your `code`.",
+                        "For mrgsolve code, the language MVPapp simulates with, use mvp_load_model instead."),
+    arguments = list(
+      target = ellmer::type_enum(c("nonmem", "rxode2"), "Language to translate to"),
+      attachment = opt_t(paste("Name of a model file or paper attached to the conversation (e.g. 'Smith2021.pdf'),",
+                               "or 'the description above' for a description in the chat")),
+      model_file = opt_t("Path to a model file or paper on the user's computer"),
+      ext_file = opt_t("NONMEM .ext file (final estimates), if not next to the control stream"),
+      code = opt_t("Your translated code (second call)"),
+      translated_from = opt_t("With `code`: the file's path or the attachment's name"),
+      file_name = opt_t("File name for the saved code (default: <source>_nonmem.ctl or <source>_rxode2.R)"))
+  )
+
   tools$load_model <- ellmer::tool(
     function(template = NULL, code = NULL, model_file = NULL, ext_file = NULL, params = NULL, translated_from = NULL,
              attachment = NULL) {

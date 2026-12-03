@@ -196,12 +196,15 @@ translate_nonmem <- function(file, ext_file = NULL) {
 
 # The task for a file attached to an AI chat (the AI model reads it itself),
 # by kind from its name, with the app's file conventions
-attachment_task <- function(attachment) {
+attachment_task <- function(attachment, target = "mrgsolve") {
   where <- paste0("'", attachment, "', which the user attached to (or pasted into) this conversation")
   switch(model_kind_from_name(attachment),
     nonmem = paste0(
-      "The model to translate is the NONMEM control stream ", where, ". Translate it to mrgsolve ($PK to $MAIN, ",
-      "$DES or the ADVAN/TRANS to $ODE or the matching compartments, $ERROR to $TABLE). Use the final parameter ",
+      "The model to translate is the NONMEM control stream ", where, ". Translate it to ", target_label(target),
+      if (target == "mrgsolve") {
+        " ($PK to $MAIN, $DES or the ADVAN/TRANS to $ODE or the matching compartments, $ERROR to $TABLE)"
+      },
+      ". Use the final parameter ",
       "estimates from the run's .ext or .lst file if that is attached too, not the initial estimates in $THETA, ",
       "$OMEGA and $SIGMA. If it is not attached, use the initial estimates, say so plainly, and ask the user for ",
       "the .ext file (or the final estimates) to rerun with."),
@@ -212,27 +215,77 @@ attachment_task <- function(attachment) {
       "the user said otherwise."))
 }
 
-load_prompts <- function(prompts_path = NULL) {
+# Languages the app's AI translation writes; only mrgsolve runs in MVPapp
+translation_targets <- c(mrgsolve = "mrgsolve", nonmem = "NONMEM", rxode2 = "rxode2")
+target_label <- function(target) unname(translation_targets[[target]])
+# File extension for saving translated code
+target_ext <- function(target) switch(target, mrgsolve = "cpp", nonmem = "ctl", rxode2 = "R")
+
+# Checks NONMEM or rxode2 code written by an AI model (MVPapp cannot run either):
+# NONMEM, the blocks a control stream needs; rxode2, that it parses as R with
+# ini() and model() blocks and, with rxode2 installed, that rxode2 accepts it.
+# Returns list(ok, checked, errors).
+check_translation <- function(code, target) {
+  code <- paste(code, collapse = "\n")
+  if (target == "nonmem") {
+    has <- function(block) grepl(paste0("(^|\n)\\s*\\$", block), code, ignore.case = TRUE)
+    missing <- c(if (!has("PROB")) "$PROBLEM", if (!has("PK") && !has("PRED")) "$PK (or $PRED)",
+                 if (!has("THETA")) "$THETA", if (!has("ERROR") && !has("PRED")) "$ERROR")
+    return(list(ok = !length(missing),
+                checked = "the control stream has $PROBLEM, $PK or $PRED, $ERROR and $THETA (NONMEM itself is not run)",
+                errors = if (length(missing)) paste("missing", paste(missing, collapse = ", "))))
+  }
+  exprs <- tryCatch(parse(text = code, keep.source = FALSE), error = function(e) e)
+  if (inherits(exprs, "error")) {
+    return(list(ok = FALSE, errors = paste("the code is not valid R:", conditionMessage(exprs))))
+  }
+  calls <- all.names(exprs)
+  if (!all(c("ini", "model") %in% calls) || !"function" %in% calls) {
+    return(list(ok = FALSE, errors = "an rxode2 model is an R function with an ini({...}) and a model({...}) block"))
+  }
+  if (!requireNamespace("rxode2", quietly = TRUE)) {
+    return(list(ok = TRUE, checked = paste("the code parses as an R function with ini() and model() blocks",
+                                           "(rxode2 is not installed here, so rxode2 did not check it)")))
+  }
+  # the model function: `function(...)` or `name <- function(...)`. Only that expression is evaluated, which
+  # creates the function without running anything; rxode2 then reads it.
+  is_fun <- function(e) is.call(e) && identical(e[[1]], as.name("function"))
+  defs <- Filter(Negate(is.null), lapply(exprs, function(e) {
+    if (is_fun(e)) e else if (is.call(e) && as.character(e[[1]]) %in% c("<-", "=") && is_fun(e[[3]])) e[[3]]
+  }))
+  if (!length(defs)) return(list(ok = FALSE, errors = "no model function (function() { ini(...); model(...) }) found"))
+  fun <- eval(defs[[length(defs)]], envir = new.env(parent = globalenv()))
+  res <- tryCatch(suppressMessages(rxode2::rxode2(fun)), error = function(e) e)
+  if (inherits(res, "error")) {
+    return(list(ok = FALSE, errors = paste("rxode2 did not accept it:", conditionMessage(res))))
+  }
+  list(ok = TRUE, checked = "rxode2 read the model without errors")
+}
+
+load_prompts <- function(prompts_path = NULL, target = "mrgsolve") {
   path <- prompts_path %||% system.file("shiny", "prompts.R", package = "MVPapp")
   if (!file.exists(path)) stop("Prompts file not found: ", path, call. = FALSE)
   env <- new.env(parent = baseenv())
   sys.source(path, envir = env)
-  needed <- c("mrgsolve_translation_system_prompt", "mrgsolve_translation_long_user_prompt",
-              "mrgsolve_refine_system_prompt", "mrgsolve_refine_long_user_prompt")
+  needed <- paste0(target, "_translation_", c("system_prompt", "long_user_prompt"))
+  if (target == "mrgsolve") needed <- c(needed, "mrgsolve_refine_system_prompt", "mrgsolve_refine_long_user_prompt")
   missing <- needed[!vapply(needed, exists, logical(1), envir = env, inherits = FALSE)]
   if (length(missing)) {
     stop("The prompts file ", path, " does not define: ", paste(missing, collapse = ", "), call. = FALSE)
   }
-  list(translate = llm_prompts("mrgsolve_translation", env), refine = llm_prompts("mrgsolve_refine", env))
+  list(translate = llm_prompts(paste0(target, "_translation"), env),
+       refine    = if (target == "mrgsolve") llm_prompts("mrgsolve_refine", env))
 }
 
-#' Prompts for translating a model to mrgsolve with an AI model
+#' Prompts for translating a model with an AI model
 #'
 #' The app's AI-translation prompts (from `prompts.R`, or your own prompts
 #' file), filled in for a model file, for a model description given as text, for
 #' a document attached to an AI chat, or for fixing code that did not compile.
 #' Use them with any AI model; [mvp_translate()] does the whole loop with an
-#' 'ellmer' chat, and the MCP tools give them to the assistant.
+#' 'ellmer' chat, and the MCP tools give them to the assistant. Translations
+#' are to mrgsolve by default (the language MVPapp simulates with); the app's
+#' NONMEM and rxode2 prompts are used with `target`.
 #'
 #' @param file Path to the model to translate: a NONMEM control stream, a PDF or
 #'   text file describing the model.
@@ -243,15 +296,19 @@ load_prompts <- function(prompts_path = NULL) {
 #'   translate that attachment, which it reads itself (tables and figures
 #'   included); nothing is read from disk.
 #' @param code,error For fixing code instead: the mrgsolve code and the
-#'   compiler's error message (from [mvp_model()]).
+#'   compiler's error message (from [mvp_model()]). mrgsolve only.
 #' @param ext_file For a NONMEM model: its `.ext` file (default: found next to
 #'   `file`). Its final estimates are added to the prompt, so the translation
 #'   uses them instead of the initial estimates.
 #' @param prompts_path Path to an R file defining the prompts, as in
 #'   [run_mvp()]. Default: the prompts installed with MVPapp.
+#' @param target The language to translate to: `"mrgsolve"` (default),
+#'   `"nonmem"` or `"rxode2"`. MVPapp can only load and simulate mrgsolve
+#'   models; NONMEM and rxode2 code is for use elsewhere.
 #'
-#' @returns A list of class `mvp_prompt` with `system` (the system prompt) and
-#'   `user` (the user message, with the file contents or the code and error).
+#' @returns A list of class `mvp_prompt` with `system` (the system prompt),
+#'   `user` (the user message, with the file contents or the code and error)
+#'   and `target`.
 #' @seealso [mvp_translate()]
 #' @examples
 #' ctl <- tempfile(fileext = ".ctl")
@@ -260,31 +317,43 @@ load_prompts <- function(prompts_path = NULL) {
 #'              "$ERROR", "Y = F*(1 + EPS(1))", "$THETA 2 20", "$OMEGA 0.09", "$SIGMA 0.01"), ctl)
 #' p <- mvp_translation_prompt(ctl)
 #' cat(substr(p$user, 1, 200))
+#' p_rx <- mvp_translation_prompt(ctl, target = "rxode2")   # the app's rxode2 prompts
 #' @export
 mvp_translation_prompt <- function(file = NULL, code = NULL, error = NULL, ext_file = NULL, prompts_path = NULL,
-                                   text = NULL, attachment = NULL) {
-  prompts <- load_prompts(prompts_path)
+                                   text = NULL, attachment = NULL, target = c("mrgsolve", "nonmem", "rxode2")) {
+  target  <- match.arg(target)
+  prompts <- load_prompts(prompts_path, target)
+  prompt  <- function(system, user, task) {
+    structure(list(system = system, user = user, task = task, target = target), class = "mvp_prompt")
+  }
   if (!is.null(code)) {
+    if (target != "mrgsolve") stop("Fixing code that did not compile is for mrgsolve code only.", call. = FALSE)
     if (is.null(error)) stop("Give the compiler's `error` with the `code` to fix.", call. = FALSE)
     user <- paste0(prompts$refine$long, "\n\n<model_code>\n", paste(code, collapse = "\n"), "\n</model_code>\n\n",
                    "<error_message>\n", paste(error, collapse = "\n"), "\n</error_message>")
-    return(structure(list(system = prompts$refine$system, user = user, task = "refine"), class = "mvp_prompt"))
+    return(prompt(prompts$refine$system, user, "refine"))
   }
   if (!is.null(attachment)) {
-    user <- paste0(prompts$translate$long, "\n\n", attachment_task(attachment))
-    return(structure(list(system = prompts$translate$system, user = user, task = "translate"), class = "mvp_prompt"))
+    if (target == "nonmem" && model_kind_from_name(attachment) == "nonmem") {
+      stop("'", attachment, "' is NONMEM code already.", call. = FALSE)
+    }
+    user <- paste0(prompts$translate$long, "\n\n", attachment_task(attachment, target))
+    return(prompt(prompts$translate$system, user, "translate"))
   }
   if (!is.null(text)) {
     user <- paste0(prompts$translate$long, "\n\n<model_file name=\"model description\">\n",
                    paste(text, collapse = "\n"), "\n</model_file>")
-    return(structure(list(system = prompts$translate$system, user = user, task = "translate"), class = "mvp_prompt"))
+    return(prompt(prompts$translate$system, user, "translate"))
   }
   if (is.null(file)) {
     stop("Give the model `file`, `text` or `attachment` to translate (or `code` and `error` to fix).", call. = FALSE)
   }
   m <- read_model_file(file)
-  if (m$kind == "mrgsolve") {
+  if (m$kind == "mrgsolve" && target == "mrgsolve") {
     stop(basename(file), " is already mrgsolve code: load it with mvp_model(file = ...).", call. = FALSE)
+  }
+  if (m$kind == "nonmem" && target == "nonmem" && !isTRUE(m$embedded)) {
+    stop(basename(file), " is NONMEM code already.", call. = FALSE)
   }
   user <- paste0(prompts$translate$long, "\n\n<model_file name=\"", basename(file), "\">\n", m$text, "\n</model_file>")
   if (m$kind == "nonmem") {
@@ -294,16 +363,16 @@ mvp_translation_prompt <- function(file = NULL, code = NULL, error = NULL, ext_f
       user <- paste0(user, "\n\n<final_estimates file=\"", basename(ext), "\">\n",
                      paste(utils::capture.output(print(est, row.names = FALSE)), collapse = "\n"),
                      "\n</final_estimates>\nUse these final estimates (not the initial estimates in $THETA, $OMEGA ",
-                     "and $SIGMA) as the parameter values and variances of the mrgsolve model.")
+                     "and $SIGMA) as the parameter values and variances of the ", target_label(target), " model.")
     }
   }
-  structure(list(system = prompts$translate$system, user = user, task = "translate"), class = "mvp_prompt")
+  prompt(prompts$translate$system, user, "translate")
 }
 
 #' @export
 print.mvp_prompt <- function(x, ...) {
-  cat("<mvp_prompt>", if (identical(x$task, "refine")) "fix code that did not compile" else "translate to mrgsolve",
-      "\n")
+  cat("<mvp_prompt>", if (identical(x$task, "refine")) "fix code that did not compile"
+                      else paste("translate to", target_label(x$target %||% "mrgsolve")), "\n")
   cat("System prompt:", nchar(x$system), "characters. User message:", nchar(x$user), "characters.\n")
   cat("Use x$system and x$user with your AI model, or let mvp_translate() do it.\n")
   invisible(x)

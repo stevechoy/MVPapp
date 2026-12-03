@@ -10,6 +10,7 @@ full paths the tools return.
 |---|---|---|
 | `mvp_list_templates` | built-in model ids and descriptions | |
 | `mvp_load_model` | loads a template, code or file; returns `m1`, parameters, compartments, outputs, OMEGA, SIGMA; or TRANSLATION NEEDED / DID NOT COMPILE with instructions | `template`, `code`, `model_file` (+ `ext_file`), `attachment`, `translated_from`, `params: "VC = 10, CL = 3"` |
+| `mvp_translate` | translation to NONMEM or rxode2 with the app's prompts: first the instructions, then your code is checked and saved (`.ctl`, `.R`) | `target: "nonmem"` or `"rxode2"`, `attachment` or `model_file`; then `code`, `translated_from` |
 | `mvp_simulate` | typical subject or population; returns `s1`, "Dosing used", "Parameters used", exposures | `model_id`, `doses`, `end`, `every` or `times`, `params`, `population`, `omega: "ECL = 0.09"`, `weight_based`, `mw`, `mw_factor`, `seed`, `time_unit` |
 | `mvp_exposures` | Cmin, Cmax, Cavg, Clast, AUC, Tmax in a time window | `result_id`, `start`, `end`, `var`, `summarise` |
 | `mvp_plot` | PNG, returned as an image | `type: tornado/spider` (batch), `target`, `target_time`, `window_start`/`window_end`, `points`, `individuals`, observed data (below) |
@@ -64,6 +65,13 @@ full paths the tools return.
 3. **DID NOT COMPILE:** fix only what the errors point to, following the fixing instructions in
    the result, and call again with `code` and `translated_from`. After the allowed number of
    fixes the tool says to stop: show the user the errors and the code.
+
+**To NONMEM or rxode2:** `mvp_translate(target = "rxode2", attachment = "Smith2021.pdf")` (or
+`model_file`) returns MVPapp's instructions for that language; translate, then
+`mvp_translate(target = "rxode2", code = ..., translated_from = "Smith2021.pdf")`. MVPapp checks
+the code (a control stream's blocks; rxode2 code with rxode2, where installed) and saves it as
+`<source>_nonmem.ctl` or `<source>_rxode2.R`. On **CHECK FAILED**, fix what it points to and
+call again. MVPapp cannot simulate these: for a simulation, also load an mrgsolve translation.
 
 ## Examples
 

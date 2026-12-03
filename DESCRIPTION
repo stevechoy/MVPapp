@@ -66,6 +66,7 @@ Suggests: curl,
           nonmem2rx,
           pdftools,
           rmarkdown,
+          rxode2,
           shinyalert,
           spelling,
           testthat (>= 3.0.0)

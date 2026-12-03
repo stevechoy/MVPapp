@@ -41,7 +41,7 @@ test_that("mvp_mcp_tools() defines the tools", {
   skip_if_not_installed("ellmer")
   tools <- mvp_mcp_tools(output_dir = tempfile())
   nms <- vapply(tools, function(t) t@name, character(1))
-  expect_equal(nms, c("mvp_list_templates", "mvp_load_model", "mvp_simulate", "mvp_sensitivity", "mvp_batch",
+  expect_equal(nms, c("mvp_list_templates", "mvp_translate", "mvp_load_model", "mvp_simulate", "mvp_sensitivity", "mvp_batch",
                       "mvp_exposures", "mvp_plot", "mvp_save_data", "mvp_bundle", "mvp_nca", "mvp_plot_dataset",
                       "mvp_compare", "mvp_target", "mvp_open_in_app", "mvp_fetch_paper", "mvp_prepare_data",
                       "mvp_data_summary", "mvp_population", "mvp_guide"))
@@ -110,6 +110,21 @@ test_that("the MCP tools load the user's own models: files, NONMEM translation a
   bad  <- sub("CENT / Vi", "CENT / Vx", good, fixed = TRUE)
 
   # an mrgsolve file: compiled directly, code kept in the output folder
+  # NONMEM and rxode2 translations: the app's prompts, then the code is checked and saved
+  rx_task <- tools$mvp_translate(target = "rxode2", attachment = "paper.pdf")
+  expect_match(rx_task, "TRANSLATION TO rxode2", fixed = TRUE)
+  expect_match(rx_task, "expert pharmacometrician and rxode2", fixed = TRUE)
+  expect_match(tools$mvp_translate(target = "nonmem", model_file = fixture("model_description.txt")),
+               "TRANSLATION TO NONMEM")
+  expect_match(tools$mvp_translate(target = "rxode2", code = "f <- function() 1", translated_from = "paper.pdf"),
+               "CHECK FAILED")
+  ctl <- paste("$PROBLEM x", "$PK", "CL = THETA(1)", "$ERROR", "Y = F", "$THETA 2", sep = "\n")
+  saved <- tools$mvp_translate(target = "nonmem", code = ctl, translated_from = "Lee2024.pdf")
+  path <- sub(".*saved to (.*\\.ctl)\\..*", "\\1", strsplit(saved, "\n")[[1]][1])
+  expect_equal(basename(path), "Lee2024_nonmem.ctl")
+  expect_equal(readLines(path), strsplit(ctl, "\n")[[1]])
+  expect_error(tools$mvp_translate(target = "rxode2"), "attachment")
+
   txt <- tools$mvp_load_model(model_file = fixture("run1_mrgsolve.cpp"))
   expect_match(txt, "Model m1 compiled")
   expect_true(file.exists(file.path(out, "run1_mrgsolve_mrgsolve.cpp")))

@@ -2,7 +2,7 @@
 % Please edit documentation in R/translate.R
 \name{mvp_translation_prompt}
 \alias{mvp_translation_prompt}
-\title{Prompts for translating a model to mrgsolve with an AI model}
+\title{Prompts for translating a model with an AI model}
 \usage{
 mvp_translation_prompt(
   file = NULL,
@@ -11,7 +11,8 @@ mvp_translation_prompt(
   ext_file = NULL,
   prompts_path = NULL,
   text = NULL,
-  attachment = NULL
+  attachment = NULL,
+  target = c("mrgsolve", "nonmem", "rxode2")
 )
 }
 \arguments{
@@ -19,7 +20,7 @@ mvp_translation_prompt(
 text file describing the model.}
 
 \item{code, error}{For fixing code instead: the mrgsolve code and the
-compiler's error message (from \code{\link[=mvp_model]{mvp_model()}}).}
+compiler's error message (from \code{\link[=mvp_model]{mvp_model()}}). mrgsolve only.}
 
 \item{ext_file}{For a NONMEM model: its \code{.ext} file (default: found next to
 \code{file}). Its final estimates are added to the prompt, so the translation
@@ -35,17 +36,24 @@ text, e.g. pasted from a paper.}
 AI chat (e.g. \code{"Smith2021.pdf"}). The prompt then asks the AI model to
 translate that attachment, which it reads itself (tables and figures
 included); nothing is read from disk.}
+
+\item{target}{The language to translate to: \code{"mrgsolve"} (default),
+\code{"nonmem"} or \code{"rxode2"}. MVPapp can only load and simulate mrgsolve
+models; NONMEM and rxode2 code is for use elsewhere.}
 }
 \value{
-A list of class \code{mvp_prompt} with \code{system} (the system prompt) and
-\code{user} (the user message, with the file contents or the code and error).
+A list of class \code{mvp_prompt} with \code{system} (the system prompt),
+\code{user} (the user message, with the file contents or the code and error)
+and \code{target}.
 }
 \description{
 The app's AI-translation prompts (from \code{prompts.R}, or your own prompts
 file), filled in for a model file, for a model description given as text, for
 a document attached to an AI chat, or for fixing code that did not compile.
 Use them with any AI model; \code{\link[=mvp_translate]{mvp_translate()}} does the whole loop with an
-'ellmer' chat, and the MCP tools give them to the assistant.
+'ellmer' chat, and the MCP tools give them to the assistant. Translations
+are to mrgsolve by default (the language MVPapp simulates with); the app's
+NONMEM and rxode2 prompts are used with \code{target}.
 }
 \examples{
 ctl <- tempfile(fileext = ".ctl")
@@ -54,6 +62,7 @@ writeLines(c("$PROBLEM one compartment", "$INPUT ID TIME AMT DV", "$SUBROUTINE A
              "$ERROR", "Y = F*(1 + EPS(1))", "$THETA 2 20", "$OMEGA 0.09", "$SIGMA 0.01"), ctl)
 p <- mvp_translation_prompt(ctl)
 cat(substr(p$user, 1, 200))
+p_rx <- mvp_translation_prompt(ctl, target = "rxode2")   # the app's rxode2 prompts
 }
 \seealso{
 \code{\link[=mvp_translate]{mvp_translate()}}
