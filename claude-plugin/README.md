@@ -23,6 +23,9 @@ Settings > Capabilities. Claude then installs MVPapp in its code sandbox with
 others built from GitHub's CRAN mirror; about 2 minutes) and runs the R
 functions there.
 
+Setup for users, and example requests: the article "Calling MVPapp using AI"
+(`vignette("using-ai", package = "MVPapp")`).
+
 **Keep in sync**: `skills/mvpapp/SKILL.md` must be identical to
 `inst/ai/SKILL.md`, and `mvpapp-skill.zip` must match `skills/mvpapp/` (tests
 check both). After changing either, run `source("claude-plugin/build-skill-zip.R")`

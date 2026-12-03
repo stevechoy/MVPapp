@@ -49,7 +49,7 @@ reference:
   contents:
   - mvp_open_in_app
 - title: AI assistants (MCP)
-  desc: Tools for AI assistants such as Claude; see vignette("scripting").
+  desc: Tools for AI assistants such as Claude; see vignette("using-ai").
   contents:
   - mvp_mcp_tools
   - mvp_mcp_config

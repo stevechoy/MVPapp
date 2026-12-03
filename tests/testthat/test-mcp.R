@@ -242,6 +242,8 @@ test_that("the MCP tools prepare and summarise datasets and show populations", {
                             population = list(n = 20, db = "NHANES", seed = 1))
   expect_match(res, "dividing by MW 500")
   expect_match(tools$mvp_population(result_id = "s1"), "Males \\(n = ")
+  per_subject <- tools$mvp_exposures(result_id = "s1", summarise = FALSE)   # with each subject's covariates
+  expect_match(per_subject, "AUC.*AGE.*WT")
   expect_s3_class(tools$mvp_population(result_id = "s1", var = "WT")[[2]], "ellmer::ContentImageInline")
   expect_s3_class(suppressMessages(tools$mvp_plot(result_id = "s1", data_file = f, data_median = TRUE, target_time = 24,
                                                   data_filter = "DOSE in 50, 100"))[[2]], "ellmer::ContentImageInline")

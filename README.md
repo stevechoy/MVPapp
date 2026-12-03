@@ -458,7 +458,7 @@ or access the vignette on this topic in R
 guide on how to set up MVP to use generative AI models to translate any
 document into mrgsolve, rxode2, or NONMEM code.
 
-### Scripting MVPapp and AI assistants
+### Scripting MVPapp
 
 MVPapp’s main features can also be run from R code without the app:
 simulations with your own model or a template (`mvp_model()`,
@@ -471,31 +471,20 @@ the article on [Scripting
 MVPapp](https://stevechoy.github.io/MVPapp/articles/scripting.html)
 (`vignette("scripting", package = "MVPapp")`).
 
-AI assistants such as Claude can run the same analyses from a
-plain-language request. The easiest way to set this up is the MVPapp
-plugin, which adds the MCP server and the assistant guide in one step
-(MVPapp must be installed in R):
+### Calling MVPapp using AI
 
-- Claude app: Customize \> Plugins \> Add \> Add marketplace, enter
-  `stevechoy/MVPapp`, then install **mvpapp**.
-- Claude Code: `claude plugin marketplace add stevechoy/MVPapp`, then
-  `claude plugin install mvpapp@mvpapp`.
-
-For other assistants, `mvp_mcp_config()` prints the MCP server settings.
-
-**No R on your computer?** In the Claude app, Claude can install and run
-MVPapp in its own code sandbox:
-
-1.  Settings \> Capabilities: turn on code execution and file creation
-    (and network access for package sources, if it is off).
-2.  Download
-    [`mvpapp-skill.zip`](https://github.com/stevechoy/MVPapp/raw/master/claude-plugin/mvpapp-skill.zip),
-    then Customize \> Skills \> + \> Create skill \> Upload a skill.
-3.  Ask, e.g. “Use MVPapp to simulate 100 mg QD for a week with a
-    one-compartment model”. The first request in a conversation takes
-    about 2 minutes to set up MVPapp.
-
-Uploaded files go to the provider’s servers: use de-identified data.
+AI assistants such as Claude can run MVPapp for you from a
+plain-language request, e.g. *“Use MVPapp to compare 200 mg once daily
+and 100 mg twice daily in 200 adults. What percentage of patients stay
+above 0.5 mg/L at the trough?”*. No R installation is needed: in the
+Claude app, upload the [MVPapp
+skill](https://github.com/stevechoy/MVPapp/raw/master/claude-plugin/mvpapp-skill.zip)
+once (Customize \> Skills). With R on your computer, install the MVPapp
+plugin in Claude instead (marketplace `stevechoy/MVPapp`). See the
+article on [Calling MVPapp using
+AI](https://stevechoy.github.io/MVPapp/articles/using-ai.html)
+(`vignette("using-ai", package = "MVPapp")`) for the setup and many
+example requests.
 
 ### Providing external models and changing default settings
 

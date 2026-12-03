@@ -23,7 +23,7 @@ analyses can also be run from R code, without the app:
 * **Reproducible reports**: put simulations in an R Markdown or Quarto document.
 * **Many scenarios at once**: loop over doses, populations or parameter values.
 * **AI assistants**: an assistant such as Claude can turn a plain-language request into these
-  function calls, through the MCP server or the skill file described at the end.
+  function calls (see `vignette("using-ai")`).
 
 The functions call the app's own simulation, exposure, plotting and bundle code, so the
 results are the same as in the app.
@@ -110,7 +110,7 @@ you paste in. If code does not compile, the error message of `mvp_model()` shows
 errors. Always check a translated model against its source (parameters, compartments, units)
 before using it.
 
-With an AI assistant connected to MVPapp (see "AI assistants" below), the most convenient
+With an AI assistant connected to MVPapp (see `vignette("using-ai")`), the most convenient
 route is to attach the paper to the conversation and ask for the simulation: the assistant
 reads the paper, tables and figures included, translates it with the app's prompts, and
 simulates. No API key is needed.
@@ -428,95 +428,6 @@ nca[1:3, c("ID", "CMAX", "TMAX", "AUCLST", "LAMZHL")]
 
 ## AI assistants
 
-Because each analysis is a single function call with explicit arguments, an AI assistant can
-run MVPapp for you from a request such as:
-
-> Simulate a 2 compartment model, with a Vc of 10 L, CL of 3 L/h, with a loading dose of 100 mg,
-> followed by 50 mg QW for 12 weeks, sampling every hour, using the NHANES database of children
-> between 6-12 years, with a sample size of 100 patients. Give me the plot and the reproducible
-> bundle.
-
-The assistant can also start from your own model, e.g. "simulate my NONMEM model
-C:/runs/run12.ctl at 200 mg once daily": MVPapp translates it (with nonmem2mrgsolve, or the
-assistant translates it with the app's prompts), compiles it and compares it with the run's
-final estimates before simulating.
-
-The assistant can compare regimens or models, report target attainment, overlay your data
-and, when you want to explore further yourself, open the result in the app.
-
-There are three ways to connect an assistant, from the most to the least convenient. A
-fourth needs no R at all.
-
-**The MVPapp plugin (Claude).** The plugin adds the MCP server and the skill (below) in one
-step; you only need MVPapp installed in R.
-
-- Claude app: Customize > Plugins > Add > Add marketplace, enter `stevechoy/MVPapp`, then
-  install **mvpapp**. It asks for the path to `Rscript` and an output folder.
-- Claude Code: run in a terminal
-
-  ```bash
-  claude plugin marketplace add stevechoy/MVPapp
-  claude plugin install mvpapp@mvpapp
-  ```
-
-On Windows, `Rscript` is usually not on the PATH: give the full path, which
-`MVPapp::mvp_mcp_config()` prints (e.g. `C:/Program Files/R/R-4.5.1/bin/Rscript.exe`).
-
-**MCP server, set up by hand.** `mvp_mcp_server()` starts a
-[Model Context Protocol](https://modelcontextprotocol.io) server (it needs the mcptools and
-ellmer packages) whose tools (`mvp_load_model`, `mvp_simulate`, `mvp_compare`, `mvp_target`,
-`mvp_plot`, `mvp_open_in_app`, ...) wrap the functions above. Compiled models and results stay
-in the server's memory, and plots are returned to the assistant as images. No API key is
-needed for translating models: the assistant translates them itself, with the app's prompts
-(or your own, with `mvp_mcp_server(prompts_path = ...)`). The `mvp_guide` tool gives the
-assistant the skill's advice. `mvp_mcp_config()` prints the settings for your computer:
-
-```{r}
-mvp_mcp_config(output_dir = "~/MVP-outputs")                 # prints the settings
-mvp_mcp_config(output_dir = "~/MVP-outputs", install = TRUE) # adds them to Claude Desktop
-```
-
-For Claude Desktop the settings look like this (`claude_desktop_config.json`):
-
-```json
-{
-  "mcpServers": {
-    "mvpapp": {
-      "command": "Rscript",
-      "args": ["-e", "MVPapp::mvp_mcp_server(output_dir = '~/MVP-outputs')"]
-    }
-  }
-}
-```
-
-and for Claude Code:
-
-```bash
-claude mcp add mvpapp -- Rscript -e "MVPapp::mvp_mcp_server(output_dir = '~/MVP-outputs')"
-```
-
-Files (plots, bundles, data) are written to `output_dir`.
-
-**No R: the skill in the Claude app.** Claude can install MVPapp in its own code sandbox and
-run the R functions there, so users without R (e.g. clinicians) can use MVPapp from a chat.
-Turn on code execution and file creation in Settings > Capabilities, download
-[`mvpapp-skill.zip`](https://github.com/stevechoy/MVPapp/raw/master/claude-plugin/mvpapp-skill.zip) and upload it in Customize > Skills > + > Create skill >
-Upload a skill. The skill includes an installer that works where CRAN is blocked (it uses the
-Ubuntu archives and GitHub); the first request in each conversation takes about 2 minutes to
-set up MVPapp. Opening the app is not possible from a sandbox, and uploaded data go to the
-provider's servers, so use de-identified data.
-
-**Skill file.** Assistants that can run R code themselves can instead use the skill shipped
-with the package (the plugin includes it). It explains how to map a request to these functions
-and which assumptions to state (dosing route, start of maintenance doses, parameters left at
-template values, the weight effects in the templates):
-
-```{r}
-skill <- system.file("ai", "SKILL.md", package = "MVPapp")
-# e.g. for Claude Code, as a personal skill:
-dir.create("~/.claude/skills/mvpapp", recursive = TRUE)
-file.copy(skill, "~/.claude/skills/mvpapp/SKILL.md")
-```
-
-Either way, check the "dosing used" and "parameters used" that the assistant reports against
-what you asked for, as you would check a colleague's simulation.
+An AI assistant such as Claude can run these functions for you from a plain-language request,
+also for users without R. Setup, example requests and the technical details are in
+`vignette("using-ai")` ([Calling MVPapp using AI](https://stevechoy.github.io/MVPapp/articles/using-ai.html)).

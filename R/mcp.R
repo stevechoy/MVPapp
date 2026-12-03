@@ -542,6 +542,12 @@ mvp_mcp_tools <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts_
     function(result_id, var = NULL, start = NULL, end = NULL, summarise = TRUE) {
       x  <- get_result(result_id)
       ex <- mvp_exposures(x, var, start = start, end = end, summarise = isTRUE(summarise))
+      # one row per subject: add the subjects' covariates (weight, age, ...) to relate exposure to them
+      pop <- x$population
+      if (!isTRUE(summarise) && is.data.frame(pop) && ncol(pop) > 1 && "ID" %in% names(ex)) {
+        ex <- cbind(ex, pop[match(ex$ID, pop$ID), setdiff(names(pop), names(ex)), drop = FALSE])
+        rownames(ex) <- NULL
+      }
       mcp_lines(paste0("Exposure metrics of ", ex$.varname[1], " in [", start %||% "start", ", ", end %||% "end",
                        "] (times in model time units):"),
                 mcp_table(ex[setdiff(names(ex), ".varname")]))
@@ -550,7 +556,8 @@ mvp_mcp_tools <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts_
     description = "Exposure metrics (Cmin, Cmax, Cavg, Clast, AUC, Tmax, Tmin) of a result in a time window, e.g. the last dosing interval.",
     arguments = list(result_id = t("Result id, e.g. 's1'"), var = opt_t("Output (default: first output)"),
                      start = opt_n("Window start (model time units)"), end = opt_n("Window end"),
-                     summarise = opt_b("Population results: summary across subjects (default true) instead of one row per subject"))
+                     summarise = opt_b(paste("Population results: summary across subjects (default true); false gives one row",
+                                             "per subject with the subject's covariates (WT, AGE, SEX, ...)")))
   )
 
   tools$plot <- ellmer::tool(
