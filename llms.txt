@@ -469,11 +469,11 @@ MVPapp](https://stevechoy.github.io/MVPapp/articles/scripting.html)
 
 ### Using MVPapp with AI
 
-AI assistants such as Claude can run MVPapp for you from a
-plain-language request, e.g. *“Use MVPapp to compare 200 mg once daily
-and 100 mg twice daily in 200 adults. What percentage of patients stay
-above 0.5 mg/L at the trough?”*. No R installation is needed: in the
-Claude app, upload the [MVPapp
+AI assistants such as Claude can run MVP for you from a plain-language
+request, e.g. *“Use MVP to compare 200 mg once daily and 100 mg twice
+daily in 200 adults. What percentage of patients stay above 0.5 mg/L at
+the trough?”* (MVP and MVPapp both work). No R installation is needed:
+in the Claude app, upload the [MVPapp
 skill](https://github.com/stevechoy/MVPapp/raw/master/claude-plugin/mvpapp-skill.zip)
 once (Customize \> Skills). With R on your computer, install the MVPapp
 plugin in Claude instead (marketplace `stevechoy/MVPapp`). See the
