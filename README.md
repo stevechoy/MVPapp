@@ -60,7 +60,7 @@ internal discussions more efficiently.**
 
 |  | What you need | Start here |
 |----|----|----|
-| **An AI assistant** | An AI chat app that can run code with internet access (e.g. Claude), no R needed; or R with an assistant that supports MCP (e.g. Claude Code, Codex) | [Using MVPapp with AI](https://stevechoy.github.io/MVPapp/articles/using-ai.html) |
+| **An AI assistant** | An AI chat app that can run code with internet access, no R needed; or R with an assistant that supports MCP (e.g. Claude Code, Codex, Antigravity) | [Using MVPapp with AI](https://stevechoy.github.io/MVPapp/articles/using-ai.html) |
 | **The app** | R and MVPapp | Follow the Installation and Getting Started tour below |
 | **R scripts** | R and MVPapp | [Scripting MVPapp](https://stevechoy.github.io/MVPapp/articles/scripting.html) |
 
@@ -477,7 +477,7 @@ AI assistants can run MVP for you from a plain-language request
 > studied: *(paste its DOI or link)*
 
 The results come from MVP itself, with the assumptions the assistant
-made listed for you.
+made listed for you. Setup is simple:
 
 - **No R (an AI chat app with skills):** add the [MVPapp
   skill](https://github.com/stevechoy/MVPapp/raw/master/claude-plugin/mvpapp-skill.zip)
@@ -485,13 +485,25 @@ made listed for you.
   MVP in its own workspace. The skill uses the open [Agent
   Skills](https://agentskills.io) format; it needs an app that can run
   code with internet access, and has been tested with Claude.
+
 - **R on your computer (Claude desktop or Claude Code):** install the
   MVPapp plugin (marketplace `stevechoy/MVPapp`), which adds MVP’s MCP
   server and guide. Results can be opened in the app.
+
 - **Other assistants that support MCP** (e.g. OpenAI Codex, Gemini CLI,
   Cursor): run `MVPapp::mvp_mcp_server()`; `MVPapp::mvp_mcp_config()`
   prints the settings. This needs the optional packages mcptools and
   ellmer.
+
+- **No install usage (prompt-only):** in an AI chat that can run code
+  with internet access, you can also start a conversation by pasting
+  this paragraph before your request:
+
+  ``` text
+  Use MVP (the MVPapp R package) for this. First set it up: run "git clone --depth 1 https://github.com/stevechoy/MVPapp",
+  then "bash MVPapp/claude-plugin/skills/mvpapp/scripts/install_mvpapp.sh", and read
+  MVPapp/claude-plugin/skills/mvpapp/SKILL.md and the reference files it points to, and follow them.
+  ```
 
 See the article on [Using MVPapp with
 AI](https://stevechoy.github.io/MVPapp/articles/using-ai.html)
