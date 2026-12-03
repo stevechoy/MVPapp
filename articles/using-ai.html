@@ -106,45 +106,52 @@ once).</p>
 </tr></thead>
 <tbody>
 <tr class="odd">
-<td>Only the Claude app (no R)</td>
+<td>An AI chat app that supports skills and can run code (e.g. Claude),
+no R</td>
 <td>The MVPapp skill</td>
 <td>2 minutes</td>
 </tr>
 <tr class="even">
-<td>R and MVPapp on your computer, and the Claude desktop app or Claude
+<td>R and MVPapp on your computer, and Claude desktop or Claude
 Code</td>
 <td>The MVPapp plugin</td>
 <td>5 minutes</td>
 </tr>
 <tr class="odd">
-<td>Another assistant (e.g. Codex, Gemini CLI)</td>
-<td>See “Technical details” at the end</td>
+<td>R and MVPapp on your computer, and another assistant that supports
+MCP (e.g. Codex, Gemini CLI, Cursor)</td>
+<td>MVPapp’s MCP server (see “Technical details” at the end)</td>
 <td>10 minutes</td>
 </tr>
 </tbody>
 </table>
 <div class="section level3">
-<h3 id="only-the-claude-app-no-r">Only the Claude app (no R)<a class="anchor" aria-label="anchor" href="#only-the-claude-app-no-r"></a>
+<h3 id="no-r-an-ai-chat-app-with-skills">No R: an AI chat app with skills<a class="anchor" aria-label="anchor" href="#no-r-an-ai-chat-app-with-skills"></a>
 </h3>
-<p>Claude installs MVPapp in its own workspace in the cloud and runs it
-there.</p>
+<p>MVPapp’s skill is a folder in the open <a href="https://agentskills.io" class="external-link">Agent Skills</a> format, so it is not tied
+to one assistant. The assistant installs MVPapp in its own workspace in
+the cloud and runs it there. You need an app that supports skills and
+can run code with internet access (MVPapp is installed from GitHub and
+the Ubuntu package archives). It has been tested with Claude.</p>
 <ol style="list-style-type: decimal">
-<li>In the Claude app, open <strong>Settings &gt; Capabilities</strong>
-and turn on code execution and file creation (“Create and edit
+<li>In the app’s settings, turn on code execution (in Claude:
+<strong>Settings &gt; Capabilities</strong>, “Create and edit
 files”).</li>
 <li>Download <a href="https://github.com/stevechoy/MVPapp/raw/master/claude-plugin/mvpapp-skill.zip" class="external-link"><code>mvpapp-skill.zip</code></a>.</li>
-<li>In the Claude app, go to <strong>Customize &gt; Skills</strong>,
-click <strong>+</strong>, then <strong>Create skill &gt; Upload a
-skill</strong>, and choose the file. Upload the ZIP as it is, not just
-the <code>SKILL.md</code> inside it: it also holds the installer and the
-reference files the skill needs.</li>
+<li>Add it as a skill (in Claude: <strong>Customize &gt;
+Skills</strong>, click <strong>+</strong>, then <strong>Create skill
+&gt; Upload a skill</strong>, and choose the file). Upload the ZIP as it
+is, not just the <code>SKILL.md</code> inside it: it also holds the
+installer and the reference files the skill needs.</li>
 </ol>
 <p>That’s it. The first request in each new conversation takes about 2
-minutes while Claude sets up MVPapp; after that, answers come in
-seconds. Everything runs in Claude’s workspace except opening results in
-the MVPapp app, which needs R on your own computer.</p>
-<p><strong>If your organisation manages Claude</strong> (Team or
-Enterprise plans), an owner controls these settings:</p>
+minutes while the assistant sets up MVPapp; after that, answers come in
+seconds. Everything runs in the assistant’s workspace except opening
+results in the MVPapp app, which needs R on your own computer.</p>
+<p><strong>If your organisation manages the app</strong>, an
+administrator may need to turn on code execution, skills and network
+access, or can add the skill for everyone. In Claude (Team or Enterprise
+plans), an owner controls these settings:</p>
 <ul>
 <li>
 <strong>Organization settings &gt; Plugins &amp; skills &gt;
@@ -166,14 +173,17 @@ conversation by pasting this paragraph before your request:</p>
 <pre class="text"><code>Use MVP (the MVPapp R package) for this. First set it up: run "git clone --depth 1 https://github.com/stevechoy/MVPapp",
 then "bash MVPapp/claude-plugin/skills/mvpapp/scripts/install_mvpapp.sh", and read
 MVPapp/claude-plugin/skills/mvpapp/SKILL.md and the reference files it points to, and follow them.</code></pre>
-<p>Without the skill or this paragraph, Claude does not know how to
-install MVPapp in its workspace and will tell you it cannot run it.</p>
+<p>Without the skill or this paragraph, the assistant does not know how
+to install MVPapp in its workspace and will tell you it cannot run
+it.</p>
 </div>
 <div class="section level3">
 <h3 id="r-and-mvpapp-on-your-computer">R and MVPapp on your computer<a class="anchor" aria-label="anchor" href="#r-and-mvpapp-on-your-computer"></a>
 </h3>
-<p>MVPapp then runs on your own computer: your files stay there, and
-Claude can open results in the MVPapp app for you.</p>
+<p>MVPapp then runs on your own computer: your files stay there, and the
+assistant can open results in the MVPapp app for you. The assistant
+connects to MVPapp’s tools through the Model Context Protocol (MCP). For
+Claude, the MVPapp plugin sets this up:</p>
 <ul>
 <li>
 <strong>Claude desktop app</strong>: go to <strong>Customize &gt;
@@ -189,7 +199,9 @@ the Claude desktop app.</li>
 <code>claude plugin marketplace add stevechoy/MVPapp</code>, then
 <code>claude plugin install mvpapp@mvpapp</code>.</li>
 </ul>
-<p>The MVPapp tools need the optional packages mcptools and ellmer:
+<p>For other assistants that support MCP (e.g. OpenAI Codex, Gemini CLI,
+Cursor), see “Technical details” at the end. The MVPapp tools need the
+optional packages mcptools and ellmer:
 <code>install.packages(c("mcptools", "ellmer"))</code>.</p>
 </div>
 </div>
@@ -286,9 +298,9 @@ from the study (with the section or table), the simulation, and a
 comparison with the exposures the paper reports. Open-access papers work
 best. For a paywalled paper, it works only if your computer has access
 to it; otherwise the assistant asks you to attach the PDF and the
-supplementary files. In the Claude app without R, allow
-<code>www.ebi.ac.uk</code> (Europe PMC) in the network settings
-first.</p>
+supplementary files. When MVPapp runs in the assistant’s workspace (no
+R), allow <code>www.ebi.ac.uk</code> (Europe PMC) in the app’s network
+settings first.</p>
 </div>
 <div class="section level3">
 <h3 id="start-from-a-model-you-already-have">Start from a model you already have<a class="anchor" aria-label="anchor" href="#start-from-a-model-you-already-have"></a>
@@ -428,19 +440,23 @@ and have it checked by a pharmacometrician.</li>
 </h2>
 <ul>
 <li>
-<strong>Data</strong>: in the Claude app without R, files you attach
-and the results are processed on the provider’s servers. Use
-de-identified data only. With MVPapp on your computer, your files stay
-there.</li>
+<strong>Data</strong>: when MVPapp runs in the assistant’s workspace
+(no R), files you attach and the results are processed on the provider’s
+servers. Use de-identified data only. With MVPapp on your computer, your
+files stay there.</li>
 <li>
 <strong>Publications</strong>: papers are downloaded from Europe PMC
 (open access) or the publisher, under your access. Check that the model
 and the study design were read correctly.</li>
 <li>
-<strong>Assistants</strong>: these instructions are for Claude.
-Other assistants that can connect to MCP tools (e.g. OpenAI Codex,
-Gemini CLI) can use MVPapp on your computer (see below); the ChatGPT and
-Gemini chat apps cannot connect to it.</li>
+<strong>Assistants</strong>: the skill and the MCP tools follow open
+standards (Agent Skills, MCP) and are not tied to one assistant, but
+they have been tested with Claude. The skill needs an app that supports
+skills and can run code with internet access; the MCP tools need an
+assistant that can start a local MCP server (e.g. Claude desktop, Claude
+Code, OpenAI Codex, Gemini CLI, Cursor). Chat apps that only connect to
+remote MCP servers cannot use the tools on your computer, but may still
+use the skill.</li>
 <li>
 <strong>The app</strong>: opening results in the MVPapp app needs
 MVPapp on your computer.</li>
@@ -453,17 +469,18 @@ MVPapp on your computer.</li>
 support other users.</p>
 <p><strong>How it works.</strong> MVPapp’s analyses are R functions (see
 <code><a href="../articles/scripting.html">vignette("scripting")</a></code>). An assistant reaches them in one of
-two ways: it runs R code itself, guided by MVPapp’s skill file (in the
-Claude app, in Claude’s workspace), or it calls MVPapp’s tools through
-the <a href="https://modelcontextprotocol.io" class="external-link">Model Context Protocol</a>
-(MCP), served by R on your computer with <code><a href="../reference/mvp_mcp_tools.html">mvp_mcp_server()</a></code>.
-The tools (<code>mvp_load_model</code>, <code>mvp_simulate</code>,
-<code>mvp_compare</code>, <code>mvp_target</code>,
-<code>mvp_plot</code>, <code>mvp_open_in_app</code>, …) wrap the same
-functions; plots are returned to the assistant as images, and files are
-written to <code>output_dir</code>. No API key is needed for translating
-models: the assistant translates them itself with the app’s prompts (or
-your own, with <code>mvp_mcp_server(prompts_path = ...)</code>). The
+two ways: it runs R code itself, guided by MVPapp’s skill file (in a
+chat app, in the app’s own workspace), or it calls MVPapp’s tools
+through the <a href="https://modelcontextprotocol.io" class="external-link">Model Context
+Protocol</a> (MCP), served by R on your computer with
+<code><a href="../reference/mvp_mcp_tools.html">mvp_mcp_server()</a></code>. The tools (<code>mvp_load_model</code>,
+<code>mvp_simulate</code>, <code>mvp_compare</code>,
+<code>mvp_target</code>, <code>mvp_plot</code>,
+<code>mvp_open_in_app</code>, …) wrap the same functions; plots are
+returned to the assistant as images, and files are written to
+<code>output_dir</code>. No API key is needed for translating models:
+the assistant translates them itself with the app’s prompts (or your
+own, with <code>mvp_mcp_server(prompts_path = ...)</code>). The
 <code>mvp_guide</code> tool gives the assistant the skill’s advice.</p>
 <p><strong>Settings for your computer.</strong>
 <code><a href="../reference/mvp_mcp_config.html">mvp_mcp_config()</a></code> prints them, with the full path to

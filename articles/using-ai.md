@@ -28,31 +28,37 @@ once).
 
 | What you have | What to set up | Time |
 |----|----|----|
-| Only the Claude app (no R) | The MVPapp skill | 2 minutes |
-| R and MVPapp on your computer, and the Claude desktop app or Claude Code | The MVPapp plugin | 5 minutes |
-| Another assistant (e.g. Codex, Gemini CLI) | See “Technical details” at the end | 10 minutes |
+| An AI chat app that supports skills and can run code (e.g. Claude), no R | The MVPapp skill | 2 minutes |
+| R and MVPapp on your computer, and Claude desktop or Claude Code | The MVPapp plugin | 5 minutes |
+| R and MVPapp on your computer, and another assistant that supports MCP (e.g. Codex, Gemini CLI, Cursor) | MVPapp’s MCP server (see “Technical details” at the end) | 10 minutes |
 
-### Only the Claude app (no R)
+### No R: an AI chat app with skills
 
-Claude installs MVPapp in its own workspace in the cloud and runs it
-there.
+MVPapp’s skill is a folder in the open [Agent
+Skills](https://agentskills.io) format, so it is not tied to one
+assistant. The assistant installs MVPapp in its own workspace in the
+cloud and runs it there. You need an app that supports skills and can
+run code with internet access (MVPapp is installed from GitHub and the
+Ubuntu package archives). It has been tested with Claude.
 
-1.  In the Claude app, open **Settings \> Capabilities** and turn on
-    code execution and file creation (“Create and edit files”).
+1.  In the app’s settings, turn on code execution (in Claude: **Settings
+    \> Capabilities**, “Create and edit files”).
 2.  Download
     [`mvpapp-skill.zip`](https://github.com/stevechoy/MVPapp/raw/master/claude-plugin/mvpapp-skill.zip).
-3.  In the Claude app, go to **Customize \> Skills**, click **+**, then
-    **Create skill \> Upload a skill**, and choose the file. Upload the
-    ZIP as it is, not just the `SKILL.md` inside it: it also holds the
-    installer and the reference files the skill needs.
+3.  Add it as a skill (in Claude: **Customize \> Skills**, click **+**,
+    then **Create skill \> Upload a skill**, and choose the file).
+    Upload the ZIP as it is, not just the `SKILL.md` inside it: it also
+    holds the installer and the reference files the skill needs.
 
 That’s it. The first request in each new conversation takes about 2
-minutes while Claude sets up MVPapp; after that, answers come in
-seconds. Everything runs in Claude’s workspace except opening results in
-the MVPapp app, which needs R on your own computer.
+minutes while the assistant sets up MVPapp; after that, answers come in
+seconds. Everything runs in the assistant’s workspace except opening
+results in the MVPapp app, which needs R on your own computer.
 
-**If your organisation manages Claude** (Team or Enterprise plans), an
-owner controls these settings:
+**If your organisation manages the app**, an administrator may need to
+turn on code execution, skills and network access, or can add the skill
+for everyone. In Claude (Team or Enterprise plans), an owner controls
+these settings:
 
 - **Organization settings \> Plugins & skills \> Policy**: “Cloud code
   execution and file creation” and “Skills” must be on. Users can upload
@@ -76,13 +82,15 @@ then "bash MVPapp/claude-plugin/skills/mvpapp/scripts/install_mvpapp.sh", and re
 MVPapp/claude-plugin/skills/mvpapp/SKILL.md and the reference files it points to, and follow them.
 ```
 
-Without the skill or this paragraph, Claude does not know how to install
-MVPapp in its workspace and will tell you it cannot run it.
+Without the skill or this paragraph, the assistant does not know how to
+install MVPapp in its workspace and will tell you it cannot run it.
 
 ### R and MVPapp on your computer
 
-MVPapp then runs on your own computer: your files stay there, and Claude
-can open results in the MVPapp app for you.
+MVPapp then runs on your own computer: your files stay there, and the
+assistant can open results in the MVPapp app for you. The assistant
+connects to MVPapp’s tools through the Model Context Protocol (MCP). For
+Claude, the MVPapp plugin sets this up:
 
 - **Claude desktop app**: go to **Customize \> Plugins \> Add \> Add
   marketplace**, enter `stevechoy/MVPapp`, then install **mvpapp**. When
@@ -95,7 +103,9 @@ can open results in the MVPapp app for you.
 - **Claude Code**: run `claude plugin marketplace add stevechoy/MVPapp`,
   then `claude plugin install mvpapp@mvpapp`.
 
-The MVPapp tools need the optional packages mcptools and ellmer:
+For other assistants that support MCP (e.g. OpenAI Codex, Gemini CLI,
+Cursor), see “Technical details” at the end. The MVPapp tools need the
+optional packages mcptools and ellmer:
 `install.packages(c("mcptools", "ellmer"))`.
 
 ## Example requests
@@ -175,8 +185,8 @@ the study (with the section or table), the simulation, and a comparison
 with the exposures the paper reports. Open-access papers work best. For
 a paywalled paper, it works only if your computer has access to it;
 otherwise the assistant asks you to attach the PDF and the supplementary
-files. In the Claude app without R, allow `www.ebi.ac.uk` (Europe PMC)
-in the network settings first.
+files. When MVPapp runs in the assistant’s workspace (no R), allow
+`www.ebi.ac.uk` (Europe PMC) in the app’s network settings first.
 
 ### Start from a model you already have
 
@@ -279,16 +289,21 @@ Treat the assistant like a capable colleague whose work you review:
 
 ## Privacy and limits
 
-- **Data**: in the Claude app without R, files you attach and the
-  results are processed on the provider’s servers. Use de-identified
-  data only. With MVPapp on your computer, your files stay there.
+- **Data**: when MVPapp runs in the assistant’s workspace (no R), files
+  you attach and the results are processed on the provider’s servers.
+  Use de-identified data only. With MVPapp on your computer, your files
+  stay there.
 - **Publications**: papers are downloaded from Europe PMC (open access)
   or the publisher, under your access. Check that the model and the
   study design were read correctly.
-- **Assistants**: these instructions are for Claude. Other assistants
-  that can connect to MCP tools (e.g. OpenAI Codex, Gemini CLI) can use
-  MVPapp on your computer (see below); the ChatGPT and Gemini chat apps
-  cannot connect to it.
+- **Assistants**: the skill and the MCP tools follow open standards
+  (Agent Skills, MCP) and are not tied to one assistant, but they have
+  been tested with Claude. The skill needs an app that supports skills
+  and can run code with internet access; the MCP tools need an assistant
+  that can start a local MCP server (e.g. Claude desktop, Claude Code,
+  OpenAI Codex, Gemini CLI, Cursor). Chat apps that only connect to
+  remote MCP servers cannot use the tools on your computer, but may
+  still use the skill.
 - **The app**: opening results in the MVPapp app needs MVPapp on your
   computer.
 
@@ -300,7 +315,7 @@ other users.
 **How it works.** MVPapp’s analyses are R functions (see
 [`vignette("scripting")`](https://stevechoy.github.io/MVPapp/articles/scripting.md)).
 An assistant reaches them in one of two ways: it runs R code itself,
-guided by MVPapp’s skill file (in the Claude app, in Claude’s
+guided by MVPapp’s skill file (in a chat app, in the app’s own
 workspace), or it calls MVPapp’s tools through the [Model Context
 Protocol](https://modelcontextprotocol.io) (MCP), served by R on your
 computer with

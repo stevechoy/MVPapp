@@ -141,17 +141,17 @@
 - MCP server for AI assistants:
   [`mvp_mcp_server()`](https://stevechoy.github.io/MVPapp/reference/mvp_mcp_tools.md)
   (with the ‘mcptools’ and ‘ellmer’ packages, both optional) lets an
-  assistant such as Claude Desktop or Claude Code load models
-  (templates, mrgsolve code or files, NONMEM control streams and model
-  descriptions, including a paper or NONMEM control stream attached to
-  the conversation, which the assistant reads and translates with the
-  app’s prompts, without an API key, and returns as a compiled mrgsolve
-  `.cpp` file; file types follow the app’s conventions, e.g. `.ctl`,
-  `.mod` and `.lst` are NONMEM and `.cpp` is mrgsolve code), simulate,
-  run sensitivity analyses and NCA, compare simulations, report target
-  attainment, open results in the app, and return plots (as images),
-  data and reproducible bundles. Translated NONMEM models are compared
-  with the run’s final estimates.
+  assistant that supports MCP (e.g. Claude Desktop, Claude Code, OpenAI
+  Codex) load models (templates, mrgsolve code or files, NONMEM control
+  streams and model descriptions, including a paper or NONMEM control
+  stream attached to the conversation, which the assistant reads and
+  translates with the app’s prompts, without an API key, and returns as
+  a compiled mrgsolve `.cpp` file; file types follow the app’s
+  conventions, e.g. `.ctl`, `.mod` and `.lst` are NONMEM and `.cpp` is
+  mrgsolve code), simulate, run sensitivity analyses and NCA, compare
+  simulations, report target attainment, open results in the app, and
+  return plots (as images), data and reproducible bundles. Translated
+  NONMEM models are compared with the run’s final estimates.
   [`mvp_mcp_tools()`](https://stevechoy.github.io/MVPapp/reference/mvp_mcp_tools.md)
   returns the tools for use with an ‘ellmer’ chat, and
   [`mvp_mcp_config()`](https://stevechoy.github.io/MVPapp/reference/mvp_mcp_config.md)
@@ -177,10 +177,11 @@
   with the study’s dosing, patients and sampling schedule as defaults.
   Model files can now also be Word documents (`.docx`),
   e.g. supplementary NONMEM code.
-- No R needed: the skill (`claude-plugin/mvpapp-skill.zip`, to upload in
-  the Claude app) includes an installer that sets up R and MVPapp in an
-  AI assistant’s code sandbox, also where CRAN is blocked, so users
-  without R can run MVPapp from a chat.
+- No R needed: the skill (`claude-plugin/mvpapp-skill.zip`, in the open
+  Agent Skills format, e.g. to upload in the Claude app) includes an
+  installer that sets up R and MVPapp in an AI assistant’s code sandbox,
+  also where CRAN is blocked, so users without R can run MVPapp from a
+  chat.
 - Claude plugin: the GitHub repository is a Claude plugin marketplace.
   The `mvpapp` plugin adds the MCP server and the skill in one step
   (Claude app: Customize \> Plugins \> Add marketplace
