@@ -123,3 +123,47 @@ test_that("a simulation becomes an app session (open in app)", {
   expect_true(any(grepl("load_session_file(session_file)", app, fixed = TRUE)))
   expect_true(any(grepl("suspendWhenHidden = FALSE", app, fixed = TRUE)))
 })
+
+test_that("a comparison gets one reproducible bundle that redraws it", {
+  skip_on_cran() # compiles mrgsolve models
+  mod <- mvp_model("1cmt_abs")
+  pop <- mvp_population(30, db = "NHANES", seed = 5)
+  qd  <- mvp_simulate(mod, dose = mvp_dose(200, ii = 24, n = 3), times = mvp_times(72, 1), population = pop, seed = 2)
+  bid <- mvp_simulate(mod, dose = mvp_dose(100, ii = 12, n = 6), times = mvp_times(72, 1), population = pop, seed = 2)
+  zip_file <- tempfile(fileext = ".zip")
+  expect_identical(mvp_bundle(list("200 mg QD" = qd, "100 mg BID" = bid), zip_file, start = 48, end = 72,
+                              target = 0.5, at = c(48, 72)), zip_file)
+  dir <- tempfile(); utils::unzip(zip_file, exdir = dir)
+  expect_setequal(list.files(dir), c("1_200_mg_QD", "2_100_mg_BID", "compare.R", "README.txt"))
+  for (f in c("1_200_mg_QD", "2_100_mg_BID")) {
+    expect_true(all(c("model.cpp", "simulation.R", "covariate_db.rds") %in% list.files(file.path(dir, f))))
+  }
+  readme <- readLines(file.path(dir, "README.txt"))
+  expect_true(any(grepl("200 mg QD: 30 subjects; dosing: 200 x3 every 24", readme, fixed = TRUE)))
+  expect_true(any(grepl("Virtual subjects: the same for all", readme, fixed = TRUE)))
+  # compare.R, run on its own (only mrgsolve, dplyr, ggplot2), gives MVPapp's numbers
+  res <- tempfile(fileext = ".rds")
+  code <- sprintf("setwd('%s'); pdf(NULL); suppressMessages(source('compare.R')); saveRDS(list(ex = as.data.frame(exposure_summary), above = as.data.frame(above)), '%s')",
+                  gsub("\\\\", "/", dir), gsub("\\\\", "/", res))
+  status <- system2(file.path(R.home("bin"), "Rscript"), c("-e", shQuote(code)), stdout = FALSE, stderr = FALSE)
+  expect_equal(status, 0)
+  out <- readRDS(res)
+  tab <- mvp_compare("200 mg QD" = qd, "100 mg BID" = bid, type = "table", start = 48, end = 72)
+  for (m in c("AUC", "Cmax", "Cmin", "Cavg")) {
+    expect_equal(out$ex[[paste0(m, "_median")]], tab$median[tab$metric == m], tolerance = 1e-3, label = m)
+  }
+  tg <- mvp_target(list("200 mg QD" = qd, "100 mg BID" = bid), target = 0.5, at = c(48, 72))
+  expect_equal(out$above$n_above, tg$n_above)
+  # different models: the README says what differs
+  bid2 <- mvp_simulate(mvp_model("1cmt_abs", params = list(CL = 4)), dose = mvp_dose(100, ii = 12, n = 6),
+                       times = mvp_times(72, 1))
+  zip2 <- tempfile(fileext = ".zip")
+  mvp_bundle(list(qd, bid2), zip2)
+  dir2 <- tempfile(); utils::unzip(zip2, exdir = dir2)
+  r2 <- readLines(file.path(dir2, "README.txt"))
+  expect_true(any(grepl("Parameters that differ: CL", r2, fixed = TRUE)))
+  expect_true(any(grepl("Virtual subjects: differ", r2, fixed = TRUE)))
+  expect_true(any(grepl("1_Model_1/", r2, fixed = TRUE)))
+  expect_error(mvp_bundle(list(qd), tempfile(fileext = ".zip")), "at least two")
+  expect_error(mvp_bundle(list(a = qd, b = bid), tempfile(fileext = ".zip"), var = "NOPE"), "not an output")
+})

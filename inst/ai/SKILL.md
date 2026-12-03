@@ -203,6 +203,7 @@ When the user gives a link, a DOI or a PubMed (Central) id for a published model
 | "use the covariates of my dataset" | `mvp_population(n, data = d, data_columns = c("WT", "CRCL"))` (MCP: `data_file`, `data_columns`) |
 | "compare 50 mg and 100 mg", "Model 1 vs Model 2" | one simulation each, then `mvp_compare("50 mg" = s1, "100 mg" = s2)` |
 | "% of patients with trough above 2 mg/L" | `mvp_target(sim, target = 2, at = <trough times>)` or `metric = "Cmin"` with a window |
+| "give me the bundle" after a comparison | one bundle for all compared simulations: `mvp_bundle(list("200 mg QD" = s1, "100 mg BID" = s2), file, start = ..., end = ..., target = ...)` (MCP: `mvp_bundle(result_ids, names, ...)`) with the same names and settings as the comparison |
 | "overlay my data" | `mvp_plot(sim, observed = d)` (MCP: `data_file`) |
 | "only the plasma data", "colour by dose", "with the median" | `observed_cmt = 2`, `observed_color = "DOSE"`, `observed_median = TRUE` (MCP: `data_cmt`, `data_color`, `data_median`) |
 | "only the 100 mg arm" (a dataset) | `mvp_data(d, DOSE == 100)` (MCP: `filter: "DOSE == 100"`) |
@@ -278,6 +279,8 @@ mvp_exposures(sim, "CP", start = 12 * 168, end = 13 * 168, summarise = TRUE)
 p <- mvp_plot(sim, "CP")                          # median and 95% interval
 ggplot2::ggsave("cp_children.png", p, width = 8, height = 5)
 mvp_bundle(sim, "cp_children_bundle.zip")         # model.cpp + standalone simulation.R
+# after a comparison: one bundle, a folder per simulation and compare.R that redraws the comparison
+# mvp_bundle(list("200 mg QD" = s1, "100 mg BID" = s2), "comparison.zip", start = 144, end = 168, target = 0.5)
 ```
 
 Other analyses:
@@ -329,7 +332,7 @@ blocks. The MCP tool `mvp_open_in_app` starts it in a separate process and does 
 | `mvp_open_in_app` | opens the app in the user's browser with a result (and a second as Model 2) | needs the user's desktop; tell them it takes a few seconds |
 | `mvp_fetch_paper` | a publication's text and supplementary model files, saved and classified | `source`: DOI, PMC id, PubMed id, or link; then `mvp_load_model(model_file = ...)` |
 | `mvp_guide` | this guide | read it once if you have not seen it |
-| `mvp_bundle`, `mvp_save_data` | zip / CSV in the server's output folder | |
+| `mvp_bundle`, `mvp_save_data` | zip / CSV in the server's output folder | after a comparison: one bundle with `result_ids`, `names` and the comparison's `var`, `start`, `end`, `target`, `at` |
 | `mvp_prepare_data` | prepares (and filters) a CSV as the app's Data Input page; returns the new file and its columns | `filter: "DOSE == 100 & CMT == 2"` (also `in`, `not in`, `!=`, `<`, ...) |
 | `mvp_data_summary` | summary statistics of a CSV file | `columns`, `filter` |
 | `mvp_nca`, `mvp_plot_dataset` | NCA and plots of a CSV file | `kind: general/individual/correlation/histogram`; `filter` |

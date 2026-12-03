@@ -621,16 +621,41 @@ mvp_mcp_tools <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts_
   )
 
   tools$bundle <- ellmer::tool(
-    function(result_id, file_name = NULL) {
-      path <- mcp_output_path(output_dir, file_name, paste0(result_id, "_bundle"), "zip")
-      mvp_bundle(get_result(result_id), path)
-      paste0("Reproducible bundle saved to ", path, ". It holds model.cpp, simulation.R (a standalone mrgsolve script ",
-             "with all settings), the covariates (population runs) and a README. Population results match the ",
-             "bundle to 5 significant digits (MVPapp rounds population output on purpose).")
+    function(result_id = NULL, result_ids = NULL, names = NULL, var = NULL, start = NULL, end = NULL,
+             target = NULL, at = NULL, file_name = NULL) {
+      ids <- unique(c(result_id, unlist(mcp_vector(result_ids))))
+      if (!length(ids)) stop("Give `result_id` (one simulation) or `result_ids` (a comparison).", call. = FALSE)
+      if (length(ids) == 1) {
+        path <- mcp_output_path(output_dir, file_name, paste0(ids, "_bundle"), "zip")
+        mvp_bundle(get_result(ids), path)
+        return(paste0("Reproducible bundle saved to ", path, ". It holds model.cpp, simulation.R (a standalone mrgsolve ",
+                      "script with all settings), the covariates (population runs) and a README. Population results match ",
+                      "the bundle to 5 significant digits (MVPapp rounds population output on purpose)."))
+      }
+      sims <- lapply(ids, get_result)
+      labels <- unlist(mcp_vector(names))
+      names(sims) <- if (length(labels) == length(ids)) labels else ids
+      path <- mcp_output_path(output_dir, file_name, paste0("compare_", paste(ids, collapse = "_"), "_bundle"), "zip")
+      mvp_bundle(sims, path, var = var, start = start, end = end, target = target,
+                 at = if (length(at)) as.numeric(unlist(at)))
+      paste0("Comparison bundle saved to ", path, ": one folder per simulation (", paste(names(sims), collapse = ", "),
+             "), each with its standalone model.cpp and simulation.R, and compare.R, which runs them and redraws the ",
+             "comparison (profiles, exposure table", if (!is.null(target)) ", % above the target" else "",
+             "). The README says what differs between the simulations.")
     },
     name = "mvp_bundle",
-    description = "Write the reproducible bundle (.zip with standalone R code) of an mvp_simulate result.",
-    arguments = list(result_id = t("Result id of an mvp_simulate result"), file_name = opt_t("File name"))
+    description = paste("Write the reproducible bundle (.zip with standalone R code) of a simulation, or of several",
+                        "simulations that were compared (one bundle with a folder each and a compare.R that redraws the",
+                        "comparison). For a comparison, give all its result_ids, the same names, and the comparison",
+                        "settings you used (var, start/end window, target and at)."),
+    arguments = list(result_id = opt_t("Result id of one mvp_simulate result"),
+                     result_ids = ellmer::type_array(t(), "Several result ids, for a comparison bundle", required = FALSE),
+                     names = ellmer::type_array(t(), "Labels for result_ids, e.g. ['200 mg QD', '100 mg BID']", required = FALSE),
+                     var = opt_t("Comparison: output to compare (default: first output)"),
+                     start = opt_n("Comparison: exposure window start (model time units)"), end = opt_n("Window end"),
+                     target = opt_n("Comparison: target value"),
+                     at = ellmer::type_array(n(), "Comparison: times to count subjects above the target (default: last time)", required = FALSE),
+                     file_name = opt_t("File name"))
   )
 
   tools$nca <- ellmer::tool(

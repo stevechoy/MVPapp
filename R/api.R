@@ -1013,22 +1013,42 @@ mvp_exposures <- function(x, var = NULL, start = NULL, end = NULL, summarise = F
 #'
 #' Writes the app's reproducible bundle (".zip": the model code, a standalone
 #' `simulation.R` script, the dosing events and, for a population, the
-#' covariates) for a simulation from [mvp_simulate()].
+#' covariates) for a simulation from [mvp_simulate()]. Give several
+#' simulations (e.g. two regimens or two models that were compared) to get one
+#' bundle for all of them: a folder per simulation with its own standalone
+#' bundle, a `compare.R` script that runs them and redraws the comparison
+#' (profiles, exposure table, percentage above a target), and a README that
+#' says how the simulations differ.
 #'
-#' @param x An `mvp_sim` object from [mvp_simulate()].
+#' @param x An `mvp_sim` object from [mvp_simulate()], or a named list of them
+#'   (as for [mvp_compare()]; unnamed ones become "Model 1", "Model 2", ...).
 #' @param file Path of the `.zip` file to write (required; nothing is written
 #'   by default).
+#' @param var,start,end,target,at Several simulations only: the comparison that
+#'   `compare.R` redraws: the output (default: the first output), the exposure
+#'   window (default: the whole simulation), a target value and the times at
+#'   which to count subjects above it (default: the last sampling time).
 #'
 #' @returns Invisibly, `file`.
+#' @seealso [mvp_compare()], [mvp_target()]
 #' @examples
 #' \donttest{
 #' if (interactive()) {
-#'   sim <- mvp_simulate(mvp_model("1cmt"), dose = mvp_dose(100), times = mvp_times(24))
+#'   mod <- mvp_model("1cmt")
+#'   sim <- mvp_simulate(mod, dose = mvp_dose(100), times = mvp_times(24))
 #'   mvp_bundle(sim, file.path(tempdir(), "scenario.zip"))
+#'
+#'   qd  <- mvp_simulate(mod, dose = mvp_dose(200, ii = 24, n = 7), times = mvp_times(168), population = 50)
+#'   bid <- mvp_simulate(mod, dose = mvp_dose(100, ii = 12, n = 14), times = mvp_times(168), population = 50)
+#'   mvp_bundle(list("200 mg QD" = qd, "100 mg BID" = bid), file.path(tempdir(), "comparison.zip"),
+#'              start = 144, end = 168, target = 0.5)
 #' }
 #' }
 #' @export
-mvp_bundle <- function(x, file) {
+mvp_bundle <- function(x, file, var = NULL, start = NULL, end = NULL, target = NULL, at = NULL) {
+  if (!inherits(x, "mvp_sim") && is.list(x)) {
+    return(bundle_comparison(x, file, var = var, start = start, end = end, target = target, at = at))
+  }
   if (!inherits(x, "mvp_sim") || !x$type %in% c("typical", "population")) {
     stop("`x` must be a result of mvp_simulate().", call. = FALSE)
   }

@@ -4,13 +4,27 @@
 \alias{mvp_bundle}
 \title{Reproducible bundle}
 \usage{
-mvp_bundle(x, file)
+mvp_bundle(
+  x,
+  file,
+  var = NULL,
+  start = NULL,
+  end = NULL,
+  target = NULL,
+  at = NULL
+)
 }
 \arguments{
-\item{x}{An \code{mvp_sim} object from \code{\link[=mvp_simulate]{mvp_simulate()}}.}
+\item{x}{An \code{mvp_sim} object from \code{\link[=mvp_simulate]{mvp_simulate()}}, or a named list of them
+(as for \code{\link[=mvp_compare]{mvp_compare()}}; unnamed ones become "Model 1", "Model 2", ...).}
 
 \item{file}{Path of the \code{.zip} file to write (required; nothing is written
 by default).}
+
+\item{var, start, end, target, at}{Several simulations only: the comparison that
+\code{compare.R} redraws: the output (default: the first output), the exposure
+window (default: the whole simulation), a target value and the times at
+which to count subjects above it (default: the last sampling time).}
 }
 \value{
 Invisibly, \code{file}.
@@ -18,13 +32,27 @@ Invisibly, \code{file}.
 \description{
 Writes the app's reproducible bundle (".zip": the model code, a standalone
 \code{simulation.R} script, the dosing events and, for a population, the
-covariates) for a simulation from \code{\link[=mvp_simulate]{mvp_simulate()}}.
+covariates) for a simulation from \code{\link[=mvp_simulate]{mvp_simulate()}}. Give several
+simulations (e.g. two regimens or two models that were compared) to get one
+bundle for all of them: a folder per simulation with its own standalone
+bundle, a \code{compare.R} script that runs them and redraws the comparison
+(profiles, exposure table, percentage above a target), and a README that
+says how the simulations differ.
 }
 \examples{
 \donttest{
 if (interactive()) {
-  sim <- mvp_simulate(mvp_model("1cmt"), dose = mvp_dose(100), times = mvp_times(24))
+  mod <- mvp_model("1cmt")
+  sim <- mvp_simulate(mod, dose = mvp_dose(100), times = mvp_times(24))
   mvp_bundle(sim, file.path(tempdir(), "scenario.zip"))
+
+  qd  <- mvp_simulate(mod, dose = mvp_dose(200, ii = 24, n = 7), times = mvp_times(168), population = 50)
+  bid <- mvp_simulate(mod, dose = mvp_dose(100, ii = 12, n = 14), times = mvp_times(168), population = 50)
+  mvp_bundle(list("200 mg QD" = qd, "100 mg BID" = bid), file.path(tempdir(), "comparison.zip"),
+             start = 144, end = 168, target = 0.5)
 }
 }
+}
+\seealso{
+\code{\link[=mvp_compare]{mvp_compare()}}, \code{\link[=mvp_target]{mvp_target()}}
 }

@@ -193,6 +193,8 @@ If MVPapp runs on your computer, give the file's location instead of attaching i
 
 > Give me a file that a pharmacometrician can use to reproduce this simulation.
 
+> Give me one file that reproduces this comparison.
+
 > Save the simulated concentrations as a CSV file.
 
 > Open both regimens in the MVPapp app so I can keep exploring. _(R on your computer only.)_

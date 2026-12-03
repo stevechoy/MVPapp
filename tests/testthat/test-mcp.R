@@ -203,6 +203,11 @@ test_that("the MCP tools compare results, give target attainment and the guide",
   tools$mvp_simulate(model_id = "m1", doses = list(amt = list(100), ii = list(24), n = list(3)), end = 72, population = pop)
   expect_match(tools$mvp_target(result_ids = list("s1", "s2"), target = 1, at = list(48, 72)), "n_above")
   expect_match(tools$mvp_compare(result_ids = list("s1", "s2"), names = list("50 mg", "100 mg"), type = "table"), "100 mg")
+  b <- tools$mvp_bundle(result_ids = list("s1", "s2"), names = list("50 mg", "100 mg"), start = 48, end = 72, target = 1)
+  expect_match(b, "Comparison bundle saved to .*compare_s1_s2_bundle.zip")
+  expect_match(b, "% above the target", fixed = TRUE)
+  expect_match(tools$mvp_bundle(result_id = "s1"), "^Reproducible bundle saved to")
+  expect_error(tools$mvp_bundle(), "Give `result_id`")
   pdf(NULL); on.exit(grDevices::dev.off(), add = TRUE)
   expect_s3_class(tools$mvp_compare(result_ids = list("s1", "s2"))[[2]], "ellmer::ContentImageInline")
   expect_s3_class(tools$mvp_compare(result_ids = list("s1", "s2"), type = "exposure", metric = "Cmin")[[2]],

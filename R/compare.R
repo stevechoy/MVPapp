@@ -231,3 +231,165 @@ mvp_target <- function(x, target, var = NULL, at = NULL, metric = NULL, start = 
   rownames(out) <- NULL
   out
 }
+
+#-------------------------------------------------------------------------------
+# One reproducible bundle for several simulations (a comparison)
+#-------------------------------------------------------------------------------
+
+# Values as R code for the generated script
+r_code <- function(x) if (is.null(x)) "NULL" else paste(deparse(x, width.cutoff = 500L), collapse = "")
+
+# What differs between the simulations, for the README
+describe_differences <- function(sims) {
+  lines <- character()
+  dose_txt <- function(x) {
+    d <- x$dose
+    if (is.null(d) || !nrow(d)) return("events table given directly")
+    paste(apply(d, 1, function(r) paste0(trimws(r[["amt"]]), " x", trimws(r[["n"]]),
+                                         if (as.numeric(r[["n"]]) > 1) paste0(" every ", trimws(r[["ii"]])) else "",
+                                         " from t = ", trimws(r[["start"]]),
+                                         if (!is.na(r[["cmt"]])) paste0(" into ", r[["cmt"]]) else "",
+                                         if (as.numeric(r[["tinf"]]) > 0) paste0(" (infusion ", trimws(r[["tinf"]]), ")") else "")),
+          collapse = "; ")
+  }
+  params <- lapply(sims, function(x) unlist(as.list(mrgsolve::param(x$model))))
+  all_p  <- unique(unlist(lapply(params, names)))
+  diff_p <- all_p[vapply(all_p, function(p) length(unique(vapply(params, function(v) if (p %in% names(v)) v[[p]] else NA_real_, 0))) > 1, logical(1))]
+  same_model <- length(unique(lapply(sims, function(x) gsub("Model-[0-9]+-[A-Za-z0-9]+|mvp_[A-Za-z0-9_]+", "", x$model@code)))) == 1
+  for (nm in names(sims)) {
+    x <- sims[[nm]]
+    who <- if (x$type == "population") paste0(nrow(x$population), " subjects") else "typical subject"
+    lines <- c(lines, paste0("- ", nm, ": ", who, "; dosing: ", dose_txt(x),
+                             if (length(diff_p)) paste0("; ", paste0(diff_p, " = ", signif(params[[nm]][diff_p], 4), collapse = ", ")) else ""))
+  }
+  same_pop   <- length(unique(lapply(sims, function(x) x$population))) == 1
+  same_times <- length(unique(lapply(sims, function(x) x$times))) == 1
+  same_seed  <- length(unique(vapply(sims, function(x) x$settings$seed, 0))) == 1
+  c(lines, "",
+    paste0("Model code: ", if (same_model) "the same for all" else "differs between the simulations (see each model.cpp)", "."),
+    if (length(diff_p)) paste0("Parameters that differ: ", paste(diff_p, collapse = ", "), ".") else "Parameter values: the same for all.",
+    paste0("Virtual subjects: ", if (same_pop) "the same for all (same covariates)" else "differ between the simulations", "."),
+    paste0("Variability seed: ", if (same_seed) "the same for all" else "differs", "; sampling times: ",
+           if (same_times) "the same for all" else "differ", "."))
+}
+
+bundle_comparison <- function(x, file, var = NULL, start = NULL, end = NULL, target = NULL, at = NULL) {
+  sims <- as_sim_list(x)
+  if (length(sims) < 2) stop("Give at least two simulations for a comparison bundle (or one mvp_sim for a single bundle).", call. = FALSE)
+  if (missing(file) || !is.character(file) || length(file) != 1 || !nzchar(file)) {
+    stop("`file` must be the path of the .zip file to write.", call. = FALSE)
+  }
+  var <- var %||% default_output(sims[[1]], NULL)
+  for (nm in names(sims)) {
+    if (!var %in% names(sims[[nm]]$data)) stop("`", var, "` is not an output of '", nm, "'.", call. = FALSE)
+  }
+  if (!is.null(target) && is.null(at)) at <- max(sims[[1]]$times)
+
+  stage <- tempfile("mvp_compare_bundle")
+  dir.create(stage)
+  on.exit(unlink(stage, recursive = TRUE), add = TRUE)
+  folders <- paste0(seq_along(sims), "_", gsub("^_|_$", "", gsub("[^A-Za-z0-9]+", "_", names(sims))))
+  for (i in seq_along(sims)) {
+    zip_i <- file.path(stage, paste0(folders[i], ".zip"))
+    mvp_bundle(sims[[i]], zip_i)
+    zip::unzip(zip_i, exdir = file.path(stage, folders[i]))
+    unlink(zip_i)
+  }
+
+  divide_by  <- sims[[1]]$settings$divide_by %||% 1
+  time_label <- sims[[1]]$settings$time_label %||% "Time"
+  script <- c(
+    "# compare.R - reproduces the comparison of the simulations in this bundle (made with MVPapp).",
+    "# Each folder holds a standalone simulation (model.cpp + simulation.R); this script runs them",
+    "# and puts the results together. Needs mrgsolve, dplyr and ggplot2. Run it from this folder:",
+    "#   source('compare.R')",
+    "",
+    "library(dplyr)",
+    "library(ggplot2)",
+    "",
+    "## Settings (edit freely) ------------------------------------------------------",
+    paste0("simulations <- ", r_code(stats::setNames(folders, names(sims))), "  # label = folder"),
+    paste0("yvar        <- ", r_code(var), "         # output to compare"),
+    paste0("start       <- ", r_code(start %||% -Inf), "  # exposure window (model time units)"),
+    paste0("end         <- ", r_code(end %||% Inf)),
+    paste0("target      <- ", r_code(target), "  # NULL: no target"),
+    paste0("target_at   <- ", r_code(at), "  # times at which to count subjects above the target"),
+    paste0("divide_by   <- ", r_code(divide_by), "  # plot time unit: model time / divide_by"),
+    paste0("time_label  <- ", r_code(time_label)),
+    "",
+    "## Run each simulation in its own folder (its plot is not printed) ----------------",
+    "run_simulation <- function(folder) {",
+    "  env <- new.env()",
+    "  env$print <- function(x, ...) invisible(x)   # simulation.R prints its own plot",
+    "  source(file.path(folder, 'simulation.R'), local = env, chdir = TRUE)",
+    "  out <- as.data.frame(env$solved_output)",
+    "  out[out$evid == 0, , drop = FALSE]           # observations only, as in MVPapp",
+    "}",
+    "results <- bind_rows(lapply(names(simulations), function(label) {",
+    "  out <- run_simulation(simulations[[label]])",
+    "  out$simulation <- label",
+    "  out",
+    "}))",
+    "results$simulation <- factor(results$simulation, levels = names(simulations))",
+    "results$y <- results[[yvar]]",
+    "",
+    "## 1. Profiles: median and 95% interval of each simulation --------------------------",
+    "profiles <- results %>%",
+    "  group_by(simulation, time) %>%",
+    "  summarise(median = median(y), lower = quantile(y, 0.025), upper = quantile(y, 0.975), .groups = 'drop')",
+    "plot_compare <- ggplot(profiles, aes(x = time / divide_by, y = median, colour = simulation, fill = simulation)) +",
+    "  geom_ribbon(aes(ymin = lower, ymax = upper), alpha = 0.2, colour = NA) +",
+    "  geom_line(linewidth = 1) +",
+    "  labs(x = time_label, y = yvar, colour = NULL, fill = NULL) +",
+    "  theme_bw() + theme(legend.position = 'bottom')",
+    "if (!is.null(target)) plot_compare <- plot_compare + geom_hline(yintercept = target, linetype = 'longdash', alpha = 0.5)",
+    "print(plot_compare)",
+    "",
+    "## 2. Exposures in [start, end] (sampled times only; AUC by the linear trapezoidal rule,",
+    "##    Cavg = AUC / time span), per subject, then median and 5th-95th percentiles ----------",
+    "exposures <- results %>%",
+    "  filter(time >= start, time <= end) %>%",
+    "  arrange(simulation, ID, time) %>%",
+    "  group_by(simulation, ID) %>%",
+    "  summarise(Cmax = max(y), Cmin = min(y),",
+    "            AUC  = sum(diff(time) * (head(y, -1) + tail(y, -1)) / 2),",
+    "            Cavg = AUC / (max(time) - min(time)), .groups = 'drop')",
+    "exposure_summary <- exposures %>%",
+    "  group_by(simulation) %>%",
+    "  summarise(across(c(Cmax, Cmin, Cavg, AUC),",
+    "                   list(median = median, p05 = ~ quantile(.x, 0.05), p95 = ~ quantile(.x, 0.95))),",
+    "            n = n(), .groups = 'drop')",
+    "print(as.data.frame(exposure_summary))",
+    "",
+    "## 3. Percentage of subjects above the target at target_at ---------------------------",
+    "if (!is.null(target)) {",
+    "  above <- results %>%",
+    "    filter(round(time, 6) %in% round(target_at, 6)) %>%",
+    "    group_by(simulation, time) %>%",
+    "    summarise(n_above = sum(y > target), n = n(), percent = round(100 * n_above / n, 1), .groups = 'drop')",
+    "  print(as.data.frame(above))",
+    "}")
+  writeLines(script, file.path(stage, "compare.R"))
+
+  readme <- c(
+    paste0("MVPapp comparison bundle (MVPapp ", mvp_version(), ", ", format(Sys.Date()), ")"),
+    "",
+    "Simulations (one folder each, with a standalone model.cpp and simulation.R):",
+    paste0("  ", folders, "/  ", names(sims)),
+    "",
+    describe_differences(sims),
+    "",
+    "compare.R runs every simulation and redraws the comparison: the profiles (median and 95%",
+    paste0("interval) of ", var, ", the exposures (Cmax, Cmin, Cavg, AUC) in the window",
+           if (!is.null(start) || !is.null(end)) paste0(" [", start %||% "start", ", ", end %||% "end", "]") else " (whole simulation)",
+           if (!is.null(target)) paste0(", and the percentage of subjects above ", target, " at t = ", paste(at, collapse = ", ")) else "", "."),
+    "Open compare.R and edit the settings at its top to change the comparison.",
+    "",
+    "Population results match MVPapp to 5 significant digits (MVPapp rounds population output on purpose).")
+  writeLines(readme, file.path(stage, "README.txt"))
+
+  out <- file.path(normalizePath(dirname(file), mustWork = TRUE), basename(file))
+  unlink(out)
+  zip::zip(out, files = list.files(stage, recursive = TRUE, include.dirs = FALSE), root = stage, mode = "mirror")
+  invisible(file)
+}
