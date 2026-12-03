@@ -1,6 +1,6 @@
 ---
 name: mvpapp
-description: Run pharmacometric simulations with the MVPapp R package (mrgsolve-based) from a plain-language request - built-in models or the user's own (mrgsolve code or .cpp files, NONMEM control streams, model descriptions in papers), typical-subject or population (NHANES/CDC/WHO, custom covariates) simulations, dose conversion by molecular weight, comparing regimens or models, target attainment, parameter sensitivity (single parameter, tornado/spider), exposure metrics, observed-data overlays, dataset preparation, summary statistics, NCA, data and population plots, reproducible bundles, and opening a result in the MVPapp Shiny app. Use when a user asks to simulate a PK/PD model, a NONMEM model, a dosing regimen or a virtual population, to compare doses or models, to find the % of subjects above a target, or to summarise, plot or run NCA on a NONMEM-style dataset, and MVPapp is installed or its MCP tools (mvp_*) are available.
+description: Run pharmacometric simulations with the MVPapp R package (mrgsolve-based) from a plain-language request - built-in models or the user's own (mrgsolve code or .cpp files, NONMEM control streams, model descriptions in papers), typical-subject or population (NHANES/CDC/WHO, custom covariates) simulations, dose conversion by molecular weight, comparing regimens or models, target attainment, parameter sensitivity (single parameter, tornado/spider), exposure metrics, observed-data overlays, dataset preparation, summary statistics, NCA, data and population plots, reproducible bundles, and opening a result in the MVPapp Shiny app. Use when a user asks to simulate a PK/PD model, a NONMEM model, a dosing regimen or a virtual population, to compare doses or models, to find the % of subjects above a target, or to summarise, plot or run NCA on a NONMEM-style dataset, and its MCP tools (mvp_*) are available or you can run R (MVPapp can be installed in a sandbox).
 ---
 
 # MVPapp: simulations from a plain-language request
@@ -8,7 +8,9 @@ description: Run pharmacometric simulations with the MVPapp R package (mrgsolve-
 MVPapp (CRAN) is an R Shiny app for pharmacometrics built on mrgsolve. Since 1.1.0 its analyses
 can also be run without the app, either as **R functions** (when you can run R code) or as
 **MCP tools** named `mvp_*` (when the `mvpapp` MCP server is connected). Both give the same
-numbers as the app. Use the MCP tools when they are available; otherwise write and run R code.
+numbers as the app. Use the MCP tools when they are available; otherwise write and run R code,
+installing MVPapp first if needed (see "No R on the user's computer"). The user does not need R:
+a clinician with only an AI chat can use MVPapp this way.
 
 MVPapp is built for convenience: the user should get from a request to a result with as few
 questions as possible. Make sensible choices, state them plainly, and ask only when a choice
@@ -35,6 +37,34 @@ Everything the app's main pages do is available here:
 
 Not available outside the app (yet): loading a session saved in the app, and the app's
 password-gated models.
+
+## No R on the user's computer
+
+If the `mvp_*` MCP tools are not available but you can run code (a sandbox, e.g. code
+execution in the Claude app), install MVPapp there and use the R functions:
+
+1. Run the installer that comes with this skill: `bash scripts/install_mvpapp.sh` (in this
+   skill's folder). It installs R if needed and MVPapp with its dependencies, also where CRAN is
+   blocked (it uses the Ubuntu/Debian archives and GitHub). The first run takes 1-3 minutes
+   (mrgsolve is compiled); tell the user once ("Setting up MVPapp, about 2 minutes").
+   A sandbox starts empty in each new conversation, so the installer runs again then.
+   If it says MVPapp is older than 1.1.0, run it with `MVPAPP_REF=dev`.
+   Without the script (e.g. only this file): `install.packages("MVPapp")` if CRAN is reachable
+   and has 1.1.0 or later; otherwise the same steps by hand: apt `r-base-dev` and the `r-cran-*`
+   packages, then `R CMD INSTALL` of mrgsolve, shinyAce, shinyWidgets and MVPapp cloned from
+   GitHub (`github.com/cran/<package>` has CRAN's releases).
+2. If installing fails (no network access to package archives, no R, no compiler), **stop and
+   say so**: MVPapp cannot run here. Suggest turning on network access for code execution in
+   the app's settings (or asking an administrator to allow GitHub and the Ubuntu archives), or
+   installing R and MVPapp on their computer. **Never write your own ODE code (e.g. Python)
+   and present it as MVPapp or mrgsolve.** Offer it only as a clearly labelled alternative.
+3. Then follow the Workflow below with the R functions. Save plots with `ggplot2::ggsave()` and
+   data with `write.csv()` in the folder where the user can download files (e.g. the outputs
+   folder of the sandbox), and give them the files; `mvp_bundle()` lets them reproduce the run
+   with R later. `mvp_open_in_app()` and `run_mvp()` need the user's own computer: do not call
+   them in a sandbox.
+4. Files the user uploads are on the provider's servers. If the user is about to share
+   patient-level data, remind them once to use de-identified data.
 
 ## Workflow
 

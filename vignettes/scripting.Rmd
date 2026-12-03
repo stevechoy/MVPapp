@@ -444,7 +444,8 @@ final estimates before simulating.
 The assistant can compare regimens or models, report target attainment, overlay your data
 and, when you want to explore further yourself, open the result in the app.
 
-There are three ways to connect an assistant, from the most to the least convenient.
+There are three ways to connect an assistant, from the most to the least convenient. A
+fourth needs no R at all.
 
 **The MVPapp plugin (Claude).** The plugin adds the MCP server and the skill (below) in one
 step; you only need MVPapp installed in R.
@@ -495,6 +496,15 @@ claude mcp add mvpapp -- Rscript -e "MVPapp::mvp_mcp_server(output_dir = '~/MVP-
 ```
 
 Files (plots, bundles, data) are written to `output_dir`.
+
+**No R: the skill in the Claude app.** Claude can install MVPapp in its own code sandbox and
+run the R functions there, so users without R (e.g. clinicians) can use MVPapp from a chat.
+Turn on code execution and file creation in Settings > Capabilities, download
+[`mvpapp-skill.zip`](https://github.com/stevechoy/MVPapp/raw/master/claude-plugin/mvpapp-skill.zip) and upload it in Customize > Skills > + > Create skill >
+Upload a skill. The skill includes an installer that works where CRAN is blocked (it uses the
+Ubuntu archives and GitHub); the first request in each conversation takes about 2 minutes to
+set up MVPapp. Opening the app is not possible from a sandbox, and uploaded data go to the
+provider's servers, so use de-identified data.
 
 **Skill file.** Assistants that can run R code themselves can instead use the skill shipped
 with the package (the plugin includes it). It explains how to map a request to these functions

@@ -22,3 +22,4 @@
 ^CRAN-SUBMISSION$
 ^\.claude-plugin$
 ^claude-plugin$
+^\.gitattributes$

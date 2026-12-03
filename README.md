@@ -483,6 +483,20 @@ plugin, which adds the MCP server and the assistant guide in one step
 
 For other assistants, `mvp_mcp_config()` prints the MCP server settings.
 
+**No R on your computer?** In the Claude app, Claude can install and run
+MVPapp in its own code sandbox:
+
+1.  Settings \> Capabilities: turn on code execution and file creation
+    (and network access for package sources, if it is off).
+2.  Download
+    [`mvpapp-skill.zip`](https://github.com/stevechoy/MVPapp/raw/master/claude-plugin/mvpapp-skill.zip),
+    then Customize \> Skills \> + \> Create skill \> Upload a skill.
+3.  Ask, e.g. “Use MVPapp to simulate 100 mg QD for a week with a
+    one-compartment model”. The first request in a conversation takes
+    about 2 minutes to set up MVPapp.
+
+Uploaded files go to the provider’s servers: use de-identified data.
+
 ### Providing external models and changing default settings
 
 Please see the article on [Supplying Passworded

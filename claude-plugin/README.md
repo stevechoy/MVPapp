@@ -16,5 +16,14 @@ the repository (`.claude-plugin/marketplace.json`).
 path of `Rscript` (run `MVPapp::mvp_mcp_config()` in R to see it) and a folder
 for the files MVPapp writes.
 
+**No R on your computer (Claude app)**: upload `mvpapp-skill.zip` in Customize >
+Skills > + > Create skill > Upload a skill, with code execution turned on in
+Settings > Capabilities. Claude then installs MVPapp in its code sandbox with
+`skills/mvpapp/scripts/install_mvpapp.sh` (R from apt, mrgsolve and a few
+others built from GitHub's CRAN mirror; about 2 minutes) and runs the R
+functions there.
+
 **Keep in sync**: `skills/mvpapp/SKILL.md` must be identical to
-`inst/ai/SKILL.md` (a test checks this).
+`inst/ai/SKILL.md`, and `mvpapp-skill.zip` must match `skills/mvpapp/` (tests
+check both). After changing either, run `source("claude-plugin/build-skill-zip.R")`
+from the repository root.

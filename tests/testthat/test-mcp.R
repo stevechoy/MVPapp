@@ -242,3 +242,24 @@ test_that("the MCP tools prepare and summarise datasets and show populations", {
   expect_s3_class(suppressMessages(tools$mvp_plot(result_id = "s1", data_file = f, data_median = TRUE, target_time = 24,
                                                   data_filter = "DOSE in 50, 100"))[[2]], "ellmer::ContentImageInline")
 })
+
+test_that("the skill ZIP for the Claude app matches the skill folder", {
+  plugin <- test_path("..", "..", "claude-plugin")
+  skip_if_not(dir.exists(plugin), "not in the source tree")
+  skill <- file.path(plugin, "skills", "mvpapp")
+  installer <- file.path(skill, "scripts", "install_mvpapp.sh")
+  expect_true(file.exists(installer))
+  tmp <- tempfile()
+  utils::unzip(file.path(plugin, "mvpapp-skill.zip"), exdir = tmp)
+  files <- list.files(skill, recursive = TRUE)
+  expect_setequal(list.files(file.path(tmp, "mvpapp"), recursive = TRUE), files)
+  for (f in files) {   # same text; LF line endings in the ZIP (a CRLF script fails in Linux)
+    zipped <- readBin(file.path(tmp, "mvpapp", f), "raw", 1e6)
+    expect_false(as.raw(13) %in% zipped, label = paste(f, "has no CR"))
+    expect_identical(gsub("\r", "", readLines(file.path(skill, f), warn = FALSE)),
+                     readLines(file.path(tmp, "mvpapp", f), warn = FALSE), label = f)
+  }
+  skip_on_os("windows")
+  skip_if(Sys.which("bash") == "")
+  expect_equal(system2("bash", c("-n", installer)), 0)   # the installer parses
+})
