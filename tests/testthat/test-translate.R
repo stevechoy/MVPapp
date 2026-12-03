@@ -100,7 +100,7 @@ test_that("mvp_model() translates a NONMEM model with nonmem2mrgsolve when it ca
   skip_on_cran() # compiles an mrgsolve model
   code <- paste(readLines(fixture("run1_mrgsolve.cpp")), collapse = "\n")
   local_mocked_bindings(has_nonmem2mrgsolve = function() TRUE,
-                        mvp_translate_nonmem = function(file, ext_file = NULL) code)
+                        translate_nonmem = function(file, ext_file = NULL) code)
   mod <- mvp_model(file = fixture("run1.ctl"))
   expect_equal(mrgsolve::param(mod)$V, 28.5)
   cmp <- MVPapp:::compare_with_nonmem(mod, mvp_nonmem_estimates(fixture("run1.ext")))

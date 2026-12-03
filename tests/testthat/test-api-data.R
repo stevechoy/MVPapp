@@ -71,12 +71,15 @@ test_that("doses are converted by molecular weight as in the app", {
   skip_on_cran() # compiles an mrgsolve model
   mod <- mvp_model("1cmt")
   a <- mvp_simulate(mod, dose = mvp_dose(100, ii = 24, n = 2), times = mvp_times(48))
-  b <- mvp_simulate(mod, dose = mvp_dose(100, ii = 24, n = 2), times = mvp_times(48), mw = 500)
+  b <- mvp_simulate(mod, dose = mvp_dose(100, ii = 24, n = 2), times = mvp_times(48), dose_options = mvp_dose_options(mw = 500))
   expect_equal(as.data.frame(b$events)$amt, 100 / 500 * 1e6)
   out <- MVPapp:::default_output(a, NULL)
   expect_equal(b$data[[out]], a$data[[out]] * 2000, tolerance = 1e-6)           # linear model
-  expect_equal(as.data.frame(mvp_sensitivity(mod, "CL", c(1, 2), dose = mvp_dose(1), mw = 2, mw_factor = 10)$events)$amt, 5)
-  expect_error(mvp_simulate(mod, dose = mvp_dose(1), mw = -1), "molecular weight")
+  expect_equal(as.data.frame(mvp_sensitivity(mod, "CL", c(1, 2), dose = mvp_dose(1),
+                                               dose_options = mvp_dose_options(mw = 2, mw_factor = 10))$events)$amt, 5)
+  expect_error(mvp_dose_options(mw = -1), "molecular weight")
+  expect_error(mvp_simulate(mod, dose = mvp_dose(1), dose_options = list(mw = 2)), "mvp_dose_options")
+  expect_output(print(mvp_dose_options(weight_based = TRUE, mw = 500)), "per kg \\(WT\\); divided by MW 500")
   # the bundle and the app session get the original doses and the conversion
   st <- readRDS(mvp_save_session(b, tempfile(fileext = ".rds")))
   expect_equal(c(st$dosing$amt1, st$dosing$mw, st$dosing$multi_factor), c(100, 500, 1e6))
@@ -94,21 +97,26 @@ test_that("observed data overlay options and the target time line", {
   d$CMT[d$ID == 6] <- 3
   mod <- mvp_model("1cmt")
   s <- mvp_simulate(mod, dose = mvp_dose(100, ii = 24, n = 2), times = mvp_times(48))
-  p <- mvp_plot(s, observed = d, observed_cmt = 2, observed_color = "DOSE", observed_median_by = "DOSE", target_time = 24)
+  obs <- mvp_observed(d, cmt = 2, color = "DOSE", median_by = "DOSE")
+  expect_true(obs$median)
+  expect_output(print(obs), "CMT 2")
+  p <- mvp_plot(s, observed = obs, target_time = 24)
   b <- ggplot2::ggplot_build(p)
   obs_layer <- p$layers[[1]]$data
   expect_false(6 %in% obs_layer$ID)                                             # CMT filter
   expect_true(any(vapply(p$layers, function(l) inherits(l$stat, "StatSummary"), logical(1))))
   expect_true(any(vapply(p$layers, function(l) inherits(l$geom, "GeomVline"), logical(1))))
-  expect_error(mvp_plot(s, observed = d, observed_cmt = 9), "no rows with CMT 9")
-  expect_error(mvp_plot(s, observed = d, observed_color = "NOPE"), "NOPE")
+  expect_error(mvp_observed(d, cmt = 9), "no rows with CMT 9")
+  expect_error(mvp_observed(d, color = "NOPE"), "NOPE")
+  expect_s3_class(mvp_plot(s, observed = d), "ggplot")                         # a data frame is enough
   expect_error(mvp_plot(s, target_time = c(1, 2)), "one time")
   pop <- mvp_simulate(mod, dose = mvp_dose(100), times = mvp_times(24), population = 10)
-  expect_warning(mvp_plot(pop, observed = d, observed_color = "DOSE"), "typical-subject")
-  expect_s3_class(mvp_plot(pop, observed = d, observed_median = TRUE, observed_points = FALSE, target_time = 12), "ggplot")
-  expect_s3_class(mvp_compare(s, pop, observed = d, observed_cmt = 2, observed_median = TRUE, target_time = 12), "ggplot")
+  expect_warning(mvp_plot(pop, observed = mvp_observed(d, color = "DOSE")), "typical-subject")
+  expect_s3_class(mvp_plot(pop, observed = mvp_observed(d, median = TRUE, points = FALSE), target_time = 12), "ggplot")
+  expect_s3_class(mvp_compare(s, pop, observed = mvp_observed(d, cmt = 2, median = TRUE), target_time = 12), "ggplot")
   # carried into the app session
-  st <- readRDS(mvp_save_session(pop, tempfile(fileext = ".rds"), observed = d, observed_cmt = 2, target = 1, target_time = 12))
+  st <- readRDS(mvp_save_session(pop, tempfile(fileext = ".rds"), observed = mvp_observed(d, cmt = 2),
+                               target = 1, target_time = 12))
   expect_equal(st$sim$filter_cmt, "2")
   expect_equal(c(st$variability$y_value_threshold, st$variability$x_value_threshold), c("1", "12"))
   expect_true(st$variability$show_x_intercept_threshold)

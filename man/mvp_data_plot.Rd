@@ -24,7 +24,8 @@ mvp_data_plot(
 )
 }
 \arguments{
-\item{data}{A data frame (e.g. a NONMEM-style dataset) with an \code{ID} column.
+\item{data}{A data frame (e.g. from \code{\link[=mvp_data]{mvp_data()}}) with an \code{ID} column, or
+the path of a \code{.csv} (or tab-delimited \code{.txt}) file.
 Dosing rows (\code{EVID >= 1}) are left out.}
 
 \item{x, y}{Column names for the axes.}

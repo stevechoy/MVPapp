@@ -22,7 +22,8 @@ mvp_nca(
 )
 }
 \arguments{
-\item{data}{A data frame with one row per record. Dosing rows (\code{EVID >= 1})
+\item{data}{A data frame with one row per record, or the path of a \code{.csv}
+(or tab-delimited \code{.txt}) file. Dosing rows (\code{EVID >= 1})
 are only used to find the doses. When there are several compartments,
 the most frequent one is used, as in the app.}
 

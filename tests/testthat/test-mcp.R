@@ -160,7 +160,7 @@ test_that("the MCP tools load the user's own models: files, NONMEM translation a
   expect_match(tools$mvp_load_model(code = bad), "Stop here")
 
   # with nonmem2mrgsolve (and the .ext next to the control stream), translated automatically
-  local_mocked_bindings(has_nonmem2mrgsolve = function() TRUE, mvp_translate_nonmem = function(file, ext_file = NULL) good)
+  local_mocked_bindings(has_nonmem2mrgsolve = function() TRUE, translate_nonmem = function(file, ext_file = NULL) good)
   auto <- tools$mvp_load_model(model_file = fixture("run1.ctl"))
   expect_match(auto, "translated from run1.ctl with nonmem2mrgsolve")
   expect_false(grepl("NOT FOUND", auto))

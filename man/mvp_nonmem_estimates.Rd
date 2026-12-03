@@ -27,5 +27,5 @@ writeLines(c("TABLE NO.     1: First Order Conditional Estimation: Goal Function
 mvp_nonmem_estimates(ext)
 }
 \seealso{
-\code{\link[=mvp_translate_nonmem]{mvp_translate_nonmem()}}, \code{\link[=mvp_model]{mvp_model()}}
+\code{\link[=mvp_model]{mvp_model()}}
 }

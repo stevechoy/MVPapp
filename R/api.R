@@ -129,7 +129,7 @@ mvp_model <- function(template = NULL, code = NULL, file = NULL, params = NULL, 
              ", or use mvp_translate() (AI translation).", call. = FALSE)
       }
       if (!quiet) message("Translating ", basename(file), " with nonmem2mrgsolve (final estimates from ", basename(ext), ").")
-      code <- mvp_translate_nonmem(file, ext)
+      code <- translate_nonmem(file, ext)
     } else if (m$kind == "document") {
       stop(basename(file), " does not look like mrgsolve or NONMEM code. To translate a model description ",
            "(e.g. a paper), use mvp_translate().", call. = FALSE)
@@ -279,13 +279,8 @@ print.mvp_params <- function(x, ...) {
 #' c(mvp_dose(100), mvp_dose(50, ii = 168, n = 12, start = 168))
 #' @export
 mvp_dose <- function(amt, ii = 0, n = 1, start = 0, cmt = NULL, tinf = 0) {
-  num1 <- function(v, nm, allow_zero = TRUE) {
-    if (!is.numeric(v) || length(v) != 1 || !is.finite(v) || v < 0 || (!allow_zero && v == 0)) {
-      stop("`", nm, "` must be a single ", if (allow_zero) "non-negative" else "positive", " number.", call. = FALSE)
-    }
-    v
-  }
-  num1(amt, "amt"); num1(ii, "ii"); num1(start, "start"); num1(tinf, "tinf"); num1(n, "n", allow_zero = FALSE)
+  for (nm in c("amt", "ii", "start", "tinf")) check_number(get(nm), nm, "a single non-negative number", min = 0)
+  check_number(n, "n", "a single positive number", min = 0, above = TRUE)
   if (n != round(n)) stop("`n` must be a whole number of doses.", call. = FALSE)
   if (n > 1 && ii <= 0) stop("`ii` (the dosing interval) must be > 0 when `n` > 1.", call. = FALSE)
   if (!is.null(cmt) && (length(cmt) != 1 || is.na(cmt))) stop("`cmt` must be a single compartment name or number.", call. = FALSE)
@@ -345,13 +340,60 @@ as_mvp_events <- function(dose, mod, pred_model = FALSE, mw_conversion = 1) {
 }
 
 # The app's "Transform Dose" by molecular weight: dose / MW * factor
-mw_conversion_factor <- function(mw, mw_factor) {
-  if (is.null(mw)) return(1)
-  if (!is.numeric(mw) || length(mw) != 1 || !is.finite(mw) || mw <= 0) stop("`mw` must be a positive molecular weight (g/mol).", call. = FALSE)
-  if (!is.numeric(mw_factor) || length(mw_factor) != 1 || !is.finite(mw_factor) || mw_factor <= 0) {
-    stop("`mw_factor` must be a positive number.", call. = FALSE)
+mw_conversion_factor <- function(mw, mw_factor) if (is.null(mw)) 1 else mw_factor / mw
+
+#' Dosing options
+#'
+#' Options that apply to all doses of a simulation, as on the app's Simulation
+#' page ("Transform Dose" and the infusion settings), for [mvp_simulate()],
+#' [mvp_sensitivity()] and [mvp_batch()].
+#'
+#' @param weight_based If `TRUE`, doses are per kg: each dose is multiplied by
+#'   the subject's weight (`wt_name`).
+#' @param wt_name Name of the weight parameter or covariate.
+#' @param mw Molecular weight (g/mol) to convert doses: each dose is divided
+#'   by `mw` and multiplied by `mw_factor`. `NULL` (default): doses are used as
+#'   given.
+#' @param mw_factor Multiplication factor for `mw`. The default, `1e6`,
+#'   converts mg to nmol (and mg/kg to nmol/kg).
+#' @param model_duration,model_rate Infusion duration (`D_`) or rate (`R_`)
+#'   set in the model code. `NULL` (default) turns them on when the model code
+#'   sets them, as the app does.
+#'
+#' @returns An `mvp_dose_options` object.
+#' @examples
+#' mvp_dose_options(weight_based = TRUE)    # doses in mg/kg
+#' mvp_dose_options(mw = 150000)            # doses in mg, model amounts in nmol
+#' @export
+mvp_dose_options <- function(weight_based = FALSE, wt_name = "WT", mw = NULL, mw_factor = 1e6,
+                             model_duration = NULL, model_rate = NULL) {
+  if (!is.logical(weight_based) || length(weight_based) != 1 || is.na(weight_based)) {
+    stop("`weight_based` must be TRUE or FALSE.", call. = FALSE)
   }
-  mw_factor / mw
+  if (!is.character(wt_name) || length(wt_name) != 1) stop("`wt_name` must be a parameter or covariate name.", call. = FALSE)
+  check_number(mw, "mw", "a positive molecular weight (g/mol)", min = 0, above = TRUE, null_ok = TRUE)
+  check_number(mw_factor, "mw_factor", "a positive number", min = 0, above = TRUE)
+  for (nm in c("model_duration", "model_rate")) {
+    v <- get(nm)
+    if (!is.null(v) && (!is.logical(v) || length(v) != 1 || is.na(v))) stop("`", nm, "` must be NULL (automatic), TRUE or FALSE.", call. = FALSE)
+  }
+  structure(list(weight_based = weight_based, wt_name = wt_name, mw = mw, mw_factor = mw_factor,
+                 model_duration = model_duration, model_rate = model_rate), class = "mvp_dose_options")
+}
+
+#' @export
+print.mvp_dose_options <- function(x, ...) {
+  cat("<mvp_dose_options> ", if (x$weight_based) paste0("doses per kg (", x$wt_name, ")") else "doses as given",
+      if (!is.null(x$mw)) paste0("; divided by MW ", x$mw, " and multiplied by ", x$mw_factor),
+      if (!is.null(x$model_duration)) paste0("; duration modelled: ", x$model_duration),
+      if (!is.null(x$model_rate)) paste0("; rate modelled: ", x$model_rate), "\n", sep = "")
+  invisible(x)
+}
+
+as_dose_options <- function(x) {
+  if (is.null(x)) return(mvp_dose_options())
+  if (!inherits(x, "mvp_dose_options")) stop("`dose_options` must come from mvp_dose_options().", call. = FALSE)
+  x
 }
 
 #' Sampling times
@@ -378,10 +420,8 @@ mvp_times <- function(end = 24, every = 1, times = NULL, add_zero = TRUE) {
     }
     out <- times
   } else {
-    if (!is.numeric(end) || length(end) != 1 || !is.finite(end) || end <= 0) stop("`end` must be a positive number.", call. = FALSE)
-    if (!is.numeric(every) || length(every) != 1 || !is.finite(every) || every <= 0 || every > end) {
-      stop("`every` must be a positive number no larger than `end`.", call. = FALSE)
-    }
+    check_number(end, "end", "a positive number", min = 0, above = TRUE)
+    check_number(every, "every", "a positive number no larger than `end`", min = 0, max = end, above = TRUE)
     out <- seq(from = every, to = end, by = every)
   }
   if (add_zero) out <- c(0, out)
@@ -429,9 +469,8 @@ mvp_population <- function(n = 20, db = c("None", "NHANES", "CDC", "WHO"), age =
   db <- if (is.character(db) && length(db) == 1) toupper(db) else "NONE"
   db <- switch(db, NONE = "None", NHANES = "NHANES", CDC = "CDC", WHO = "WHO",
                stop("`db` must be one of \"None\", \"NHANES\", \"CDC\" or \"WHO\".", call. = FALSE))
-  if (!is.numeric(n) || length(n) != 1 || !is.finite(n) || n < 1 || n != round(n)) {
-    stop("`n` must be a whole number of subjects (>= 1).", call. = FALSE)
-  }
+  check_number(n, "n", "a whole number of subjects (>= 1)", min = 1)
+  if (n != round(n)) stop("`n` must be a whole number of subjects (>= 1).", call. = FALSE)
   range2 <- function(v, nm) {
     if (!is.numeric(v) || length(v) != 2 || any(!is.finite(v)) || v[1] > v[2]) {
       stop("`", nm, "` must be a range c(lower, upper).", call. = FALSE)
@@ -448,9 +487,7 @@ mvp_population <- function(n = 20, db = c("None", "NHANES", "CDC", "WHO"), age =
            " years; `age` is outside that range.", call. = FALSE)
     }
     range2(wt, "wt"); range2(bmi, "bmi")
-    if (!is.numeric(prop_male) || length(prop_male) != 1 || prop_male < 0 || prop_male > 1) {
-      stop("`prop_male` must be between 0 and 1.", call. = FALSE)
-    }
+    check_number(prop_male, "prop_male", "between 0 and 1", min = 0, max = 1)
   } else {
     age <- c(18, 65)
   }
@@ -562,10 +599,8 @@ add_custom_covariates <- function(pop, covariates, seed) {
 # The app's covariates from a dataset (one row per subject, seed + 40000)
 add_data_covariates <- function(pop, data, columns, seed) {
   data <- as.data.frame(data)
-  if (!"ID" %in% names(data)) stop("`data` needs an ID column.", call. = FALSE)
   if (is.null(columns) || length(columns) == 0) stop("Give the covariate columns to take from `data` in `data_columns`.", call. = FALSE)
-  missing <- setdiff(columns, names(data))
-  if (length(missing)) stop("Column(s) not in `data`: ", paste(missing, collapse = ", "), call. = FALSE)
+  check_columns(data, c("ID", columns))
   columns <- setdiff(columns, "ID")
   subj <- data[!duplicated(data$ID), columns, drop = FALSE]
   subj[] <- lapply(subj, function(v) suppressWarnings(as.numeric(as.character(v))))
@@ -644,19 +679,33 @@ model_infusion_flags <- function(mod, ev, model_dur, model_rate) {
 }
 
 # Settings shared by the simulation functions, checked once
-sim_setup <- function(model, dose, times, params, omega, sigma, model_dur, model_rate, mw = NULL, mw_factor = 1e6) {
+sim_setup <- function(model, dose, times, params, omega = NULL, sigma = NULL, dose_options = NULL, time_unit = "hours") {
+  opts <- as_dose_options(dose_options)
   mod  <- set_model_params(as_mvp_model(model), params)
   mod  <- set_model_matrix(mod, omega, "omega")
   mod  <- set_model_matrix(mod, sigma, "sigma")
   pred <- model_is_pred(mod)
-  conv <- mw_conversion_factor(mw, mw_factor)
+  conv <- mw_conversion_factor(opts$mw, opts$mw_factor)
   ev   <- as_mvp_events(dose, mod, pred_model = pred, mw_conversion = conv)
   if (is.null(times)) times <- mvp_times()
   if (!is.numeric(times) || length(times) < 1) stop("`times` must be sampling times, see mvp_times().", call. = FALSE)
-  dose_table <- if (is.null(dose)) NULL else if (inherits(dose, "ev")) as.data.frame(dose) else as.data.frame(dose)
-  c(list(model = mod, events = ev, times = sort(unique(times)), pred_model = pred, dose = dose_table,
-         mw = list(mw = mw, mw_factor = mw_factor, conversion = conv)),
-    model_infusion_flags(mod, ev, model_dur, model_rate))
+  flags <- model_infusion_flags(mod, ev, opts$model_duration, opts$model_rate)
+  tu    <- time_unit_divisor(time_unit)
+  list(model = mod, events = ev, times = sort(unique(times)), pred_model = pred,
+       dose = if (is.null(dose)) NULL else as.data.frame(dose), divide_by = tu$divide_by,
+       # kept with the result: bundles, app sessions and the MCP tools read them
+       settings = list(wt_based_dosing = opts$weight_based, wt_name = opts$wt_name,
+                       model_dur = flags$model_dur, model_rate = flags$model_rate,
+                       mw = list(mw = opts$mw, mw_factor = opts$mw_factor, conversion = conv),
+                       pred_model = pred, divide_by = tu$divide_by, time_label = tu$label))
+}
+
+# Arguments of run_single_sim() / iterate_batch_runs() common to all simulations
+run_args <- function(setup, model = setup$model) {
+  s <- setup$settings
+  list(input_model_object = model, pred_model = setup$pred_model, ev_df = setup$events,
+       wt_based_dosing = s$wt_based_dosing, wt_name = s$wt_name, model_dur = s$model_dur, model_rate = s$model_rate,
+       sampling_times = setup$times, divide_by = setup$divide_by)
 }
 
 # run_single_sim() reports problems as notifications (messages outside the app)
@@ -701,19 +750,11 @@ new_mvp_sim <- function(data, type, setup, settings, ...) {
 #'   same name.
 #' @param omega,sigma Optional changes to the variability: named variances
 #'   (diagonal elements), e.g. `c(ECL = 0.1)`, or a full matrix.
-#' @param wt_based_dosing If `TRUE`, doses are per kg: each dose is multiplied
-#'   by the subject's weight (`wt_name`).
-#' @param wt_name Name of the weight parameter or covariate.
-#' @param model_dur,model_rate Infusion duration (`D_`) or rate (`R_`) set in
-#'   the model code. `NULL` (default) turns them on when the model code sets
-#'   them, as the app does.
+#' @param dose_options Options for all doses from [mvp_dose_options()]:
+#'   weight-based dosing, conversion by molecular weight, infusion settings in
+#'   the model code. `NULL` (default): doses as given.
 #' @param seed Random seed for the variability. The random number state of
 #'   the R session is left unchanged.
-#' @param mw Molecular weight (g/mol) to convert doses, as the app's
-#'   "Transform Dose" option: each dose is divided by `mw` and multiplied by
-#'   `mw_factor`. `NULL` (default): doses are used as given.
-#' @param mw_factor Multiplication factor for `mw`. The default, `1e6`,
-#'   converts mg to nmol (and mg/kg to nmol/kg).
 #' @param time_unit Unit of the `TIMEADJ` column and of plot x-axes:
 #'   `"hours"` (default), `"days"`, `"weeks"` or `"months"` (4 weeks, as in
 #'   the app), or a number to divide the model time by. The model itself runs
@@ -745,32 +786,14 @@ new_mvp_sim <- function(data, type, setup, settings, ...) {
 #' }
 #' @export
 mvp_simulate <- function(model, dose = NULL, times = mvp_times(), params = NULL, population = NULL,
-                         omega = NULL, sigma = NULL, wt_based_dosing = FALSE, wt_name = "WT",
-                         model_dur = NULL, model_rate = NULL, mw = NULL, mw_factor = 1e6, seed = 1000,
-                         time_unit = "hours") {
-  setup <- sim_setup(model, dose, times, params, omega, sigma, model_dur, model_rate, mw, mw_factor)
-  tu    <- time_unit_divisor(time_unit)
+                         omega = NULL, sigma = NULL, dose_options = NULL, seed = 1000, time_unit = "hours") {
+  setup <- sim_setup(model, dose, times, params, omega, sigma, dose_options, time_unit)
   pop   <- as_population(population)
   store <- new.env(parent = emptyenv())
-  data <- with_preserved_seed(run_sim_or_stop(
-    input_model_object = setup$model,
-    pred_model         = setup$pred_model,
-    ev_df              = setup$events,
-    wt_based_dosing    = wt_based_dosing,
-    wt_name            = wt_name,
-    model_dur          = setup$model_dur,
-    model_rate         = setup$model_rate,
-    sampling_times     = setup$times,
-    seed               = seed,
-    divide_by          = tu$divide_by,
-    ext_db             = pop,
-    save_events_as     = "sim",
-    event_store        = store))
+  data  <- with_preserved_seed(do.call(run_sim_or_stop, c(run_args(setup), list(
+    seed = seed, ext_db = pop, save_events_as = "sim", event_store = store))))
   new_mvp_sim(data, type = if (is.null(pop)) "typical" else "population", setup = setup,
-              settings = list(wt_based_dosing = wt_based_dosing, wt_name = wt_name, model_dur = setup$model_dur, mw = setup$mw,
-                              model_rate = setup$model_rate, pred_model = setup$pred_model, seed = seed,
-                              divide_by = tu$divide_by, time_label = tu$label),
-              population = pop, events_post = store$sim)
+              settings = c(setup$settings, list(seed = seed)), population = pop, events_post = store$sim)
 }
 
 #' Single-parameter sensitivity analysis
@@ -797,9 +820,8 @@ mvp_simulate <- function(model, dose = NULL, times = mvp_times(), params = NULL,
 #' }
 #' @export
 mvp_sensitivity <- function(model, param, values, dose = NULL, times = mvp_times(), params = NULL,
-                            wt_based_dosing = FALSE, wt_name = "WT", model_dur = NULL, model_rate = NULL,
-                            mw = NULL, mw_factor = 1e6, time_unit = "hours") {
-  setup <- sim_setup(model, dose, times, params, NULL, NULL, model_dur, model_rate, mw, mw_factor)
+                            dose_options = NULL, time_unit = "hours") {
+  setup <- sim_setup(model, dose, times, params, dose_options = dose_options, time_unit = time_unit)
   if (!is.character(param) || length(param) != 1 || !param %in% names(mrgsolve::param(setup$model))) {
     stop("`param` must be one of the model's parameters: ", paste(names(mrgsolve::param(setup$model)), collapse = ", "),
          ".", call. = FALSE)
@@ -807,26 +829,15 @@ mvp_sensitivity <- function(model, param, values, dose = NULL, times = mvp_times
   if (!is.numeric(values) || length(values) < 1 || any(!is.finite(values))) {
     stop("`values` must be finite numbers.", call. = FALSE)
   }
-  tu <- time_unit_divisor(time_unit)
   runs <- lapply(seq_along(values), function(i) {
-    out <- run_sim_or_stop(
-      input_model_object = set_model_params(setup$model, stats::setNames(list(values[i]), param)),
-      pred_model         = setup$pred_model,
-      ev_df              = setup$events,
-      wt_based_dosing    = wt_based_dosing,
-      wt_name            = wt_name,
-      model_dur          = setup$model_dur,
-      model_rate         = setup$model_rate,
-      sampling_times     = setup$times,
-      divide_by          = tu$divide_by,
-      nsubj_offset       = i - 1)
+    mod_i <- set_model_params(setup$model, stats::setNames(list(values[i]), param))
+    out <- do.call(run_sim_or_stop, c(run_args(setup, mod_i), list(nsubj_offset = i - 1)))
     out$.param <- param
     out$.value <- values[i]
     out
   })
   new_mvp_sim(dplyr::bind_rows(runs), type = "sensitivity", setup = setup,
-              settings = list(param = param, values = values, mw = setup$mw, wt_based_dosing = wt_based_dosing, wt_name = wt_name,
-                              divide_by = tu$divide_by, time_label = tu$label))
+              settings = c(setup$settings, list(param = param, values = values)))
 }
 
 #' Batch sensitivity runs (tornado and spider plots)
@@ -864,13 +875,11 @@ mvp_sensitivity <- function(model, param, values, dose = NULL, times = mvp_times
 #' }
 #' @export
 mvp_batch <- function(model, dose = NULL, times = mvp_times(), params = NULL, include = NULL, exclude = NULL,
-                      lower = 0.5, upper = 1.5, ranges = NULL, gradient = TRUE,
-                      wt_based_dosing = FALSE, wt_name = "WT", model_dur = NULL, model_rate = NULL,
-                      mw = NULL, mw_factor = 1e6, time_unit = "hours") {
-  setup <- sim_setup(model, dose, times, params, NULL, NULL, model_dur, model_rate, mw, mw_factor)
-  for (m in list(lower, upper)) {
-    if (!is.numeric(m) || length(m) != 1 || !is.finite(m) || m <= 0) stop("`lower` and `upper` must be positive multipliers.", call. = FALSE)
-  }
+                      lower = 0.5, upper = 1.5, ranges = NULL, gradient = TRUE, dose_options = NULL,
+                      time_unit = "hours") {
+  setup <- sim_setup(model, dose, times, params, dose_options = dose_options, time_unit = time_unit)
+  check_number(lower, "lower", "a positive multiplier", min = 0, above = TRUE)
+  check_number(upper, "upper", "a positive multiplier", min = 0, above = TRUE)
   p <- extract_model_params(setup$model)
   all_names <- p$name
   check_names <- function(v, nm) {
@@ -894,24 +903,11 @@ mvp_batch <- function(model, dose = NULL, times = mvp_times(), params = NULL, in
     table$Upper[i] <- ranges$Upper
     if ("Reference" %in% names(ranges)) table$Reference[i] <- ranges$Reference
   }
-  tu <- time_unit_divisor(time_unit)
-  data <- iterate_batch_runs(
-    batch_run_df       = table,
-    input_model_object = setup$model,
-    pred_model         = setup$pred_model,
-    wt_based_dosing    = wt_based_dosing,
-    wt_name            = wt_name,
-    ev_df              = setup$events,
-    model_dur          = setup$model_dur,
-    model_rate         = setup$model_rate,
-    sampling_times     = setup$times,
-    divide_by          = tu$divide_by,
-    show_progress      = FALSE,
-    gradient           = gradient)
+  data <- do.call(iterate_batch_runs, c(run_args(setup), list(batch_run_df = table, show_progress = FALSE,
+                                                              gradient = gradient)))
   if (is.null(data) || nrow(data) == 0) stop("The batch runs failed.", call. = FALSE)
   new_mvp_sim(as.data.frame(data), type = "batch", setup = setup,
-              settings = list(lower = lower, upper = upper, gradient = gradient, mw = setup$mw, divide_by = tu$divide_by,
-                              time_label = tu$label),
+              settings = c(setup$settings, list(lower = lower, upper = upper, gradient = gradient)),
               batch_table = table)
 }
 
@@ -981,11 +977,11 @@ default_output <- function(x, var) {
 mvp_exposures <- function(x, var = NULL, start = NULL, end = NULL, summarise = FALSE) {
   if (!inherits(x, "mvp_sim")) stop("`x` must be a result of mvp_simulate(), mvp_sensitivity() or mvp_batch().", call. = FALSE)
   var <- default_output(x, var)
-  start <- if (is.null(start)) -Inf else start
-  end   <- if (is.null(end)) Inf else end
-  if (!is.numeric(start) || !is.numeric(end) || length(start) != 1 || length(end) != 1 || start > end) {
-    stop("`start` and `end` must be single numbers with start <= end.", call. = FALSE)
-  }
+  check_number(start, "start", null_ok = TRUE)
+  check_number(end, "end", null_ok = TRUE)
+  start <- start %||% -Inf
+  end   <- end %||% Inf
+  if (start > end) stop("`start` must be before `end`.", call. = FALSE)
   carry <- intersect(c(".param", ".value", ".desc", ".cat", ".paramname", ".ratio"), names(x$data))
   out <- exposures_table(x$data, output_conc = var, start_time = start, end_time = end,
                          carry_out = if (length(carry)) carry else "ID")
@@ -1052,9 +1048,8 @@ mvp_bundle <- function(x, file, var = NULL, start = NULL, end = NULL, target = N
   if (!inherits(x, "mvp_sim") || !x$type %in% c("typical", "population")) {
     stop("`x` must be a result of mvp_simulate().", call. = FALSE)
   }
-  if (missing(file) || !is.character(file) || length(file) != 1 || !nzchar(file)) {
-    stop("`file` must be the path of the .zip file to write.", call. = FALSE)
-  }
+  if (missing(file)) file <- NULL
+  check_file_path(file)
   s <- x$settings
   # a regular grid (as from mvp_times(end, every)) is written as seq(); other times in full
   t_pos   <- x$times[x$times > 0]

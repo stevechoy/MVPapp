@@ -148,7 +148,7 @@ mvp_corr_plot <- function(data, columns, color = NULL) {
 mvp_hist_plot <- function(data, columns, binwidth = 5) {
   d <- read_dataset(data)
   check_columns(d, c("ID", columns))
-  if (!is.numeric(binwidth) || length(binwidth) != 1 || binwidth <= 0) stop("`binwidth` must be a positive number.", call. = FALSE)
+  check_number(binwidth, "binwidth", "a positive number", min = 0, above = TRUE)
   draw_histogram_plot(d, hist_variables = columns, bin_size = binwidth)
 }
 

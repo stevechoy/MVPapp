@@ -47,10 +47,9 @@ as_sim_list <- function(...) {
 #' @param target Optional value drawn as a dashed horizontal line (e.g. a
 #'   target concentration).
 #' @param target_time Optional time drawn as a dashed vertical line.
-#' @param observed,observed_y Optional observed data overlaid on the profile
-#'   plot (columns `ID`, `TIME` and `observed_y`).
-#' @param observed_cmt,observed_median Only overlay observed rows with these
-#'   `CMT` values; add the median of the observed data (see [mvp_plot()]).
+#' @param observed Optional observed data overlaid on the profile plot:
+#'   [mvp_observed()] (its `color` and `median_by` are not used here), or a
+#'   data frame.
 #' @param title,xlab,ylab Plot title and axis labels.
 #' @param show_stats Exposure box plots: label the statistics, as in the app.
 #'
@@ -71,8 +70,8 @@ as_sim_list <- function(...) {
 #' @export
 mvp_compare <- function(..., var = NULL, type = c("profile", "exposure", "table"), metric = "AUC", start = NULL,
                         end = NULL, interval = c(0.025, 0.975), log_y = FALSE, log_x = FALSE, window = NULL,
-                        target = NULL, target_time = NULL, observed = NULL, observed_y = "DV", observed_cmt = NULL,
-                        observed_median = FALSE, title = NULL, xlab = NULL, ylab = NULL, show_stats = TRUE) {
+                        target = NULL, target_time = NULL, observed = NULL, title = NULL, xlab = NULL, ylab = NULL,
+                        show_stats = TRUE) {
   type <- match.arg(type)
   sims <- as_sim_list(...)
   vars <- if (is.null(var)) rep(list(NULL), length(sims)) else rep_len(as.list(var), length(sims))
@@ -107,9 +106,7 @@ mvp_compare <- function(..., var = NULL, type = c("profile", "exposure", "table"
   }
 
   # profiles: one colour per simulation, a legend with the names
-  if (!is.null(window) && (!is.numeric(window) || length(window) != 2 || window[1] >= window[2])) {
-    stop("`window` must be c(start, end) with start < end (model time units).", call. = FALSE)
-  }
+  check_window(window)
   divide_by <- sims[[1]]$settings$divide_by
   if (!all(vapply(sims, function(x) identical(x$settings$divide_by, divide_by), logical(1)))) {
     stop("Use the same `time_unit` for the simulations you compare.", call. = FALSE)
@@ -131,10 +128,11 @@ mvp_compare <- function(..., var = NULL, type = c("profile", "exposure", "table"
   lines   <- do.call(rbind, lapply(layers, `[[`, "line"))
   ribbons <- do.call(rbind, lapply(layers, `[[`, "ribbon"))
   lines$.sim <- factor(lines$.sim, levels = names(sims))
-  obs <- observed_for_plot(observed, observed_y, divide_by, observed_cmt)
-  check_target_time(target_time)
+  ob  <- as_observed(observed)
+  obs <- observed_for_plot(ob, divide_by)
+  check_number(target_time, "target_time", "one time (model time units)", null_ok = TRUE)
   p <- ggplot2::ggplot() %>%
-    add_observed_layers(obs, "TIMEADJ", observed_y, show_points = !is.null(obs), show_median = isTRUE(observed_median))
+    add_observed_layers(obs, "TIMEADJ", ob$y %||% "DV", show_points = isTRUE(ob$points), show_median = isTRUE(ob$median))
   if (!is.null(target_time)) p <- p + ggplot2::geom_vline(xintercept = target_time / divide_by, linetype = "longdash", alpha = 0.5)
   if (!is.null(ribbons)) {
     ribbons$.sim <- factor(ribbons$.sim, levels = names(sims))
@@ -194,7 +192,7 @@ mvp_compare <- function(..., var = NULL, type = c("profile", "exposure", "table"
 mvp_target <- function(x, target, var = NULL, at = NULL, metric = NULL, start = NULL, end = NULL, above = TRUE) {
   sims <- if (inherits(x, "mvp_sim")) list(x) else as_sim_list(x)
   if (is.null(names(sims))) names(sims) <- "Simulation"
-  if (!is.numeric(target) || length(target) != 1 || !is.finite(target)) stop("`target` must be a single number.", call. = FALSE)
+  check_number(target, "target")
   if (is.null(at) == is.null(metric)) stop("Give either `at` (times) or `metric`.", call. = FALSE)
   rows <- lapply(names(sims), function(nm) {
     s <- sims[[nm]]
@@ -276,9 +274,8 @@ describe_differences <- function(sims) {
 bundle_comparison <- function(x, file, var = NULL, start = NULL, end = NULL, target = NULL, at = NULL) {
   sims <- as_sim_list(x)
   if (length(sims) < 2) stop("Give at least two simulations for a comparison bundle (or one mvp_sim for a single bundle).", call. = FALSE)
-  if (missing(file) || !is.character(file) || length(file) != 1 || !nzchar(file)) {
-    stop("`file` must be the path of the .zip file to write.", call. = FALSE)
-  }
+  if (missing(file)) file <- NULL
+  check_file_path(file)
   var <- var %||% default_output(sims[[1]], NULL)
   for (nm in names(sims)) {
     if (!var %in% names(sims[[nm]]$data)) stop("`", var, "` is not an output of '", nm, "'.", call. = FALSE)

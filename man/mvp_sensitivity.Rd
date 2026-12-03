@@ -11,12 +11,7 @@ mvp_sensitivity(
   dose = NULL,
   times = mvp_times(),
   params = NULL,
-  wt_based_dosing = FALSE,
-  wt_name = "WT",
-  model_dur = NULL,
-  model_rate = NULL,
-  mw = NULL,
-  mw_factor = 1e+06,
+  dose_options = NULL,
   time_unit = "hours"
 )
 }
@@ -34,21 +29,9 @@ mrgsolve event object. \code{NULL} simulates without a dose.}
 
 \item{params}{Named list of parameter values to change, e.g. \code{list(CL = 3)}.}
 
-\item{wt_based_dosing}{If \code{TRUE}, doses are per kg: each dose is multiplied
-by the subject's weight (\code{wt_name}).}
-
-\item{wt_name}{Name of the weight parameter or covariate.}
-
-\item{model_dur, model_rate}{Infusion duration (\code{D_}) or rate (\code{R_}) set in
-the model code. \code{NULL} (default) turns them on when the model code sets
-them, as the app does.}
-
-\item{mw}{Molecular weight (g/mol) to convert doses, as the app's
-"Transform Dose" option: each dose is divided by \code{mw} and multiplied by
-\code{mw_factor}. \code{NULL} (default): doses are used as given.}
-
-\item{mw_factor}{Multiplication factor for \code{mw}. The default, \code{1e6},
-converts mg to nmol (and mg/kg to nmol/kg).}
+\item{dose_options}{Options for all doses from \code{\link[=mvp_dose_options]{mvp_dose_options()}}:
+weight-based dosing, conversion by molecular weight, infusion settings in
+the model code. \code{NULL} (default): doses as given.}
 
 \item{time_unit}{Unit of the \code{TIMEADJ} column and of plot x-axes:
 \code{"hours"} (default), \code{"days"}, \code{"weeks"} or \code{"months"} (4 weeks, as in

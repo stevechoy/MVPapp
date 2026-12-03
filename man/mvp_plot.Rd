@@ -14,12 +14,6 @@ mvp_plot(
   ylab = NULL,
   points = FALSE,
   observed = NULL,
-  observed_y = "DV",
-  observed_cmt = NULL,
-  observed_color = NULL,
-  observed_median = FALSE,
-  observed_median_by = NULL,
-  observed_points = TRUE,
   interval = c(0.025, 0.975),
   individuals = FALSE,
   mean = FALSE,
@@ -46,24 +40,8 @@ mvp_plot(
 sparse or custom sampling, where the lines between samples are not
 simulated.}
 
-\item{observed}{Optional observed data to overlay (columns \code{ID}, \code{TIME} and
-\code{observed_y}; \code{TIME} in model time units), as the app's "Overlay Dataset".}
-
-\item{observed_y}{Column of \code{observed} to plot.}
-
-\item{observed_cmt}{Only overlay observed rows with these \code{CMT} values
-(e.g. the plasma compartment), as the app's "Filter CMT".}
-
-\item{observed_color}{Typical subject: colour the observed data by this
-column (e.g. \code{"DOSE"}).}
-
-\item{observed_median}{Add the median of the observed data over time.}
-
-\item{observed_median_by}{Typical subject: one median line per value of
-this column (e.g. \code{"DOSE"}).}
-
-\item{observed_points}{Show the observed data as points (default) as well
-as lines.}
+\item{observed}{Optional observed data to overlay: \code{\link[=mvp_observed]{mvp_observed()}}, or a
+data frame (columns \code{ID}, \code{TIME} in model time units, \code{DV}).}
 
 \item{interval}{Population: lower and upper quantiles of the prediction
 interval (default 2.5th to 97.5th percentile, as in the app).}

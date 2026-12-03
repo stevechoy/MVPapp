@@ -145,14 +145,15 @@ c(mvp_dose(100), mvp_dose(50, ii = 168, n = 12, start = 168))
 `cmt = NULL` (shown as `NA`) doses into the model's first compartment: the absorption
 compartment for oral templates, the central compartment otherwise. Use `tinf` for infusions.
 
-The app's "Transform Dose" options are arguments of `mvp_simulate()` (and of
-`mvp_sensitivity()` and `mvp_batch()`): `wt_based_dosing = TRUE` for doses per kg, and `mw` to
-convert doses by molecular weight, e.g. mg to nmol for a model in nmol (each dose is divided by
-`mw` and multiplied by `mw_factor`, 10^6 by default):
+The app's "Transform Dose" options are given to `mvp_simulate()` (and `mvp_sensitivity()` and
+`mvp_batch()`) as `dose_options = mvp_dose_options()`: `weight_based = TRUE` for doses per kg,
+and `mw` to convert doses by molecular weight, e.g. mg to nmol for a model in nmol (each dose is
+divided by `mw` and multiplied by `mw_factor`, 10^6 by default):
 
 ```{r}
 # mod_nmol: a model with amounts in nmol; 10 mg Q2W of a 150 kDa antibody
-mvp_simulate(mod_nmol, dose = mvp_dose(10, ii = 336, n = 6), mw = 150000)
+mvp_simulate(mod_nmol, dose = mvp_dose(10, ii = 336, n = 6),
+             dose_options = mvp_dose_options(mw = 150000))
 ```
 
 `mvp_times(end, every)` gives the sampling times, as the app's "Max Sampling Time" and
@@ -296,13 +297,14 @@ mvp_target(popsim, target = 0.1, metric = "Cmin", start = 144, end = 168)
 #> 1 Simulation     CP   Cmin [144, 168]    0.1      31 200    15.5
 ```
 
-The overlay has the app's options: `observed_cmt` keeps only some compartments (e.g. plasma),
-`observed_median = TRUE` adds the median of the observed data, and, for a typical subject,
-`observed_color = "DOSE"` colours the data by dose and `observed_median_by = "DOSE"` draws one
-median per dose. `target_time` draws a dashed vertical line, e.g. at the time of a target:
+`mvp_observed()` gives the overlay the app's options: `cmt` keeps only some compartments (e.g.
+plasma), `median = TRUE` adds the median of the observed data, `points = FALSE` hides the
+points, and, for a typical subject, `color = "DOSE"` colours the data by dose and
+`median_by = "DOSE"` draws one median per dose. The same object works in `mvp_compare()` and
+`mvp_open_in_app()`. `target_time` draws a dashed vertical line, e.g. at the time of a target:
 
 ```{r}
-mvp_plot(popsim, "CP", observed = obs, observed_cmt = 2, observed_median = TRUE,
+mvp_plot(popsim, "CP", observed = mvp_observed(obs, cmt = 2, median = TRUE),
          target = 0.1, target_time = 168)
 ```
 

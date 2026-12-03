@@ -18,7 +18,6 @@ reference:
   - mvp_translate
   - mvp_fetch_paper
   - mvp_translation_prompt
-  - mvp_translate_nonmem
   - mvp_nonmem_estimates
 - title: Dosing, sampling and populations
   contents:
@@ -31,12 +30,14 @@ reference:
   desc: The Simulation, Variability and Parameter Sensitivity pages from R code.
   contents:
   - mvp_simulate
+  - mvp_dose_options
   - mvp_sensitivity
   - mvp_batch
   - mvp_exposures
   - mvp_compare
   - mvp_target
   - mvp_plot
+  - mvp_observed
   - mvp_bundle
 - title: Data exploration and NCA
   contents:

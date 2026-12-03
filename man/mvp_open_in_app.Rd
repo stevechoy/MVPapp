@@ -9,8 +9,6 @@ mvp_open_in_app(
   x,
   x2 = NULL,
   observed = NULL,
-  observed_y = "DV",
-  observed_cmt = NULL,
   target = NULL,
   target_time = NULL,
   background = FALSE,
@@ -22,8 +20,6 @@ mvp_save_session(
   file,
   x2 = NULL,
   observed = NULL,
-  observed_y = "DV",
-  observed_cmt = NULL,
   target = NULL,
   target_time = NULL
 )
@@ -33,12 +29,9 @@ mvp_save_session(
 
 \item{x2}{Optional second result (Model 2).}
 
-\item{observed}{Optional observed data (a NONMEM-style data frame), loaded
-as the app's dataset and overlaid on the simulation plots.}
-
-\item{observed_y}{Column of \code{observed} to overlay.}
-
-\item{observed_cmt}{Only overlay observed rows with these \code{CMT} values.}
+\item{observed}{Optional observed data, loaded as the app's dataset and
+overlaid on the simulation plots: \code{\link[=mvp_observed]{mvp_observed()}} (its \code{y} and \code{cmt}), or
+a data frame.}
 
 \item{target, target_time}{Optional target value and time, shown in the
 app's threshold calculations (Variability page).}

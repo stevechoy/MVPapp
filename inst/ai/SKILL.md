@@ -26,7 +26,7 @@ Everything the app's main pages do is available here:
 | Data Exploration: NCA | `mvp_nca()` | `mvp_nca` |
 | Model editor, templates, NONMEM translation | `mvp_model()`, `mvp_translation_prompt()` | `mvp_load_model` |
 | Simulation (Model 1 and Model 2) | `mvp_simulate()`, `mvp_compare()` | `mvp_simulate`, `mvp_compare` |
-| Dosing: weight-based, molecular weight (Transform Dose) | `wt_based_dosing`, `mw` in `mvp_simulate()` | same arguments |
+| Dosing: weight-based, molecular weight (Transform Dose) | `dose_options = mvp_dose_options(weight_based =, mw =)` in `mvp_simulate()` | `wt_based_dosing`, `mw` |
 | Variability: database, covariate distributions | `mvp_population()`, `mvp_covariate()` | `population` in `mvp_simulate` |
 | Variability: population summary and plots | `mvp_population_summary()`, `mvp_population_plot()` | `mvp_population` |
 | Threshold calculations (% above a target) | `mvp_target()` | `mvp_target` |
@@ -160,7 +160,7 @@ When the user gives a link, a DOI or a PubMed (Central) id for a published model
 3. **Take the defaults from the study design** (the Methods), unless the user said otherwise, and
    say where each came from (e.g. "Methods, Study design"; "Table 1"):
    - **Dosing**: the regimen(s) studied: dose, route, infusion duration, interval, number of doses
-     or cycles, loading doses, weight-based dosing (`wt_based_dosing`). With several dose levels,
+     or cycles, loading doses, weight-based dosing (`mvp_dose_options(weight_based = TRUE)`; MCP: `wt_based_dosing`). With several dose levels,
      use the one the user named, else the recommended or highest one, or compare them
      (`mvp_compare`); say which.
    - **Patients**: match the study population: healthy volunteers or patients, age and weight
@@ -204,14 +204,14 @@ When the user gives a link, a DOI or a PubMed (Central) id for a published model
 | "compare 50 mg and 100 mg", "Model 1 vs Model 2" | one simulation each, then `mvp_compare("50 mg" = s1, "100 mg" = s2)` |
 | "% of patients with trough above 2 mg/L" | `mvp_target(sim, target = 2, at = <trough times>)` or `metric = "Cmin"` with a window |
 | "give me the bundle" after a comparison | one bundle for all compared simulations: `mvp_bundle(list("200 mg QD" = s1, "100 mg BID" = s2), file, start = ..., end = ..., target = ...)` (MCP: `mvp_bundle(result_ids, names, ...)`) with the same names and settings as the comparison |
-| "overlay my data" | `mvp_plot(sim, observed = d)` (MCP: `data_file`) |
-| "only the plasma data", "colour by dose", "with the median" | `observed_cmt = 2`, `observed_color = "DOSE"`, `observed_median = TRUE` (MCP: `data_cmt`, `data_color`, `data_median`) |
+| "overlay my data" | `mvp_plot(sim, observed = d)` or `observed = mvp_observed(d, ...)` for options (MCP: `data_file`) |
+| "only the plasma data", "colour by dose", "with the median" | `mvp_observed(d, cmt = 2, color = "DOSE", median = TRUE)` (MCP: `data_cmt`, `data_color`, `data_median`) |
 | "only the 100 mg arm" (a dataset) | `mvp_data(d, DOSE == 100)` (MCP: `filter: "DOSE == 100"`) |
-| "dose in mg, model in nmol, MW 150 kDa" | `mw = 150000` (dose / MW x 1e6; `mw_factor` to change the factor) |
+| "dose in mg, model in nmol, MW 150 kDa" | `dose_options = mvp_dose_options(mw = 150000)` (dose / MW x 1e6; `mw_factor` to change the factor; MCP: `mw`) |
 | "what does the population look like?" | `mvp_population_summary(sim)`, `mvp_population_plot(sim)` (MCP: `mvp_population`) |
 | "typical patient", "no variability" | `population = NULL` (default) |
 | "IIV on CL of 30% CV" | `omega = c(ECL = log(1 + 0.3^2))` (about 0.086); check the OMEGA names with `mvp_params()` |
-| "mg/kg" | `wt_based_dosing = TRUE` (dose x `WT`) |
+| "mg/kg" | `dose_options = mvp_dose_options(weight_based = TRUE)` (dose x `WT`; MCP: `wt_based_dosing`) |
 | infusion over 1 h | `tinf = 1` |
 
 Times are in the model's time units (hours for all templates). `time_unit = "days"` or
@@ -299,9 +299,10 @@ Other analyses:
   `mvp_ind_plot(d, "TIME", "DV", dose = "AMT", file = "individual_plots.pdf")`: dataset plots.
 - `mvp_population_summary(pop)` and `mvp_population_plot(pop)` (or `pop, "CRCL"`): the sampled
   population, as the Variability page; `pop` can also be a population simulation.
-- `mvp_simulate(mod, dose = mvp_dose(10), mw = 150000)`: doses in mg converted to nmol.
-- `mvp_plot(sim, observed = d, observed_y = "DV", observed_cmt = 2, observed_median = TRUE,
-  target = 2, target_time = 168)` overlays observed data (columns `ID`, `TIME`, `DV`) with its
+- `mvp_simulate(mod, dose = mvp_dose(10), dose_options = mvp_dose_options(mw = 150000))`: doses in
+  mg converted to nmol (`weight_based = TRUE` for doses per kg; also in `mvp_sensitivity()`, `mvp_batch()`).
+- `mvp_plot(sim, observed = mvp_observed(d, y = "DV", cmt = 2, median = TRUE), target = 2,
+  target_time = 168)` overlays observed data (columns `ID`, `TIME`, `DV`) with its
   median, and draws dashed lines at the target and at a time.
 - `mvp_compare("50 mg" = s1, "100 mg" = s2)`: profiles in one plot; `type = "exposure",
   metric = "Cmin", start = ..., end = ...` for box plots; `type = "table"` for numbers.

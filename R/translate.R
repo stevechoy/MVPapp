@@ -77,7 +77,7 @@ find_ext_file <- function(control_file, ext_file = NULL) {
 #' @returns A data frame with `name` (e.g. `THETA1`, `OMEGA(1,1)`), `value` and
 #'   `fixed`, from the last estimation step. Zero off-diagonal elements are left
 #'   out.
-#' @seealso [mvp_translate_nonmem()], [mvp_model()]
+#' @seealso [mvp_model()]
 #' @examples
 #' ext <- tempfile(fileext = ".ext")
 #' writeLines(c("TABLE NO.     1: First Order Conditional Estimation: Goal Function=MINIMUM VALUE OF OBJECTIVE FUNCTION",
@@ -171,28 +171,10 @@ compile_model_code <- function(name, code, quiet = TRUE) {
 # Translation
 #-------------------------------------------------------------------------------
 
-#' Translate a NONMEM model to mrgsolve with nonmem2mrgsolve
-#'
-#' Translates a NONMEM control stream to mrgsolve code with the
-#' 'nonmem2mrgsolve' package, using the final estimates in its `.ext` file, as
-#' the app does when both files are uploaded. No AI model is involved.
-#'
-#' @param file Path to the NONMEM control stream (`.ctl` or `.mod`).
-#' @param ext_file Path to the `.ext` file. Default: the file with the same name
-#'   and the `.ext` extension in the same folder.
-#'
-#' @returns The mrgsolve code (a string), for [mvp_model()] (`code = `).
-#' @seealso [mvp_model()], which does this for you when given a control stream
-#'   with an `.ext` file; [mvp_translate()] for translation with an AI model.
-#' @examples
-#' \donttest{
-#' if (interactive() && requireNamespace("nonmem2mrgsolve", quietly = TRUE)) {
-#'   code <- mvp_translate_nonmem("run1.ctl") # uses run1.ext
-#'   mod  <- mvp_model(code = code)
-#' }
-#' }
-#' @export
-mvp_translate_nonmem <- function(file, ext_file = NULL) {
+# Translates a NONMEM control stream to mrgsolve code with 'nonmem2mrgsolve',
+# using the final estimates in its .ext file (default: same name, same folder),
+# as the app does when both files are uploaded. Used by mvp_model().
+translate_nonmem <- function(file, ext_file = NULL) {
   rlang::check_installed("nonmem2mrgsolve", reason = "to translate NONMEM models (see https://stevechoy.r-universe.dev).")
   if (!file.exists(path.expand(file))) stop("File not found: ", file, call. = FALSE)
   ext <- find_ext_file(file, ext_file)
@@ -343,7 +325,7 @@ print.mvp_prompt <- function(x, ...) {
 #'
 #' @returns A compiled model, as from [mvp_model()]. The translated code is in
 #'   `attr(mod, "mrgsolve_code")`.
-#' @seealso [mvp_model()], [mvp_translation_prompt()], [mvp_translate_nonmem()]
+#' @seealso [mvp_model()], [mvp_translation_prompt()]
 #' @examples
 #' \donttest{
 #' if (interactive() && requireNamespace("ellmer", quietly = TRUE)) {

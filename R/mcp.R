@@ -260,6 +260,13 @@ mvp_mcp_tools <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts_
     if (!nrow(d)) stop("No rows left after the filter '", filter, "'.", call. = FALSE)
     d
   }
+  # observed data for plots and app sessions (the tools' data_* arguments)
+  observed_data <- function(data_file, data_y = NULL, data_filter = NULL, data_cmt = NULL, data_color = NULL,
+                            data_median = FALSE, data_median_by = NULL) {
+    if (is.null(data_file)) return(NULL)
+    mvp_observed(read_data(data_file, data_filter), y = data_y %||% "DV", cmt = if (length(data_cmt)) unlist(data_cmt),
+                 color = data_color, median = isTRUE(data_median), median_by = data_median_by)
+  }
   save_plot <- function(p, file_name, default, width = 8, height = 5) {
     path <- mcp_output_path(output_dir, file_name, default, "png")
     ggplot2::ggsave(path, p, width = width %||% 8, height = height %||% 5, dpi = 150)
@@ -301,6 +308,22 @@ mvp_mcp_tools <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts_
                            "mw_factor (e.g. mg to nmol for a model in nmol). Omit to use doses as given")),
     mw_factor = opt_n("Multiplication factor for mw (default 1e6: mg to nmol)")
   )
+  # observed data arguments (mvp_plot, mvp_compare, mvp_open_in_app)
+  obs_args <- list(
+    data_file   = opt_t(paste("CSV of observed data to overlay (columns ID, TIME and data_y; TIME in model time units).",
+                              "Read as on the app's Data Input page: upper-case column names, BLQ rows removed")),
+    data_y      = opt_t("Observed column to overlay (default DV)"),
+    data_filter = opt_t("Filter the observed data, e.g. 'DOSE == 100 & CMT == 2' or 'ARM in A, B' (==, !=, <, <=, >, >=, in, not in)"),
+    data_cmt    = ellmer::type_array(n(), "Only overlay observed rows with these CMT values", required = FALSE),
+    data_median = opt_b("Add the median of the observed data")
+  )
+
+  # The arguments shared by the simulation tools (sim_args), as mvp_simulate() arguments
+  sim_inputs <- function(doses, end, every, times, params, time_unit, mw, mw_factor, weight_based = FALSE) {
+    list(dose = mcp_doses(doses), times = mcp_times(end, every, times), params = mcp_named_values(params, "params"),
+         dose_options = mvp_dose_options(weight_based = isTRUE(weight_based), mw = mw, mw_factor = mw_factor %||% 1e6),
+         time_unit = time_unit %||% "hours")
+  }
 
   tools <- list()
 
@@ -353,7 +376,7 @@ mvp_mcp_tools <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts_
         } else if (m$kind == "nonmem") {
           ext <- if (isTRUE(m$embedded)) (if (!is.null(ext_file)) path.expand(ext_file)) else find_ext_file(model_file, ext_file)
           if (!is.null(ext) && has_nonmem2mrgsolve() && !isTRUE(m$embedded)) {
-            code <- mvp_translate_nonmem(model_file, ext)
+            code <- translate_nonmem(model_file, ext)
             via <- paste0("nonmem2mrgsolve (final estimates from ", basename(ext), ")")
             translated_from <- model_file
             ext_file <- ext
@@ -442,10 +465,9 @@ mvp_mcp_tools <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts_
     function(model_id, doses = NULL, end = NULL, every = NULL, times = NULL, params = NULL, time_unit = "hours",
              population = NULL, omega = NULL, wt_based_dosing = FALSE, seed = 1000, var = NULL, mw = NULL, mw_factor = NULL) {
       om <- mcp_named_values(omega, "omega")
-      sim <- mvp_simulate(get_model(model_id), dose = mcp_doses(doses), times = mcp_times(end, every, times),
-                          params = mcp_named_values(params, "params"), population = mcp_population(population),
-                          omega = if (is.null(om)) NULL else unlist(om), wt_based_dosing = isTRUE(wt_based_dosing),
-                          mw = mw, mw_factor = mw_factor %||% 1e6, seed = seed %||% 1000, time_unit = time_unit %||% "hours")
+      sim <- do.call(mvp_simulate, c(list(get_model(model_id), population = mcp_population(population),
+                                          omega = if (is.null(om)) NULL else unlist(om), seed = seed %||% 1000),
+                                     sim_inputs(doses, end, every, times, params, time_unit, mw, mw_factor, wt_based_dosing)))
       id <- keep_result(sim)
       ex <- mvp_exposures(sim, var, summarise = identical(sim$type, "population"))
       mcp_lines(paste0("Result ", id, ": ", utils::capture.output(print(sim))[1]),
@@ -493,9 +515,8 @@ mvp_mcp_tools <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts_
   tools$sensitivity <- ellmer::tool(
     function(model_id, param, values, doses = NULL, end = NULL, every = NULL, times = NULL, params = NULL,
              time_unit = "hours", var = NULL, mw = NULL, mw_factor = NULL) {
-      s <- mvp_sensitivity(get_model(model_id), param = param, values = as.numeric(mcp_vector(values)), dose = mcp_doses(doses),
-                           times = mcp_times(end, every, times), params = mcp_named_values(params, "params"),
-                           mw = mw, mw_factor = mw_factor %||% 1e6, time_unit = time_unit %||% "hours")
+      s <- do.call(mvp_sensitivity, c(list(get_model(model_id), param = param, values = as.numeric(mcp_vector(values))),
+                                      sim_inputs(doses, end, every, times, params, time_unit, mw, mw_factor)))
       id <- keep_result(s)
       ex <- mvp_exposures(s, var)
       mcp_lines(paste0("Result ", id, ": ", param, " = ", paste(signif(s$settings$values, 4), collapse = ", ")),
@@ -514,10 +535,9 @@ mvp_mcp_tools <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts_
     function(model_id, doses = NULL, end = NULL, every = NULL, times = NULL, params = NULL, time_unit = "hours",
              include = NULL, exclude = NULL, lower = 0.5, upper = 1.5, gradient = TRUE, var = NULL, metric = "AUC",
              mw = NULL, mw_factor = NULL) {
-      bt <- mvp_batch(get_model(model_id), dose = mcp_doses(doses), times = mcp_times(end, every, times),
-                      params = mcp_named_values(params, "params"), include = mcp_vector(include), exclude = mcp_vector(exclude),
-                      lower = lower %||% 0.5, upper = upper %||% 1.5, gradient = !isFALSE(gradient),
-                      mw = mw, mw_factor = mw_factor %||% 1e6, time_unit = time_unit %||% "hours")
+      bt <- do.call(mvp_batch, c(list(get_model(model_id), include = mcp_vector(include), exclude = mcp_vector(exclude),
+                                      lower = lower %||% 0.5, upper = upper %||% 1.5, gradient = !isFALSE(gradient)),
+                                 sim_inputs(doses, end, every, times, params, time_unit, mw, mw_factor)))
       id <- keep_result(bt)
       ex <- mvp_exposures(bt, var)
       ref <- ex[ex$.cat == "Reference", metric][1]
@@ -573,16 +593,14 @@ mvp_mcp_tools <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts_
                     window = window, interval = c(interval_lower, interval_upper), individuals = isTRUE(individuals),
                     points = isTRUE(points),
                     target = target, target_time = target_time,
-                    observed = if (!is.null(data_file)) read_data(data_file, data_filter), observed_y = data_y %||% "DV",
-                    observed_cmt = if (length(data_cmt)) unlist(data_cmt), observed_color = data_color,
-                    observed_median = isTRUE(data_median), observed_median_by = data_median_by)
+                    observed = observed_data(data_file, data_y, data_filter, data_cmt, data_color, data_median, data_median_by))
       save_plot(p, file_name, paste0(result_id, "_plot"), width, height)
     },
     name = "mvp_plot",
     description = paste("Plot a result as in the app and save it as a PNG: typical-subject profile, population median and",
                         "prediction interval (or individual profiles), sensitivity profiles, or tornado/spider for batch results.",
                         "Returns the image and the file path."),
-    arguments = list(result_id = t("Result id"), var = opt_t("Output to plot (default: first output)"),
+    arguments = c(list(result_id = t("Result id"), var = opt_t("Output to plot (default: first output)"),
                      log_y = opt_b("Log y axis"), title = opt_t("Plot title"),
                      type = ellmer::type_enum(c("tornado", "spider"), "Batch results only", required = FALSE),
                      metric = ellmer::type_enum(c("AUC", "Cmax", "Cmin", "Cavg", "Clast", "Tmax", "Tmin"), "Batch results only", required = FALSE),
@@ -595,17 +613,12 @@ mvp_mcp_tools <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts_
                      points = opt_b(paste("Show the sampling times as points (use with sparse or custom sampling: the lines",
                                           "between distant samples are not simulated)")),
                      target = opt_n("Draw a target value as a dashed line (see mvp_target for % above it)"),
-                     target_time = opt_n("Draw a time (model time units) as a dashed vertical line"),
-                     data_file = opt_t(paste("CSV of observed data to overlay (columns ID, TIME and data_y; TIME in model time",
-                                             "units). Read as on the app's Data Input page: upper-case column names, BLQ rows removed")),
-                     data_y = opt_t("Observed column to overlay (default DV)"),
-                     data_filter = opt_t("Filter the observed data, e.g. 'DOSE == 100 & CMT == 2' or 'ARM in A, B' (==, !=, <, <=, >, >=, in, not in)"),
-                     data_cmt = ellmer::type_array(n(), "Only overlay observed rows with these CMT values", required = FALSE),
-                     data_color = opt_t("Typical subject: colour the observed data by this column, e.g. 'DOSE'"),
-                     data_median = opt_b("Add the median of the observed data"),
-                     data_median_by = opt_t("Typical subject: one median line per value of this column, e.g. 'DOSE'"),
-                     file_name = opt_t("File name (saved in the output folder)"),
-                     width = opt_n("Width in inches (default 8)"), height = opt_n("Height in inches (default 5)"))
+                     target_time = opt_n("Draw a time (model time units) as a dashed vertical line")),
+      obs_args,
+      list(data_color = opt_t("Typical subject: colour the observed data by this column, e.g. 'DOSE'"),
+           data_median_by = opt_t("Typical subject: one median line per value of this column, e.g. 'DOSE'"),
+           file_name = opt_t("File name (saved in the output folder)"),
+           width = opt_n("Width in inches (default 8)"), height = opt_n("Height in inches (default 5)")))
   )
 
   tools$save_data <- ellmer::tool(
@@ -744,14 +757,13 @@ mvp_mcp_tools <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts_
       window <- if (!is.null(window_start) || !is.null(window_end)) c(window_start %||% 0, window_end %||% max(sims[[1]]$data$TIME))
       p <- mvp_compare(sims, var = mcp_vector(var), type = type, metric = metric, start = start, end = end, target = target,
                        target_time = target_time, log_y = isTRUE(log_y), window = window, title = title,
-                       observed = if (!is.null(data_file)) read_data(data_file, data_filter), observed_y = data_y %||% "DV",
-                       observed_cmt = if (length(data_cmt)) unlist(data_cmt), observed_median = isTRUE(data_median))
+                       observed = observed_data(data_file, data_y, data_filter, data_cmt, data_median = data_median))
       save_plot(p, file_name, paste0("compare_", type, "_", paste(mcp_vector(result_ids), collapse = "_")))
     },
     name = "mvp_compare",
     description = paste("Compare two or more mvp_simulate results (doses, regimens, populations or models), as the app's",
                         "Model 1 vs Model 2: profiles in one plot, box plots of an exposure metric, or a table of metrics."),
-    arguments = list(result_ids = ellmer::type_array(t(), "Result ids to compare, e.g. ['s1', 's2']"),
+    arguments = c(list(result_ids = ellmer::type_array(t(), "Result ids to compare, e.g. ['s1', 's2']"),
                      names = ellmer::type_array(t(), "Names in the legend, one per result, e.g. ['50 mg', '100 mg']", required = FALSE),
                      type = ellmer::type_enum(c("profile", "exposure", "table"), "profile plot (default), exposure box plots, or a table", required = FALSE),
                      var = opt_t("Output (default: each model's first output)"),
@@ -760,11 +772,8 @@ mvp_mcp_tools <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts_
                      target = opt_n("Profile plot: target value as a dashed line"),
                      target_time = opt_n("Profile plot: a time drawn as a dashed vertical line"), log_y = opt_b("Log y axis"),
                      window_start = opt_n("Profile plot: x range shown, start"), window_end = opt_n("x range end"),
-                     data_file = opt_t("CSV of observed data to overlay"), data_y = opt_t("Observed column (default DV)"),
-                     data_filter = opt_t("Filter, e.g. 'DOSE == 100 & CMT == 2' or 'ARM in A, B' (==, !=, <, <=, >, >=, in, not in)"),
-                     data_cmt = ellmer::type_array(n(), "Only overlay observed rows with these CMT values", required = FALSE),
-                     data_median = opt_b("Add the median of the observed data"),
-                     title = opt_t("Plot title"), file_name = opt_t("File name"))
+                     title = opt_t("Plot title"), file_name = opt_t("File name")),
+      obs_args)
   )
 
   tools$target <- ellmer::tool(
@@ -787,14 +796,14 @@ mvp_mcp_tools <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts_
   )
 
   tools$open_in_app <- ellmer::tool(
-    function(result_id, result_id_2 = NULL, data_file = NULL, data_y = "DV", data_cmt = NULL, target = NULL, target_time = NULL) {
+    function(result_id, result_id_2 = NULL, data_file = NULL, data_y = "DV", data_filter = NULL, data_cmt = NULL, target = NULL,
+             target_time = NULL) {
       x  <- get_result(result_id)
       x2 <- if (!is.null(result_id_2) && nzchar(result_id_2)) get_result(result_id_2)
       notes <- character(0)
       url <- withCallingHandlers(
-        mvp_open_in_app(x, x2 = x2, observed = if (!is.null(data_file)) read_dataset(data_file), observed_y = data_y %||% "DV",
-                        observed_cmt = if (length(data_cmt)) unlist(data_cmt), target = target, target_time = target_time,
-                        background = TRUE),
+        mvp_open_in_app(x, x2 = x2, observed = observed_data(data_file, data_y, data_filter, data_cmt), target = target,
+                        target_time = target_time, background = TRUE),
         message = function(m) { notes <<- c(notes, trimws(conditionMessage(m))); invokeRestart("muffleMessage") },
         warning = function(w) { notes <<- c(notes, conditionMessage(w)); invokeRestart("muffleWarning") })
       mcp_lines(paste0("MVPapp is opening in the user's browser at ", url, " with ", result_id,
@@ -807,9 +816,8 @@ mvp_mcp_tools <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts_
                         "A second result becomes Model 2."),
     arguments = list(result_id = t("Result id of an mvp_simulate result (Model 1)"),
                      result_id_2 = opt_t("Optional second result (Model 2)"),
-                     data_file = opt_t("Optional CSV of observed data to load in the app"),
-                     data_y = opt_t("Observed column (default DV)"),
-                     data_cmt = ellmer::type_array(n(), "Only overlay observed rows with these CMT values", required = FALSE),
+                     data_file = opt_t("Optional CSV of observed data to load in the app (columns ID, TIME and data_y)"),
+                     data_y = obs_args$data_y, data_filter = obs_args$data_filter, data_cmt = obs_args$data_cmt,
                      target = opt_n("Target value for the app's threshold calculations (Variability page)"),
                      target_time = opt_n("Time for the threshold calculations (a sampling time)"))
   )

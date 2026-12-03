@@ -15,12 +15,7 @@ mvp_batch(
   upper = 1.5,
   ranges = NULL,
   gradient = TRUE,
-  wt_based_dosing = FALSE,
-  wt_name = "WT",
-  model_dur = NULL,
-  model_rate = NULL,
-  mw = NULL,
-  mw_factor = 1e+06,
+  dose_options = NULL,
   time_unit = "hours"
 )
 }
@@ -50,21 +45,9 @@ values evenly spaced between the reference and each bound, so spider plots
 show the curve between the bounds: 8 runs per parameter instead of 2.
 \code{FALSE} runs the bounds only (enough for tornado plots, and faster).}
 
-\item{wt_based_dosing}{If \code{TRUE}, doses are per kg: each dose is multiplied
-by the subject's weight (\code{wt_name}).}
-
-\item{wt_name}{Name of the weight parameter or covariate.}
-
-\item{model_dur, model_rate}{Infusion duration (\code{D_}) or rate (\code{R_}) set in
-the model code. \code{NULL} (default) turns them on when the model code sets
-them, as the app does.}
-
-\item{mw}{Molecular weight (g/mol) to convert doses, as the app's
-"Transform Dose" option: each dose is divided by \code{mw} and multiplied by
-\code{mw_factor}. \code{NULL} (default): doses are used as given.}
-
-\item{mw_factor}{Multiplication factor for \code{mw}. The default, \code{1e6},
-converts mg to nmol (and mg/kg to nmol/kg).}
+\item{dose_options}{Options for all doses from \code{\link[=mvp_dose_options]{mvp_dose_options()}}:
+weight-based dosing, conversion by molecular weight, infusion settings in
+the model code. \code{NULL} (default): doses as given.}
 
 \item{time_unit}{Unit of the \code{TIMEADJ} column and of plot x-axes:
 \code{"hours"} (default), \code{"days"}, \code{"weeks"} or \code{"months"} (4 weeks, as in

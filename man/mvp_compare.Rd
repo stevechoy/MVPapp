@@ -18,9 +18,6 @@ mvp_compare(
   target = NULL,
   target_time = NULL,
   observed = NULL,
-  observed_y = "DV",
-  observed_cmt = NULL,
-  observed_median = FALSE,
   title = NULL,
   xlab = NULL,
   ylab = NULL,
@@ -52,11 +49,9 @@ target concentration).}
 
 \item{target_time}{Optional time drawn as a dashed vertical line.}
 
-\item{observed, observed_y}{Optional observed data overlaid on the profile
-plot (columns \code{ID}, \code{TIME} and \code{observed_y}).}
-
-\item{observed_cmt, observed_median}{Only overlay observed rows with these
-\code{CMT} values; add the median of the observed data (see \code{\link[=mvp_plot]{mvp_plot()}}).}
+\item{observed}{Optional observed data overlaid on the profile plot:
+\code{\link[=mvp_observed]{mvp_observed()}} (its \code{color} and \code{median_by} are not used here), or a
+data frame.}
 
 \item{title, xlab, ylab}{Plot title and axis labels.}
 

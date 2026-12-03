@@ -28,8 +28,7 @@ app_regimens <- function(sim) {
 
 app_cov_dist <- c(normal = "Normal", lognormal = "Log-Normal", uniform = "Uniform", binary = "Binary Categorical")
 
-app_session_state <- function(sims, observed = NULL, observed_y = "DV", observed_cmt = NULL, target = NULL,
-                              target_time = NULL) {
+app_session_state <- function(sims, observed = NULL, target = NULL, target_time = NULL) {
   state <- list(version = mvp_version(), saved_at = Sys.time(), model = list(), data = list(), dosing = list(),
                 sim = list(), psa = list(), variability = list(), settings = list(), extras = list())
   notes <- character(0)
@@ -119,11 +118,11 @@ app_session_state <- function(sims, observed = NULL, observed_y = "DV", observed
   state$sim$time_unit <- as.character(sims[[1]]$settings$divide_by)
 
   if (!is.null(observed)) {
-    state$data$uploaded_data <- as.data.frame(observed)
+    state$data$uploaded_data <- observed$data
     state$sim$combine_nmdata <- TRUE
-    state$sim$nonmem_y_axis  <- observed_y
+    state$sim$nonmem_y_axis  <- observed$y
     state$variability$combine_nmdata_iiv <- TRUE
-    if (!is.null(observed_cmt)) state$sim$filter_cmt <- as.character(observed_cmt)
+    if (!is.null(observed$cmt)) state$sim$filter_cmt <- as.character(observed$cmt)
   }
   # target lines (Variability page's threshold calculations)
   if (!is.null(target)) {
@@ -147,10 +146,9 @@ app_session_state <- function(sims, observed = NULL, observed_y = "DV", observed
 #'
 #' @param x A result of [mvp_simulate()] (Model 1).
 #' @param x2 Optional second result (Model 2).
-#' @param observed Optional observed data (a NONMEM-style data frame), loaded
-#'   as the app's dataset and overlaid on the simulation plots.
-#' @param observed_y Column of `observed` to overlay.
-#' @param observed_cmt Only overlay observed rows with these `CMT` values.
+#' @param observed Optional observed data, loaded as the app's dataset and
+#'   overlaid on the simulation plots: [mvp_observed()] (its `y` and `cmt`), or
+#'   a data frame.
 #' @param target,target_time Optional target value and time, shown in the
 #'   app's threshold calculations (Variability page).
 #' @param file Path of the session file (`.rds`) to write.
@@ -175,10 +173,10 @@ app_session_state <- function(sims, observed = NULL, observed_y = "DV", observed
 #' }
 #' }
 #' @export
-mvp_open_in_app <- function(x, x2 = NULL, observed = NULL, observed_y = "DV", observed_cmt = NULL, target = NULL,
+mvp_open_in_app <- function(x, x2 = NULL, observed = NULL, target = NULL,
                             target_time = NULL, background = FALSE, ...) {
   file <- tempfile("mvp_session_", fileext = ".rds")
-  mvp_save_session(x, file, x2 = x2, observed = observed, observed_y = observed_y, observed_cmt = observed_cmt,
+  mvp_save_session(x, file, x2 = x2, observed = observed,
                    target = target, target_time = target_time)
   if (!background) return(run_mvp(session_file = file, ...))
   extra <- list(...)
@@ -207,7 +205,7 @@ free_port <- function() {
 
 #' @rdname mvp_open_in_app
 #' @export
-mvp_save_session <- function(x, file, x2 = NULL, observed = NULL, observed_y = "DV", observed_cmt = NULL,
+mvp_save_session <- function(x, file, x2 = NULL, observed = NULL,
                              target = NULL, target_time = NULL) {
   sims <- Filter(Negate(is.null), list(x, x2))
   if (!all(vapply(sims, function(s) inherits(s, "mvp_sim") && s$type %in% c("typical", "population"), logical(1)))) {
@@ -217,11 +215,11 @@ mvp_save_session <- function(x, file, x2 = NULL, observed = NULL, observed_y = "
   if (length(sims) == 2 && !identical(sims[[1]]$times, sims[[2]]$times)) {
     warning("The app samples both models at the same times; Model 1's sampling times are used.", call. = FALSE)
   }
-  check_target_time(target_time)
+  check_number(target_time, "target_time", "one time (model time units)", null_ok = TRUE)
   if (!is.null(target_time) && !target_time %in% sims[[1]]$times) {
     stop("`target_time` must be one of the sampling times (the app picks it from them).", call. = FALSE)
   }
-  res <- app_session_state(sims, observed, observed_y, observed_cmt, target, target_time)
+  res <- app_session_state(sims, as_observed(observed), target, target_time)
   for (n in res$notes) message(n)
   saveRDS(res$state, file)
   invisible(file)

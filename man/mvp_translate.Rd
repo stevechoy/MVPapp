@@ -56,5 +56,5 @@ if (interactive() && requireNamespace("ellmer", quietly = TRUE)) {
 }
 }
 \seealso{
-\code{\link[=mvp_model]{mvp_model()}}, \code{\link[=mvp_translation_prompt]{mvp_translation_prompt()}}, \code{\link[=mvp_translate_nonmem]{mvp_translate_nonmem()}}
+\code{\link[=mvp_model]{mvp_model()}}, \code{\link[=mvp_translation_prompt]{mvp_translation_prompt()}}
 }

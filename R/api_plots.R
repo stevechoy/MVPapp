@@ -4,26 +4,63 @@
 # Plots of simulations
 #-------------------------------------------------------------------------------
 
-observed_for_plot <- function(observed, observed_y, divide_by, cmt = NULL, color = NULL, median_by = NULL) {
-  if (is.null(observed)) return(NULL)
-  observed <- as.data.frame(observed)
-  need <- c("ID", "TIME", observed_y, if (!is.null(cmt)) "CMT", color, median_by)
-  if (!all(need %in% names(observed))) {
-    stop("`observed` needs the columns ", paste(setdiff(need, names(observed)), collapse = ", "),
-         ". mvp_data() prepares a dataset as the app does (e.g. upper-case names, ID and TIME columns).", call. = FALSE)
-  }
-  if (!is.null(cmt)) {
-    observed <- observed[observed$CMT %in% cmt, , drop = FALSE]
-    if (!nrow(observed)) stop("`observed` has no rows with CMT ", paste(cmt, collapse = ", "), ".", call. = FALSE)
-  }
-  observed$TIMEADJ <- observed$TIME / divide_by
-  observed
+#' Observed data to overlay on simulation plots
+#'
+#' Observed data and how to show it, as the app's "Overlay Dataset" options:
+#' for [mvp_plot()], [mvp_compare()] and [mvp_open_in_app()].
+#'
+#' @param data A NONMEM-style data frame (columns `ID`, `TIME` in model time
+#'   units, and `y`), or the path of a `.csv` file (read with [mvp_data()]).
+#' @param y Column to plot.
+#' @param cmt Only show rows with these `CMT` values (e.g. the plasma
+#'   compartment), as the app's "Filter CMT".
+#' @param color Typical subject: colour the data by this column (e.g. `"DOSE"`).
+#' @param median Add the median of the data over time.
+#' @param median_by Typical subject: one median line per value of this column
+#'   (e.g. `"DOSE"`).
+#' @param points Show the data as points (default) as well as lines.
+#'
+#' @returns An `mvp_observed` object. A plain data frame given as `observed`
+#'   is used as `mvp_observed(data)`.
+#' @examples
+#' d <- data.frame(ID = rep(1:2, each = 3), TIME = rep(c(1, 4, 12), 2),
+#'                 DV = c(5, 3, 1, 6, 4, 2), CMT = 2, DOSE = c(50, 50, 50, 100, 100, 100))
+#' mvp_observed(d, cmt = 2, median = TRUE)
+#' @export
+mvp_observed <- function(data, y = "DV", cmt = NULL, color = NULL, median = FALSE, median_by = NULL, points = TRUE) {
+  if (is.character(data) && length(data) == 1) data <- suppressMessages(mvp_data(data))
+  if (!is.data.frame(data)) stop("`data` must be a data frame or the path of a .csv file.", call. = FALSE)
+  data <- as.data.frame(data)
+  check_columns(data, c("ID", "TIME", y, if (!is.null(cmt)) "CMT", color, median_by),
+                hint = " mvp_data() prepares a dataset as the app does (e.g. upper-case names, ID and TIME columns).")
+  if (!is.null(cmt) && !any(data$CMT %in% cmt)) stop("The observed data have no rows with CMT ", paste(cmt, collapse = ", "), ".", call. = FALSE)
+  structure(list(data = data, y = y, cmt = cmt, color = color, median = isTRUE(median) || !is.null(median_by),
+                 median_by = median_by, points = isTRUE(points)), class = "mvp_observed")
 }
 
-check_target_time <- function(target_time) {
-  if (!is.null(target_time) && (!is.numeric(target_time) || length(target_time) != 1 || !is.finite(target_time))) {
-    stop("`target_time` must be one time (model time units).", call. = FALSE)
-  }
+#' @export
+print.mvp_observed <- function(x, ...) {
+  d <- x$data
+  cat("<mvp_observed>", x$y, "of", length(unique(d$ID)), "subjects,", nrow(d), "rows",
+      if (!is.null(x$cmt)) paste0("(CMT ", paste(x$cmt, collapse = ", "), ")"), "\n")
+  shown <- c(if (x$points) "points", if (x$median) paste0("median", if (!is.null(x$median_by)) paste(" by", x$median_by)),
+             if (!is.null(x$color)) paste("coloured by", x$color))
+  cat("  Shown as lines", if (length(shown)) paste0("+ ", paste(shown, collapse = ", ")), "\n")
+  invisible(x)
+}
+
+as_observed <- function(observed) {
+  if (is.null(observed) || inherits(observed, "mvp_observed")) return(observed)
+  mvp_observed(observed)
+}
+
+# The rows to plot, with the plot's time axis
+observed_for_plot <- function(obs, divide_by) {
+  if (is.null(obs)) return(NULL)
+  d <- obs$data
+  if (!is.null(obs$cmt)) d <- d[d$CMT %in% obs$cmt, , drop = FALSE]
+  d$TIMEADJ <- d$TIME / divide_by
+  d
 }
 
 #' Plot a simulation
@@ -44,18 +81,8 @@ check_target_time <- function(target_time) {
 #'   (typical subject, sensitivity) or on the median (population). Useful with
 #'   sparse or custom sampling, where the lines between samples are not
 #'   simulated.
-#' @param observed Optional observed data to overlay (columns `ID`, `TIME` and
-#'   `observed_y`; `TIME` in model time units), as the app's "Overlay Dataset".
-#' @param observed_y Column of `observed` to plot.
-#' @param observed_cmt Only overlay observed rows with these `CMT` values
-#'   (e.g. the plasma compartment), as the app's "Filter CMT".
-#' @param observed_color Typical subject: colour the observed data by this
-#'   column (e.g. `"DOSE"`).
-#' @param observed_median Add the median of the observed data over time.
-#' @param observed_median_by Typical subject: one median line per value of
-#'   this column (e.g. `"DOSE"`).
-#' @param observed_points Show the observed data as points (default) as well
-#'   as lines.
+#' @param observed Optional observed data to overlay: [mvp_observed()], or a
+#'   data frame (columns `ID`, `TIME` in model time units, `DV`).
 #' @param interval Population: lower and upper quantiles of the prediction
 #'   interval (default 2.5th to 97.5th percentile, as in the app).
 #' @param individuals Population: show individual profiles instead of the
@@ -90,29 +117,26 @@ check_target_time <- function(target_time) {
 #' }
 #' @export
 mvp_plot <- function(x, var = NULL, log_y = FALSE, log_x = FALSE, title = NULL, xlab = NULL, ylab = NULL,
-                     points = FALSE, observed = NULL, observed_y = "DV", observed_cmt = NULL,
-                     observed_color = NULL, observed_median = FALSE, observed_median_by = NULL,
-                     observed_points = TRUE, interval = c(0.025, 0.975), individuals = FALSE, mean = FALSE,
+                     points = FALSE, observed = NULL, interval = c(0.025, 0.975), individuals = FALSE, mean = FALSE,
                      window = NULL, target = NULL, target_time = NULL, type = c("tornado", "spider"), metric = "AUC",
                      display = c("Percentage", "Ratio", "Value"), top = 20) {
   if (!inherits(x, "mvp_sim")) stop("`x` must be a result of mvp_simulate(), mvp_sensitivity() or mvp_batch().", call. = FALSE)
   var  <- default_output(x, var)
   xlab <- xlab %||% x$settings$time_label
   ylab <- ylab %||% var
-  obs  <- observed_for_plot(observed, observed_y, x$settings$divide_by, observed_cmt, observed_color, observed_median_by)
+  ob   <- as_observed(observed)
+  obs  <- observed_for_plot(ob, x$settings$divide_by)
   data <- x$data
-  check_target_time(target_time)
-  if (!is.null(observed) && x$type %in% c("population", "sensitivity", "batch") && !is.null(observed_color)) {
-    warning("`observed_color` is used for typical-subject plots (as in the app); ignored.", call. = FALSE)
+  check_number(target_time, "target_time", "one time (model time units)", null_ok = TRUE)
+  if (!is.null(ob) && x$type != "typical" && (!is.null(ob$color) || !is.null(ob$median_by))) {
+    warning("The observed data's `color` and `median_by` are used for typical-subject plots (as in the app); ",
+            "ignored here.", call. = FALSE)
   }
-  if (!is.null(observed) && x$type != "typical" && !is.null(observed_median_by)) {
-    warning("`observed_median_by` is used for typical-subject plots (as in the app); one median line is drawn.", call. = FALSE)
-  }
-  obs_points <- !is.null(obs) && isTRUE(observed_points)
+  obs_y      <- ob$y %||% "DV"
+  obs_points <- isTRUE(ob$points)
+  obs_median <- isTRUE(ob$median)
 
-  if (!is.null(window) && (!is.numeric(window) || length(window) != 2 || window[1] >= window[2])) {
-    stop("`window` must be c(start, end) with start < end (model time units).", call. = FALSE)
-  }
+  check_window(window)
   zoom <- function(p) {
     if (!is.null(target) && x$type != "batch") p <- p + ggplot2::geom_hline(yintercept = target, linetype = "longdash", alpha = 0.5)
     if (!is.null(target_time) && x$type != "batch") {
@@ -125,16 +149,16 @@ mvp_plot <- function(x, var = NULL, log_y = FALSE, log_x = FALSE, title = NULL, 
     typical = plot_data_with_nm(
       input_dataset1           = data,
       nonmem_dataset           = obs,
-      color_data_by            = observed_color,
+      color_data_by            = ob$color,
       xvar                     = "TIMEADJ",
       yvar                     = var,
       log_x_axis               = log_x,
       log_y_axis               = log_y,
       geom_point_sim_option    = points,
       geom_point_data_option   = obs_points,
-      stat_summary_data_option = !is.null(obs) && (isTRUE(observed_median) || !is.null(observed_median_by)),
-      stat_summary_data_by     = observed_median_by,
-      nm_yvar                  = observed_y,
+      stat_summary_data_option = obs_median,
+      stat_summary_data_by     = ob$median_by,
+      nm_yvar                  = obs_y,
       xlabel                 = xlab,
       ylabel                 = ylab,
       title                  = title,
@@ -155,8 +179,8 @@ mvp_plot <- function(x, var = NULL, log_y = FALSE, log_x = FALSE, title = NULL, 
         log_x_axis             = log_x,
         log_y_axis             = log_y,
         geom_point_data_option = obs_points,
-        stat_summary_data_option = !is.null(obs) && (isTRUE(observed_median) || !is.null(observed_median_by)),
-        nm_yvar                = observed_y,
+        stat_summary_data_option = obs_median,
+        nm_yvar                = obs_y,
         show_ind_profiles      = individuals,
         y_median               = "median_yvar",
         y_mean                 = "mean_yvar",
@@ -174,14 +198,14 @@ mvp_plot <- function(x, var = NULL, log_y = FALSE, log_x = FALSE, title = NULL, 
       p
     },
 
-    sensitivity = plot_sensitivity(x, data, var, obs, observed_y, log_x, log_y, points, window, xlab, ylab, title,
-                                   obs_points, isTRUE(observed_median)),
+    sensitivity = plot_sensitivity(x, data, var, obs, obs_y, log_x, log_y, points, window, xlab, ylab, title,
+                                   obs_points, obs_median),
 
     batch = plot_batch(x, var, match.arg(type), metric, match.arg(display), window, top, title)
   ))
 }
 
-plot_sensitivity <- function(x, data, var, obs, observed_y, log_x, log_y, points, window, xlab, ylab, title,
+plot_sensitivity <- function(x, data, var, obs, obs_y, log_x, log_y, points, window, xlab, ylab, title,
                              obs_points = !is.null(obs), obs_median = FALSE) {
   param  <- x$settings$param
   values <- x$settings$values
@@ -212,7 +236,7 @@ plot_sensitivity <- function(x, data, var, obs, observed_y, log_x, log_y, points
       stat_summary_data_option = obs_median,
       geom_ribbon_option       = !is.null(window),
       geom_vline_option        = !is.null(window),
-      nm_yvar                  = observed_y,
+      nm_yvar                  = obs_y,
       xlabel                   = xlab,
       ylabel                   = ylab,
       title                    = title))
@@ -221,7 +245,7 @@ plot_sensitivity <- function(x, data, var, obs, observed_y, log_x, log_y, points
   data[[param]] <- factor(signif(data$.value, 4), levels = unique(signif(values, 4)))
   p <- ggplot2::ggplot(data, ggplot2::aes(x = .data$TIMEADJ, y = .data[[var]], group = .data$ID,
                                           color = .data[[param]])) %>%
-    add_observed_layers(obs, "TIMEADJ", observed_y, show_points = obs_points, show_median = obs_median)
+    add_observed_layers(obs, "TIMEADJ", obs_y, show_points = obs_points, show_median = obs_median)
   p <- p + ggplot2::geom_line(alpha = 0.8) + ggplot2::theme_bw() +
     ggplot2::labs(x = xlab, y = ylab) + ggplot2::ggtitle(title)
   if (points) p <- p + ggplot2::geom_point(alpha = 0.7)
@@ -254,19 +278,14 @@ plot_batch <- function(x, var, type, metric, display, window, top, title) {
 # Plots of datasets (Data Exploration)
 #-------------------------------------------------------------------------------
 
-check_columns <- function(data, cols, arg = "data") {
-  cols <- unique(cols[!is.null(cols) & nzchar(cols)])
-  missing <- setdiff(cols, names(data))
-  if (length(missing)) stop("Column(s) not in `", arg, "`: ", paste(missing, collapse = ", "), ".", call. = FALSE)
-}
-
 #' General plot of a dataset
 #'
 #' The Data Exploration page's general plot: a scatter/line plot of `y`
 #' against `x` for all subjects, with optional colouring, facets, median line,
 #' regression line, smoother, box plots or quantile bins of `x`.
 #'
-#' @param data A data frame (e.g. a NONMEM-style dataset) with an `ID` column.
+#' @param data A data frame (e.g. from [mvp_data()]) with an `ID` column, or
+#'   the path of a `.csv` (or tab-delimited `.txt`) file.
 #'   Dosing rows (`EVID >= 1`) are left out.
 #' @param x,y Column names for the axes.
 #' @param color Optional column to colour by.
@@ -292,8 +311,7 @@ check_columns <- function(data, cols, arg = "data") {
 mvp_data_plot <- function(data, x, y, color = NULL, facet = NULL, median_line = FALSE, median_by = NULL,
                           boxplot = FALSE, quantize = 0, lm = FALSE, smoother = FALSE, log_x = FALSE, log_y = FALSE,
                           cmt = NULL, title = NULL, label_size = 3) {
-  if (!is.data.frame(data)) stop("`data` must be a data frame.", call. = FALSE)
-  data <- as.data.frame(data)
+  data <- read_dataset(data)
   check_columns(data, c("ID", x, y, color, facet, median_by, if (!is.null(cmt)) "CMT"))
   do_data_page_plot(nmd = data, filter_cmt = if (is.null(cmt)) "NULL" else cmt, x_axis = x, y_axis = y,
                     color_by = color %||% "", med_line = median_line, med_line_by = median_by %||% "",
@@ -333,8 +351,7 @@ mvp_ind_plot <- function(data, x, y, page = 1, nrow = 4, ncol = 4, ids = NULL, s
                          dose = NULL, dose_units = "", lloq = NULL, same_scale = FALSE, highlight = NULL,
                          highlight_values = NULL, lm = FALSE, log_x = FALSE, log_y = FALSE, cmt = NULL,
                          title = NULL, label_size = 3, file = NULL, width = 16, height = 9) {
-  if (!is.data.frame(data)) stop("`data` must be a data frame.", call. = FALSE)
-  data <- as.data.frame(data)
+  data <- read_dataset(data)
   check_columns(data, c("ID", x, y, color, sort_by, dose, lloq, highlight, if (!is.null(cmt)) "CMT"))
   trimmed <- trim_columns(data = data, x_axis = x, y_axis = y, color = color %||% "", sort_by = sort_by,
                           type_of_plot = "ind_plot", ind_dose_colname = dose %||% "",
@@ -376,7 +393,8 @@ mvp_ind_plot <- function(data, x, y, page = 1, nrow = 4, ncol = 4, ids = NULL, s
 #' packages, which need to be installed): one row of NCA parameters per
 #' subject (and group), optionally with the PDF report.
 #'
-#' @param data A data frame with one row per record. Dosing rows (`EVID >= 1`)
+#' @param data A data frame with one row per record, or the path of a `.csv`
+#'   (or tab-delimited `.txt`) file. Dosing rows (`EVID >= 1`)
 #'   are only used to find the doses. When there are several compartments,
 #'   the most frequent one is used, as in the app.
 #' @param subject,time,conc Column names of the subject, time and
@@ -410,8 +428,7 @@ mvp_nca <- function(data, subject = "ID", time = "TIME", conc = "DV", dose = "AM
   rlang::check_installed(c("ncar", "NonCompart"), reason = "for NCA.")
   route <- match.arg(route)
   down  <- match.arg(down)
-  if (!is.data.frame(data)) stop("`data` must be a data frame.", call. = FALSE)
-  all_data <- as.data.frame(data)
+  all_data <- read_dataset(data)
   dose_is_col <- is.character(dose) && length(dose) == 1
   check_columns(all_data, c(subject, time, conc, keys, if (dose_is_col) dose))
   obs <- all_data
