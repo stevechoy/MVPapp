@@ -80,8 +80,8 @@ find_ext_file <- function(control_file, ext_file = NULL) {
 #' @seealso [mvp_model()]
 #' @examples
 #' ext <- tempfile(fileext = ".ext")
-#' writeLines(c("TABLE NO.     1: First Order Conditional Estimation: Goal Function=MINIMUM VALUE OF OBJECTIVE FUNCTION",
-#'              " ITERATION    THETA1       THETA2       OMEGA(1,1)   OMEGA(2,1)   OMEGA(2,2)   SIGMA(1,1)   OBJ",
+#' writeLines(c("TABLE NO.     1: First Order Conditional Estimation",
+#'              " ITERATION THETA1 THETA2 OMEGA(1,1) OMEGA(2,1) OMEGA(2,2) SIGMA(1,1) OBJ",
 #'              "  -1000000000 2.5E+00 3.0E+01 9.0E-02 0.0E+00 4.0E-02 1.0E-02 100.0",
 #'              "  -1000000006 0 1 0 1 0 0 0"), ext)
 #' mvp_nonmem_estimates(ext)

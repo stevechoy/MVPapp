@@ -88,7 +88,7 @@ test_that("mvp_model() reads model files and reports compiler errors", {
   expect_equal(unlist(as.list(mrgsolve::param(mod))), c(KA = 1.1, CL = 3.2, V = 28.5))
   err <- tryCatch(mvp_model(code = "$PARAM CL = 1\n$CMT A\n$ODE dxdt_A = -CL * B;"), error = function(e) e)
   expect_s3_class(err, "mvp_compile_error")
-  expect_match(conditionMessage(err), "'B' was not declared")
+  expect_match(conditionMessage(err), "B\\W* was not declared")   # quotes are curly in UTF-8 locales
   expect_false(grepl("using C\\+\\+ compiler", err$details))
   expect_warning(mvp_model(code = "$PARAM CL = 1\n$CMTT A\n$CMT B"), "CMTT")
   expect_error(mvp_model(file = fixture("model_description.txt")), "mvp_translate")
@@ -121,7 +121,7 @@ test_that("mvp_translate() runs the app's translate-compile-fix loop with an ell
   mod <- suppressMessages(mvp_translate(fixture("run1.ctl"), chat = chat))
   expect_true(mrgsolve::is.mrgmod(mod))
   expect_length(sent, 2)                          # translation, then one fix
-  expect_match(sent[2], "'Vx' was not declared")  # the compiler's error was sent back
+  expect_match(sent[2], "Vx\\W* was not declared")  # the compiler's error was sent back
   expect_match(systems[2], "correct the model code") # with the app's refine prompt
   expect_identical(attr(mod, "mrgsolve_code"), good)
   chat_bad <- structure(list(set_system_prompt = function(value) NULL, chat = function(prompt, echo = NULL) bad),

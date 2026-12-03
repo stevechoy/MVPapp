@@ -46,8 +46,10 @@ if (interactive()) {
   sim <- mvp_simulate(mod, dose = mvp_dose(100), times = mvp_times(24))
   mvp_bundle(sim, file.path(tempdir(), "scenario.zip"))
 
-  qd  <- mvp_simulate(mod, dose = mvp_dose(200, ii = 24, n = 7), times = mvp_times(168), population = 50)
-  bid <- mvp_simulate(mod, dose = mvp_dose(100, ii = 12, n = 14), times = mvp_times(168), population = 50)
+  qd  <- mvp_simulate(mod, dose = mvp_dose(200, ii = 24, n = 7), times = mvp_times(168),
+                      population = 50)
+  bid <- mvp_simulate(mod, dose = mvp_dose(100, ii = 12, n = 14), times = mvp_times(168),
+                      population = 50)
   mvp_bundle(list("200 mg QD" = qd, "100 mg BID" = bid), file.path(tempdir(), "comparison.zip"),
              start = 144, end = 168, target = 0.5)
 }

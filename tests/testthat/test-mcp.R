@@ -32,7 +32,7 @@ test_that("population, sampling and file names are read safely", {
   expect_equal(MVPapp:::mcp_times(NULL, NULL, list(1, 2)), c(0, 1, 2))
   out <- tempfile("mcp-out")
   path <- MVPapp:::mcp_output_path(out, "../../evil name", "x", "png")
-  expect_equal(dirname(path), normalizePath(out))
+  expect_equal(normalizePath(dirname(path)), normalizePath(out))
   expect_equal(basename(path), "evil_name.png")
   expect_equal(basename(MVPapp:::mcp_output_path(out, NULL, "s1_plot", "png")), "s1_plot.png")
 })
@@ -138,7 +138,7 @@ test_that("the MCP tools load the user's own models: files, NONMEM translation a
   # the assistant's translation does not compile: errors and the app's fixing prompt come back
   fix <- tools$mvp_load_model(code = bad, translated_from = fixture("run1.ctl"))
   expect_match(fix, "^DID NOT COMPILE \\(fix 1 of 2\\)")
-  expect_match(fix, "'Vx' was not declared")
+  expect_match(fix, "Vx\\W* was not declared")   # quotes are curly in UTF-8 locales
   expect_match(fix, substr(trimws(env$mrgsolve_refine_system_prompt), 1, 60), fixed = TRUE)
   # fixed: compiled, compared with the NONMEM final estimates
   ok <- tools$mvp_load_model(code = good, translated_from = fixture("run1.ctl"))

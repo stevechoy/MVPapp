@@ -64,7 +64,8 @@ as_sim_list <- function(...) {
 #'   low  <- mvp_simulate(mod, dose = mvp_dose(50, ii = 24, n = 7), times = tt, population = 100)
 #'   high <- mvp_simulate(mod, dose = mvp_dose(100, ii = 24, n = 7), times = tt, population = 100)
 #'   mvp_compare("50 mg" = low, "100 mg" = high)
-#'   mvp_compare("50 mg" = low, "100 mg" = high, type = "exposure", metric = "Cmin", start = 144, end = 168)
+#'   mvp_compare("50 mg" = low, "100 mg" = high, type = "exposure", metric = "Cmin",
+#'               start = 144, end = 168)
 #' }
 #' }
 #' @export
