@@ -1,12 +1,14 @@
 ---
 name: mvpapp
-description: Run pharmacometric (PK/PD) simulations with the MVPapp R package (mrgsolve-based) from a plain-language request, and translate models from papers, NONMEM runs or descriptions into mrgsolve code (.cpp). Covers built-in or the user's own models, typical-subject and virtual-population runs (NHANES/CDC/WHO, custom covariates), dosing regimens, regimen or model comparisons, target attainment, sensitivity analyses, exposure metrics, observed-data overlays, NCA and plots of NONMEM-style datasets, and reproducible bundles. Use when the user mentions MVPapp or asks for any of these, and MVPapp's MCP tools (mvp_*) are connected or you can run R.
+description: Run pharmacometric (PK/PD) simulations with the MVPapp R package (also called MVP, the Model Visualization Platform; mrgsolve-based) from a plain-language request, and translate models from papers, NONMEM runs or descriptions into mrgsolve code (.cpp). Covers built-in or the user's own models, typical-subject and virtual-population runs (NHANES/CDC/WHO, custom covariates), dosing regimens, regimen or model comparisons, target attainment, sensitivity analyses, exposure metrics, observed-data overlays, NCA and plots of NONMEM-style datasets, and reproducible bundles. Use when the user mentions MVPapp or MVP in a modelling or simulation context, or asks for any of these, and MVPapp's MCP tools (mvp_*) are connected or you can run R.
 ---
 
 # MVPapp
 
-MVPapp (on CRAN) is an R Shiny app for pharmacometrics built on mrgsolve. Its analyses also run
-without the app, in one of two ways, with the same numbers as the app:
+MVPapp (on CRAN) is an R Shiny app for pharmacometrics built on mrgsolve. Users call it
+**MVPapp or MVP** (Model Visualization Platform) interchangeably: "use MVP to simulate ..." means
+MVPapp. Its analyses also run without the app, in one of two ways, with the same numbers as the
+app:
 
 - **MCP tools** named `mvp_*` (the `mvpapp` MCP server is connected): read
   `references/mcp-tools.md` (the `mvp_guide` tool returns it together with this file).
