@@ -25,16 +25,16 @@ mvp_app(
   api_chat = NA_character_,
   user_id = "MVP_user",
   reuse_context = FALSE,
-  model_gemini = "gemini-3.8-flash",
-  model_openai = "gpt-6.1-sol",
-  model_anthropic = "claude-sonnet-5-5",
-  model_openrouter = "arcee-ai/trinity-large-preview:free",
-  model_openai_compatible = "gpt-5.2",
-  model_deepseek = "deepseek-flash",
+  model_gemini = NA_character_,
+  model_openai = NA_character_,
+  model_anthropic = NA_character_,
+  model_openrouter = "openrouter/free",
+  model_openai_compatible = NA_character_,
+  model_deepseek = NA_character_,
   model_apollo = "claude_4_6_sonnet",
-  model_azure = "gpt-5.2",
-  model_aws = "anthropic.claude-sonnet-5",
-  temperature = 1,
+  model_azure = NA_character_,
+  model_aws = NA_character_,
+  temperature = NA_real_,
   llm_seed = 42,
   model_lang = c("mrgsolve", "nonmem", "rxode2"),
   prompts_path = system.file("shiny/prompts.R", package = "MVPapp"),
@@ -61,16 +61,16 @@ run_mvp(
   api_chat = NA_character_,
   user_id = "MVP_user",
   reuse_context = FALSE,
-  model_gemini = "gemini-3.8-flash",
-  model_openai = "gpt-6.1-sol",
-  model_anthropic = "claude-sonnet-5-5",
-  model_openrouter = "arcee-ai/trinity-large-preview:free",
-  model_openai_compatible = "gpt-5.2",
-  model_deepseek = "deepseek-flash",
+  model_gemini = NA_character_,
+  model_openai = NA_character_,
+  model_anthropic = NA_character_,
+  model_openrouter = "openrouter/free",
+  model_openai_compatible = NA_character_,
+  model_deepseek = NA_character_,
   model_apollo = "claude_4_6_sonnet",
-  model_azure = "gpt-5.2",
-  model_aws = "anthropic.claude-sonnet-5",
-  temperature = 1,
+  model_azure = NA_character_,
+  model_aws = NA_character_,
+  temperature = NA_real_,
   llm_seed = 42,
   model_lang = c("mrgsolve", "nonmem", "rxode2"),
   prompts_path = system.file("shiny/prompts.R", package = "MVPapp"),
@@ -149,48 +149,37 @@ run_mvp(
   Logical. Default FALSE. Set to TRUE to re-use same conversation during
   retries.
 
-- model_gemini:
+- model_gemini, model_openai, model_anthropic, model_deepseek,
+  model_aws:
 
-  Character. Default gemini-3.8-flash. Model for Gemini.
-
-- model_openai:
-
-  Character. Default gpt-6.1-sol. Model for OpenAI / ChatGPT.
-
-- model_anthropic:
-
-  Character. Default claude-sonnet-5-5. Model for Anthropic / Claude.
+  Character. Default NA: the provider's current default model, as chosen
+  by the 'ellmer' package. Model for Gemini, OpenAI / ChatGPT, Anthropic
+  / Claude, DeepSeek and AWS Bedrock. See "AI translation models" in
+  Details.
 
 - model_openrouter:
 
-  Character. Default arcee-ai/trinity-large-preview:free. Model for
-  OpenRouter.
+  Character. Default "openrouter/free" (OpenRouter's router to its free
+  models). Model for OpenRouter.
 
-- model_openai_compatible:
+- model_openai_compatible, model_azure:
 
-  Character. Default gpt-5.2. Model for OpenAI-compatible providers.
-
-- model_deepseek:
-
-  Character. Default deepseek-flash. Model for DeepSeek.
+  Character. Default NA. Model (deployment) name for OpenAI-compatible
+  providers and Azure OpenAI; these have no default model, so set it
+  here, in the app or as described in "AI translation models" in
+  Details.
 
 - model_apollo:
 
   Character. Default claude_4_6_sonnet. Model for Apollo (internal
   deployment only).
 
-- model_azure:
-
-  Character. Default gpt-5.2. Model for Azure OpenAI.
-
-- model_aws:
-
-  Character. Default anthropic.claude-sonnet-5. Model for AWS Bedrock.
-
 - temperature:
 
-  Numeric. Default 1. Between 0 (more deterministic) and 1 (more
-  creative) (not all models support this).
+  Numeric. Default NA: not sent, so the model's own default applies.
+  Between 0 (more deterministic) and 1 (more creative). Many newer
+  models do not accept it: the request is then sent without it, with a
+  notification.
 
 - llm_seed:
 
@@ -290,6 +279,16 @@ session after the app is closed. List them with
   cleaning) and `ellmer_chat_response` / `dify_chat_response` (raw chat
   responses).
 
+**AI translation models.** MVPapp does not fix model names, which change
+every few months. For each provider, the model used is, in order: the
+one entered in the app's translation settings (gear button) or given as
+the `model_*` argument; the R option `MVPapp.<argument>` (e.g.
+`options(MVPapp.model_anthropic = "...")`); the environment variable
+`MVPAPP_<ARGUMENT>` (e.g. `MVPAPP_MODEL_ANTHROPIC` in `.Renviron`,
+convenient for deployments); otherwise the provider's current default
+model chosen by 'ellmer'. OpenAI-compatible providers and Azure OpenAI
+have no default model, so one of these must be set for them.
+
 **Branding.** For a company deployment, the title, colour, logo and
 favicon can be set when launching, without editing any package files.
 Each is optional; with all of them left at `NULL` the app looks as it
@@ -342,8 +341,8 @@ if (interactive()) {
   #                                                # could be useful in deployment
   # run_mvp(pw_models_path = "path/to/your/private/models.R") # see
   #   system.file("shiny/passworded_models_example.R", package = "MVPapp")
-  # run_mvp(llm_choices = "Claude", model_anthropic = "claude-sonnet-5-5",
-  #         temperature = 0) # Uses Claude only with reproducible results
+  # run_mvp(llm_choices = "Claude", temperature = 0) # Claude only, with its default model
+  #   and a temperature of 0 (where the model accepts it)
 }
 
 # App object, e.g. as the only line of an app.R file for deployment:

@@ -191,10 +191,14 @@ retries to improve subsequent results, defaults to <code>FALSE</code>
 (see explanation below)<br>
 </li>
 <li>
-<code>model_*</code>: Default model names to use for your preferred
-provider, e.g. <code>model_openai</code> for ChatGPT, or
-<code>model_anthropic</code> for Claude, etc. Please check each provider
-for the latest list of accepted model names.<br>
+<code>model_*</code>: Model to use for each provider,
+e.g. <code>model_openai</code> for ChatGPT, or
+<code>model_anthropic</code> for Claude, etc. By default, each
+provider’s current default model is used (as chosen by the <a href="https://ellmer.tidyverse.org" target="_blank" class="external-link">ellmer</a> package),
+so you do not need to keep model names up to date. OpenRouter uses
+<code>openrouter/free</code> (its router to free models) by default.
+OpenAI-Compatible providers and Azure OpenAI have no default model: give
+the model (deployment) name.<br>
 </li>
 <li>
 <code>api_chat</code>: Base URL if you are using an
@@ -209,10 +213,10 @@ provider for the upload location of files<br>
 </li>
 <li>
 <code>temperature</code>: Temperature setting, ranging from 0 (more
-deterministic) to 1 (more creativity), defaults to <code>1</code>.
-(Note: From mid-2026, most “thinking” models have stopped supporting the
-use of temperature. A warning pop-up box will notify users whether
-temperature is used during translation.)</li>
+deterministic) to 1 (more creativity). By default it is not sent, so the
+model’s own default applies. (Note: many newer “thinking” models do not
+accept a temperature. If the provider rejects it, the request is sent
+again without it, and a pop-up box tells you so.)</li>
 <li>
 <code>llm_seed</code>: Seed number if supported by the LLM (however
 it still does not guarantee reproducibility), defaults to
@@ -237,11 +241,16 @@ want to change the default model, you could try something like:</p>
 <p>Note that all of the arguments only set up the default option for
 convenience - all of these options can be changed dynamically within
 MVP.</p>
-<p>In addition, as the advancement of models happens frequently (on a
-time scale of months), it is recommended that the user pays particular
-attention and <strong>specify a preferred model name</strong> as
-appropriate, as the default options may become outdated and
-deprecated.</p>
+<p>In addition, as new models are released frequently (on a time scale
+of months), MVP does not fix model names: unless you <strong>specify a
+preferred model name</strong>, each provider’s current default model is
+used. For a deployment, the model can also be set without changing the
+launch code, with an R option
+(e.g. <code>options(MVPapp.model_anthropic = "claude-haiku-4-5-20251001")</code>)
+or an environment variable in <code>.Renviron</code>
+(e.g. <code>MVPAPP_MODEL_ANTHROPIC="claude-haiku-4-5-20251001"</code>).
+A model entered in the app’s settings, or given as an argument, takes
+precedence.</p>
 </div>
 </div>
 <div class="section level2">
@@ -360,13 +369,12 @@ versions to improve first-try success rates based on user feedback. It
 is recommended that users make a copy of the file before making
 adjustments.<br>
 </li>
-<li>A seed of <code>42</code> and a temperature setting of
-<code>1</code> is used by default. Please note that the use of a seed or
-setting a temperature to 0 may not necessarily guarantee reproducibility
-(depending on the provider). It is also important to note that from
-mid-2026, most “thinking” models have stopped supporting the use of
-temperature. A warning pop-up box will notify users whether temperature
-is used during translation.</li>
+<li>A seed of <code>42</code> is used by default, and the temperature is
+left to the model unless you set it. Please note that the use of a seed
+or setting a temperature to 0 may not necessarily guarantee
+reproducibility (depending on the provider). Many newer “thinking”
+models do not accept a temperature: MVP then sends the request without
+it, and a pop-up box tells you so.</li>
 <li>While the feature is best supported by translating and compiling
 into mrgsolve, in principle it can be quite easily adapted to any other
 language. The <code>model_lang</code> argument controls the output

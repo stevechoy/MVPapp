@@ -99,10 +99,14 @@ the LLM-specific arguments:
   first name is used as default.
 - `reuse_context`: keep the same conversation during retries to improve
   subsequent results, defaults to `FALSE` (see explanation below)  
-- `model_*`: Default model names to use for your preferred provider,
-  e.g. `model_openai` for ChatGPT, or `model_anthropic` for Claude, etc.
-  Please check each provider for the latest list of accepted model
-  names.  
+- `model_*`: Model to use for each provider, e.g. `model_openai` for
+  ChatGPT, or `model_anthropic` for Claude, etc. By default, each
+  provider’s current default model is used (as chosen by the
+  [ellmer](https://ellmer.tidyverse.org) package), so you do not need to
+  keep model names up to date. OpenRouter uses `openrouter/free` (its
+  router to free models) by default. OpenAI-Compatible providers and
+  Azure OpenAI have no default model: give the model (deployment)
+  name.  
 - `api_chat`: Base URL if you are using an OpenAI-Compatible provider,
   which feeds into the `base_url` argument during
   [`ellmer::chat_openai_compatible()`](https://ellmer.tidyverse.org/reference/chat_openai_compatible.html)
@@ -111,10 +115,10 @@ the LLM-specific arguments:
 - `api_upload`: URL path if you are using a Dify-style provider for the
   upload location of files  
 - `temperature`: Temperature setting, ranging from 0 (more
-  deterministic) to 1 (more creativity), defaults to `1`. (Note: From
-  mid-2026, most “thinking” models have stopped supporting the use of
-  temperature. A warning pop-up box will notify users whether
-  temperature is used during translation.)
+  deterministic) to 1 (more creativity). By default it is not sent, so
+  the model’s own default applies. (Note: many newer “thinking” models
+  do not accept a temperature. If the provider rejects it, the request
+  is sent again without it, and a pop-up box tells you so.)
 - `llm_seed`: Seed number if supported by the LLM (however it still does
   not guarantee reproducibility), defaults to `42`
 - `model_lang`: Default output to `mrgsolve`, `nonmem`, or `rxode2` code
@@ -140,10 +144,16 @@ Note that all of the arguments only set up the default option for
 convenience - all of these options can be changed dynamically within
 MVP.
 
-In addition, as the advancement of models happens frequently (on a time
-scale of months), it is recommended that the user pays particular
-attention and **specify a preferred model name** as appropriate, as the
-default options may become outdated and deprecated.
+In addition, as new models are released frequently (on a time scale of
+months), MVP does not fix model names: unless you **specify a preferred
+model name**, each provider’s current default model is used. For a
+deployment, the model can also be set without changing the launch code,
+with an R option
+(e.g. `options(MVPapp.model_anthropic = "claude-haiku-4-5-20251001")`)
+or an environment variable in `.Renviron`
+(e.g. `MVPAPP_MODEL_ANTHROPIC="claude-haiku-4-5-20251001"`). A model
+entered in the app’s settings, or given as an argument, takes
+precedence.
 
 ## Usage
 
@@ -259,13 +269,12 @@ for the user’s information.
   trial-and-error, and may change in newer versions to improve first-try
   success rates based on user feedback. It is recommended that users
   make a copy of the file before making adjustments.  
-- A seed of `42` and a temperature setting of `1` is used by default.
-  Please note that the use of a seed or setting a temperature to 0 may
-  not necessarily guarantee reproducibility (depending on the provider).
-  It is also important to note that from mid-2026, most “thinking”
-  models have stopped supporting the use of temperature. A warning
-  pop-up box will notify users whether temperature is used during
-  translation.
+- A seed of `42` is used by default, and the temperature is left to the
+  model unless you set it. Please note that the use of a seed or setting
+  a temperature to 0 may not necessarily guarantee reproducibility
+  (depending on the provider). Many newer “thinking” models do not
+  accept a temperature: MVP then sends the request without it, and a
+  pop-up box tells you so.
 - While the feature is best supported by translating and compiling into
   mrgsolve, in principle it can be quite easily adapted to any other
   language. The `model_lang` argument controls the output language,

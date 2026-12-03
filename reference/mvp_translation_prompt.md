@@ -90,7 +90,7 @@ p <- mvp_translation_prompt(ctl)
 cat(substr(p$user, 1, 200))
 #> Convert the model described in this file into mrgsolve code.
 #> 
-#> <model_file name="file1c0d2d98364f.ctl">
+#> <model_file name="file1d1d35bf54f7.ctl">
 #> $PROBLEM one compartment
 #> $INPUT ID TIME AMT DV
 #> $SUBROUTINE ADVAN1 TRANS2
