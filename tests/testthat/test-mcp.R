@@ -167,9 +167,13 @@ test_that("the MCP tools load the user's own models: files, NONMEM translation a
 })
 
 test_that("the plugin's copy of the assistant guide is the package's", {
-  plugin_skill <- test_path("..", "..", "claude-plugin", "skills", "mvpapp", "SKILL.md")
-  skip_if_not(file.exists(plugin_skill), "not in the source tree")
-  expect_identical(readLines(plugin_skill), readLines(system.file("ai", "SKILL.md", package = "MVPapp")))
+  plugin_skill <- test_path("..", "..", "claude-plugin", "skills", "mvpapp")
+  skip_if_not(dir.exists(plugin_skill), "not in the source tree")
+  guide <- system.file("ai", package = "MVPapp")
+  files <- list.files(guide, recursive = TRUE)
+  expect_setequal(files, c("SKILL.md", "references/mcp-tools.md", "references/publications.md",
+                           "references/r-functions.md"))
+  for (f in files) expect_identical(readLines(file.path(plugin_skill, f)), readLines(file.path(guide, f)), info = f)
   mkt <- test_path("..", "..", ".claude-plugin", "marketplace.json")
   expect_true(file.exists(mkt))
 })
@@ -195,6 +199,10 @@ test_that("the MCP tools compare results, give target attainment and the guide",
   tools <- mvp_mcp_tools(output_dir = tempfile("mcp-out"))
   names(tools) <- vapply(tools, function(t) t@name, character(1))
   expect_match(tools$mvp_guide(), "^---\nname: mvpapp")
+  expect_match(tools$mvp_guide(), "# MVPapp with the MCP tools")           # the MCP reference is included
+  expect_false(grepl("# MVPapp with R functions", tools$mvp_guide()))      # the R reference is not
+  expect_match(tools$mvp_guide(topic = "publications"), "^# Models from publications")
+  expect_error(tools$mvp_guide(topic = "nope"), "topic")
   tools$mvp_load_model(template = "1cmt")
   pop <- list(n = 15, db = "NHANES", age_min = 30, age_max = 50, seed = 2,
               covariates = list(list(name = "CRCL", dist = "normal", mean = 100, sd = 20)))
@@ -202,6 +210,8 @@ test_that("the MCP tools compare results, give target attainment and the guide",
                                   population = pop), "CRCL")
   tools$mvp_simulate(model_id = "m1", doses = list(amt = list(100), ii = list(24), n = list(3)), end = 72, population = pop)
   expect_match(tools$mvp_target(result_ids = list("s1", "s2"), target = 1, at = list(48, 72)), "n_above")
+  expect_match(tools$mvp_target(result_ids = list("s1", "s2"), target = 1, at = list(48, 72), above = FALSE),
+               "Subjects below")
   expect_match(tools$mvp_compare(result_ids = list("s1", "s2"), names = list("50 mg", "100 mg"), type = "table"), "100 mg")
   b <- tools$mvp_bundle(result_ids = list("s1", "s2"), names = list("50 mg", "100 mg"), start = 48, end = 72, target = 1)
   expect_match(b, "Comparison bundle saved to .*compare_s1_s2_bundle.zip")

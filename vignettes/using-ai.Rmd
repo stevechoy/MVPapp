@@ -13,6 +13,8 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = FALSE)
 
 _Last updated: 2026-12-03_
 
+## Motivation  
+
 You can ask an AI assistant such as Claude to run MVPapp for you, in plain language:
 
 > Use MVPapp to simulate 100 mg once daily for a week in 50 adults with a one-compartment oral
@@ -29,7 +31,7 @@ The results come from MVPapp itself, so they are the same as in the app.
 
 ## Setup
 
-Pick the line that describes you. You only do this once.
+Pick the line that best describes your situation (you only do this once).
 
 | What you have | What to set up | Time |
 |---|---|---|
@@ -53,7 +55,7 @@ Claude installs MVPapp in its own workspace in the cloud and runs it there.
 That's it. The first request in each new conversation takes about 2 minutes while Claude sets
 up MVPapp; after that, answers come in seconds.
 
-**No skill?** You can also start a conversation by pasting this paragraph before your request:
+**No skill? No problem.** You can also start a conversation by pasting this paragraph before your request:
 
 ```text
 Use MVPapp for this. First set it up: run "git clone --depth 1 https://github.com/stevechoy/MVPapp",
@@ -166,6 +168,21 @@ The assistant translates the model into MVPapp's format using the same instructi
 app's AI translation, checks that it works, and tells you which values it took from where.
 Attach the NONMEM `.ext` file too, so it uses the final estimates rather than the initial
 ones.
+
+### Get the model as mrgsolve code
+
+You can also ask only for the translation, e.g. to check the model or to use it in the app later.
+
+> _(attach the paper as a PDF)_ Use MVPapp to translate the final model in this paper into
+> mrgsolve code and give me the .cpp file. List each parameter value and the table it came from.
+
+> _(attach run7.mod and run7.ext)_ Use MVPapp to translate this NONMEM model to mrgsolve and
+> give me the .cpp file.
+
+You get a `.cpp` file that has compiled in MVPapp, the parameter values with where each came
+from, and what was checked. Open it in the app with "Upload External .cpp File", or in
+mrgsolve. This needs no API key: the assistant translates the model itself, with the same
+instructions as the app's AI translation.
 
 ### Work with your own data
 
@@ -284,14 +301,17 @@ and arguments, e.g. OpenAI Codex
 or Gemini CLI (`gemini mcp add mvpapp Rscript -e "..."`). On Windows, use the full path to
 `Rscript.exe`. Ask the assistant to read `mvp_guide` first.
 
-**The skill file.** Assistants that run R code themselves can use the skill shipped with the
+**The skill files.** Assistants that run R code themselves can use the skill shipped with the
 package (the plugin and `mvpapp-skill.zip` include it):
 
 ```{r}
-skill <- system.file("ai", "SKILL.md", package = "MVPapp")
-# e.g. for Claude Code, as a personal skill:
-dir.create("~/.claude/skills/mvpapp", recursive = TRUE)
-file.copy(skill, "~/.claude/skills/mvpapp/SKILL.md")
+# SKILL.md and its references/ folder; e.g. for Claude Code, as a personal skill:
+src  <- system.file("ai", package = "MVPapp")
+dest <- "~/.claude/skills/mvpapp"
+for (f in list.files(src, recursive = TRUE)) {
+  dir.create(dirname(file.path(dest, f)), recursive = TRUE, showWarnings = FALSE)
+  file.copy(file.path(src, f), file.path(dest, f), overwrite = TRUE)
+}
 ```
 
 In a workspace without R, the skill's installer

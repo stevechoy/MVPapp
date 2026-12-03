@@ -873,11 +873,11 @@ mvp_mcp_tools <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts_
   )
 
   tools$target <- ellmer::tool(
-    function(result_ids, target, var = NULL, at = NULL, metric = NULL, start = NULL, end = NULL, below = FALSE) {
+    function(result_ids, target, var = NULL, at = NULL, metric = NULL, start = NULL, end = NULL, above = TRUE) {
       sims <- get_results(result_ids)
       tab <- mvp_target(sims, target = target, var = var, at = if (length(at)) as.numeric(mcp_vector(at)),
-                        metric = metric, start = start, end = end, above = !isTRUE(below))
-      mcp_lines(paste0("Subjects ", if (isTRUE(below)) "below" else "above", " the target of ", target, ":"),
+                        metric = metric, start = start, end = end, above = !isFALSE(above))
+      mcp_lines(paste0("Subjects ", if (isFALSE(above)) "below" else "above", " the target of ", target, ":"),
                 mcp_table(tab, 60))
     },
     name = "mvp_target",
@@ -890,7 +890,7 @@ mvp_mcp_tools <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts_
                      metric = ellmer::type_enum(c("Cmin", "Cmax", "Cavg", "AUC", "Clast"),
                                                 "Instead of `at`: exposure metric", required = FALSE),
                      start = opt_n("Metric window start"), end = opt_n("Metric window end"),
-                     below = opt_b("Count subjects below the target instead of above"))
+                     above = opt_b("Count subjects above the target (default true); false counts subjects below"))
   )
 
   tools$open_in_app <- ellmer::tool(
@@ -941,7 +941,7 @@ mvp_mcp_tools <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts_
         if (nrow(f)) c("Files:", mcp_table(f[c("file", "kind", "size_kb", "path")], 100)) else "Files: none found.",
         if (length(paper$notes)) c("Notes:", paste("-", paper$notes)),
         "",
-        "Next steps (see mvp_guide, 'Models from publications'):",
+        "Next steps (see mvp_guide(topic = \"publications\")):",
         if (nrow(models)) {
           paste0("1. Model: load the final model's file with mvp_load_model(model_file = <its path>)",
                  if (any(f$kind == "NONMEM estimates (.ext)")) " and, for NONMEM, ext_file = <the matching .ext path>",
@@ -1053,14 +1053,27 @@ mvp_mcp_tools <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts_
   )
 
   tools$guide <- ellmer::tool(
-    function() paste(readLines(system.file("ai", "SKILL.md", package = "MVPapp"), warn = FALSE), collapse = "\n"),
+    function(topic = "guide") guide_text(topic %||% "guide"),
     name = "mvp_guide",
     description = paste("MVPapp's guide for assistants: how to turn a request into these tools, what to check and",
                         "which assumptions to state. Read it once before your first simulation if you have not seen",
-                        "it.")
+                        "it."),
+    arguments = list(topic = ellmer::type_enum(c("guide", "publications"),
+                                               paste("'guide' (default): the guide and the tools' reference;",
+                                                     "'publications': models from papers (links, DOIs)"),
+                                               required = FALSE))
   )
 
   unname(tools)
+}
+
+# The assistant guide for the MCP tools: SKILL.md with the MCP reference, or one topic
+guide_text <- function(topic = "guide") {
+  read <- function(f) paste(readLines(system.file("ai", f, package = "MVPapp"), warn = FALSE), collapse = "\n")
+  switch(topic,
+         guide        = paste(read("SKILL.md"), read("references/mcp-tools.md"), sep = "\n\n"),
+         publications = read("references/publications.md"),
+         stop("`topic` must be 'guide' or 'publications'.", call. = FALSE))
 }
 
 #' @rdname mvp_mcp_tools

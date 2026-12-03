@@ -1,0 +1,101 @@
+# MVPapp with the MCP tools (`mvp_*`)
+
+The tools run MVPapp in R on the user's computer. Results are kept by id (`m1` for models,
+`s1` for results) for later calls. Files go to the server's output folder; give the user the
+full paths the tools return.
+
+## Tools
+
+| Tool | Does | Key arguments |
+|---|---|---|
+| `mvp_list_templates` | built-in model ids and descriptions | |
+| `mvp_load_model` | loads a template, code or file; returns `m1`, parameters, compartments, outputs, OMEGA, SIGMA; or TRANSLATION NEEDED / DID NOT COMPILE with instructions | `template`, `code`, `model_file` (+ `ext_file`), `attachment`, `translated_from`, `params: "VC = 10, CL = 3"` |
+| `mvp_simulate` | typical subject or population; returns `s1`, "Dosing used", "Parameters used", exposures | `model_id`, `doses`, `end`, `every` or `times`, `params`, `population`, `omega: "ECL = 0.09"`, `weight_based`, `mw`, `mw_factor`, `seed`, `time_unit` |
+| `mvp_exposures` | Cmin, Cmax, Cavg, Clast, AUC, Tmax in a time window | `result_id`, `start`, `end`, `var`, `summarise` |
+| `mvp_plot` | PNG, returned as an image | `type: tornado/spider` (batch), `target`, `target_time`, `window_start`/`window_end`, `points`, `individuals`, observed data (below) |
+| `mvp_compare` | several results in one plot or table | `result_ids: ["s1", "s2"]`, `names`, `type: profile/exposure/table`, `metric`, `start`, `end`, `target` |
+| `mvp_target` | % of subjects above (or below) a target | `result_ids`, `target`, `at: [144, 168]` or `metric: "Cmin"` with `start`, `end`; `above: false` for below |
+| `mvp_population` | summary statistics of a result's population; optional plot | `plot: true` or `var: "CRCL"` |
+| `mvp_sensitivity` | one parameter at several values | `param: "CL"`, `values: [1.5, 3, 6]` |
+| `mvp_batch` | every parameter at a lower and an upper multiple (tornado/spider) | `exclude: ["WTCL", "WTV"]`, `lower`, `upper`; `gradient: false` for a tornado only (faster) |
+| `mvp_bundle` | zip of model.cpp + standalone R script (+ README) | one `result_id`; after a comparison: `result_ids`, `names` and the comparison's `var`, `start`, `end`, `target`, `at` |
+| `mvp_save_data` | a result's data as CSV | `result_id` |
+| `mvp_open_in_app` | opens the MVPapp app in the user's browser with a result (and a second as Model 2) | `result_id`, `result_id_2`, `data_file`; tell the user it takes a few seconds |
+| `mvp_fetch_paper` | a publication's text and supplementary model files, saved and classified | `source`: DOI, PMC id, PubMed id or link (see `mvp_guide(topic = "publications")`) |
+| `mvp_prepare_data` | a CSV prepared (and filtered) as the app's Data Input page; returns the new file | `data_file`, `filter` |
+| `mvp_data_summary` | summary statistics of a CSV | `columns`, `filter` |
+| `mvp_plot_dataset` | dataset plots | `kind: general/individual/correlation/histogram`, `x`, `y`, `color`, `filter` |
+| `mvp_nca` | NCA of a CSV (one row per record) | `subject`, `time`, `conc`, `dose`, `filter` |
+| `mvp_guide` | this guide | `topic: "publications"` for the publications workflow |
+
+## Argument shapes
+
+- **Doses** are parallel arrays, one entry per dosing row:
+  `doses: {amt: [100, 50], ii: [0, 168], n: [1, 12], start: [0, 168]}` (a 100 mg loading dose,
+  then 50 mg weekly x 12 from 168 h). Optional `cmt` (compartment name) and `tinf` (infusion
+  duration) arrays.
+- **Sampling:** `end` and `every` (a grid; time 0 included), or `times: [0.5, 1, 2, ...]` for
+  custom times. Times in model time units (hours for the templates).
+- **Parameters:** a string, `params: "VC = 10, CL = 3"`; OMEGA diagonal: `omega: "ECL = 0.086"`.
+- **Population:** `population: {n: 200, db: "NHANES", age_min: 18, age_max: 65, wt_min, wt_max,
+  bmi_min, bmi_max, prop_male: 0.6, seed: 1234, covariates: [...], data_file, data_columns}`.
+  `db: "None"` (default) gives variability without covariates. Custom covariates:
+  `covariates: [{name: "CRCL", dist: "normal", mean: 100, sd: 20},
+  {name: "JAP", dist: "binary", percent: 30}]` (also `lognormal` with `gmean`, `gsd`; `uniform`
+  with `min`, `max`).
+- **Dosing options:** `weight_based: true` (dose x `WT`); `mw: 150000` (dose / MW x 1e6, mg to
+  nmol; `mw_factor` to change 1e6).
+- **Observed data** (`mvp_plot`, `mvp_compare`, `mvp_open_in_app`): `data_file` (CSV with `ID`,
+  `TIME`, `DV`), `data_y`, `data_filter`, `data_cmt: [2]`, `data_median: true`, and for a typical
+  subject in `mvp_plot`, `data_color: "DOSE"`, `data_median_by: "DOSE"`.
+- **Filters** (datasets): text, never code: `filter: "DOSE == 100 & CMT == 2"`; also `!=`, `<`,
+  `<=`, `>`, `>=`, `in` and `not in` (`"ARM in A, B"`).
+
+## Translating a model
+
+1. `mvp_load_model(attachment = "Smith2021.pdf")` for a file attached to the conversation, or
+   `mvp_load_model(model_file = <path>)` for a file on the user's computer. A NONMEM file with its
+   `.ext` and nonmem2mrgsolve installed compiles directly; otherwise the result is
+   **TRANSLATION NEEDED** with MVPapp's instructions (and the file's text, for a path).
+2. Translate following those instructions, then
+   `mvp_load_model(code = <the mrgsolve code only>, translated_from = <the file's path or the
+   attachment's name>)`. MVPapp compiles it, saves it as `<source>_mrgsolve.cpp` in the output
+   folder and, for NONMEM with an `.ext`, lists the final estimates next to your values.
+3. **DID NOT COMPILE:** fix only what the errors point to, following the fixing instructions in
+   the result, and call again with `code` and `translated_from`. After the allowed number of
+   fixes the tool says to stop: show the user the errors and the code.
+
+## Examples
+
+**Plain request.** "Simulate 100 mg QD for 2 weeks in 200 adults, 1-compartment oral, CL 4 L/h,
+V 40 L": `mvp_list_templates`; `mvp_load_model(template = "1cmt_abs", params = "CL = 4, V = 40")`
+(names checked in the result); `mvp_simulate(model_id = "m1", doses = {amt: [100], ii: [24],
+n: [14]}, end = 336, every = 0.5, population = {n: 200, db: "NHANES", age_min: 18,
+age_max: 65})`; `mvp_exposures(result_id = "s1", start = 312, end = 336)`; `mvp_plot`.
+
+**The user's NONMEM model.** "Here is C:/runs/run12.ctl; 200 mg QD for 2 weeks in 500 adults,
+steady-state profile": `mvp_load_model(model_file = "C:/runs/run12.ctl")` (translate if asked);
+check the estimate comparison and the dosing compartment; `mvp_simulate(..., doses = {amt: [200],
+ii: [24], n: [14]}, end = 336, population = {n: 500, db: "NHANES"})`;
+`mvp_exposures(start = 312, end = 336)`; `mvp_plot(window_start = 312, window_end = 336)`;
+offer the bundle.
+
+**A paper attached, code only.** "[Smith2021.pdf] Give me this model as an mrgsolve .cpp":
+`mvp_load_model(attachment = "Smith2021.pdf")`; read the paper and translate as instructed;
+`mvp_load_model(code = ..., translated_from = "Smith2021.pdf")`; reply with the saved `.cpp`
+path, the parameter values with table numbers, and what you checked. No simulation.
+
+**Compare two regimens.** "Would 200 mg QD or 100 mg BID keep more patients above 1 mg/L at
+steady state?": `mvp_simulate` twice with the same `population` (including `seed`) and `end`:
+`doses = {amt: [200], ii: [24], n: [14]}` and `{amt: [100], ii: [12], n: [28]}`, `end = 336`;
+`mvp_target(result_ids = ["s1", "s2"], target = 1, metric = "Cmin", start = 312, end = 336)`;
+`mvp_compare(result_ids = ["s1", "s2"], names = ["200 mg QD", "100 mg BID"], target = 1,
+window_start = 288, window_end = 336)`. Report both percentages; offer `mvp_open_in_app`.
+
+## Setting up the tools (if the user asks)
+
+The MVPapp plugin adds the MCP server and this guide together. In the Claude app: Customize >
+Plugins > Add > Add marketplace, enter `stevechoy/MVPapp`, then install `mvpapp`. In Claude Code:
+`claude plugin marketplace add stevechoy/MVPapp`, then `claude plugin install mvpapp@mvpapp`.
+MVPapp must be installed in R. `MVPapp::mvp_mcp_config()` prints the settings for a manual setup
+(and the full path to `Rscript`, needed on Windows).
