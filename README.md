@@ -60,11 +60,11 @@ internal discussions more efficiently.**
 
 ## Ways to use MVP
 
-|                     | What you need                                                                                                                                                         | Start here                                                                        |
-|---------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------|
-| **An AI assistant** | An AI chat app that supports skills and code execution (e.g. Claude), no R needed; or R with an assistant that supports MCP (e.g. Claude desktop, Claude Code, Codex) | [Using MVPapp with AI](https://stevechoy.github.io/MVPapp/articles/using-ai.html) |
-| **The app**         | R and MVPapp                                                                                                                                                          | `run_mvp()`, and the Getting Started tour below                                   |
-| **R scripts**       | R and MVPapp                                                                                                                                                          | [Scripting MVPapp](https://stevechoy.github.io/MVPapp/articles/scripting.html)    |
+|                     | What you need                                                                                                                                        | Start here                                                                        |
+|---------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------|
+| **An AI assistant** | An AI chat app that can run code with internet access (e.g. Claude), no R needed; or R with an assistant that supports MCP (e.g. Claude Code, Codex) | [Using MVPapp with AI](https://stevechoy.github.io/MVPapp/articles/using-ai.html) |
+| **The app**         | R and MVPapp                                                                                                                                         | Follow the Installation and Getting Started tour below                            |
+| **R scripts**       | R and MVPapp                                                                                                                                         | [Scripting MVPapp](https://stevechoy.github.io/MVPapp/articles/scripting.html)    |
 
 ## Installation
 
