@@ -107,6 +107,6 @@ MVPapp must be installed in R, with the mcptools and ellmer packages. Any assist
 local MCP servers can then start the server with `Rscript -e "MVPapp::mvp_mcp_server()"`;
 `MVPapp::mvp_mcp_config()` prints the settings (and the full path to `Rscript`, needed on
 Windows). For Claude, the MVPapp plugin adds the MCP server and this guide together: in the
-Claude app, Customize > Plugins > Add > Add marketplace, enter `stevechoy/MVPapp`, then install
-`mvpapp`; in Claude Code, `claude plugin marketplace add stevechoy/MVPapp`, then
+Claude app, Customize > Plugins > Add > Add marketplace (newer versions: Plugins > Add > Add
+marketplace), enter `stevechoy/MVPapp`, then install `mvpapp`; in Claude Code, `claude plugin marketplace add stevechoy/MVPapp`, then
 `claude plugin install mvpapp@mvpapp`.
