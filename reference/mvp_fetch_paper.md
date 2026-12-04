@@ -30,7 +30,9 @@ mvp_fetch_paper(source, dir = NULL)
 
 - dir:
 
-  Folder to save the files in (default: a new temporary folder).
+  Folder to save the files in (default: a new temporary folder). If it
+  already holds files, a new subfolder of it is used, so that only this
+  paper's files are listed.
 
 ## Value
 

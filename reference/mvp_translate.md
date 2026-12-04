@@ -29,7 +29,10 @@ mvp_translate(
 
   An 'ellmer' chat, e.g.
   [`ellmer::chat_anthropic()`](https://ellmer.tidyverse.org/reference/chat_anthropic.html)
-  (with your API key set up as for 'ellmer').
+  (with your API key set up as for 'ellmer'). It uses the provider's
+  default model unless you choose one, e.g.
+  `ellmer::chat_anthropic(model = "...")`; any temperature is set in the
+  chat as well (`params = ellmer::params(temperature = 0)`).
 
 - ext_file:
 

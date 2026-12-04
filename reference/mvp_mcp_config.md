@@ -24,7 +24,8 @@ mvp_mcp_config(
 - install:
 
   If `TRUE`, add (or update) the `mvpapp` server in Claude Desktop's
-  configuration file, keeping its other settings. Restart Claude Desktop
+  configuration file, keeping its other settings (the previous file is
+  kept with `.bak` added to its name). Restart Claude Desktop
   afterwards. Needs the 'jsonlite' package.
 
 - config_file:

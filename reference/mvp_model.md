@@ -61,9 +61,10 @@ mrgsolve directly.
 
 Give exactly one of `template`, `code` or `file`. Compiling needs a C++
 compiler (Rtools on Windows) and takes a few seconds. Each compiled
-model gets a unique name, so several models can be used side by side. If
-the code does not compile, the error message holds the compiler's errors
-(also in the condition's `details`, class `mvp_compile_error`).
+model gets a unique name, so several models can be used side by side; a
+template is compiled once per R session and then reused. If the code
+does not compile, the error message holds the compiler's errors (also in
+the condition's `details`, class `mvp_compile_error`).
 
 ## See also
 

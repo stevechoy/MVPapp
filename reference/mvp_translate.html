@@ -76,7 +76,9 @@ fixing (up to <code>max_retries</code> times), with the app's prompts.</p>
 
 <dt id="arg-chat">chat<a class="anchor" aria-label="anchor" href="#arg-chat"></a></dt>
 <dd><p>An 'ellmer' chat, e.g. <code><a href="https://ellmer.tidyverse.org/reference/chat_anthropic.html" class="external-link">ellmer::chat_anthropic()</a></code> (with your API
-key set up as for 'ellmer').</p></dd>
+key set up as for 'ellmer'). It uses the provider's default model unless you
+choose one, e.g. <code>ellmer::chat_anthropic(model = "...")</code>; any temperature is
+set in the chat as well (<code>params = ellmer::params(temperature = 0)</code>).</p></dd>
 
 
 <dt id="arg-ext-file">ext_file<a class="anchor" aria-label="anchor" href="#arg-ext-file"></a></dt>

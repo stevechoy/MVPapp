@@ -110,12 +110,13 @@ available via Gemini, which you can do after signing up to <a href="https://aist
 and clicking the “Create API Key” button on the lower left (info current
 as of 2026-02). Please be aware that you may be rate limited with free
 options.</p>
-<p>Alternatively, <a href="https://openrouter.ai/models" target="_blank" class="external-link">OpenRouter</a> also has a free tier for API keys,
-although in general the free models do not perform as well as the
-frontier models, and in addition you would have to specify your exact
-model of choice to be more optimal (more on that later), so we recommend
-spending a few dollars to have a vastly superior user-experience and
-reserve the free option for testing purposes.</p>
+<p>Alternatively, <a href="https://openrouter.ai/models" target="_blank" class="external-link">OpenRouter</a> also has a free tier for API keys: by
+default, MVP uses its router to free models
+(<code>openrouter/free</code>). In general the free models do not
+perform as well as the frontier models, and you may want to specify your
+exact model of choice (more on that later), so we recommend spending a
+few dollars to have a vastly superior user-experience and reserve the
+free option for testing purposes.</p>
 </div>
 <div class="section level2">
 <h2 id="setup">Setup<a class="anchor" aria-label="anchor" href="#setup"></a>
@@ -194,8 +195,9 @@ retries to improve subsequent results, defaults to <code>FALSE</code>
 <code>model_*</code>: Model to use for each provider,
 e.g. <code>model_openai</code> for ChatGPT, or
 <code>model_anthropic</code> for Claude, etc. By default, each
-provider’s current default model is used (as chosen by the <a href="https://ellmer.tidyverse.org" target="_blank" class="external-link">ellmer</a> package),
-so you do not need to keep model names up to date. OpenRouter uses
+provider’s current default model is used (as chosen by the <a href="https://ellmer.tidyverse.org" target="_blank" class="external-link">ellmer</a> package,
+and shown in grey in the app’s translation settings), so you do not need
+to keep model names up to date. OpenRouter uses
 <code>openrouter/free</code> (its router to free models) by default.
 OpenAI-Compatible providers and Azure OpenAI have no default model: give
 the model (deployment) name.<br>

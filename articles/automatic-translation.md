@@ -43,11 +43,12 @@ button on the lower left (info current as of 2026-02). Please be aware
 that you may be rate limited with free options.
 
 Alternatively, [OpenRouter](https://openrouter.ai/models) also has a
-free tier for API keys, although in general the free models do not
-perform as well as the frontier models, and in addition you would have
-to specify your exact model of choice to be more optimal (more on that
-later), so we recommend spending a few dollars to have a vastly superior
-user-experience and reserve the free option for testing purposes.
+free tier for API keys: by default, MVP uses its router to free models
+(`openrouter/free`). In general the free models do not perform as well
+as the frontier models, and you may want to specify your exact model of
+choice (more on that later), so we recommend spending a few dollars to
+have a vastly superior user-experience and reserve the free option for
+testing purposes.
 
 ## Setup
 
@@ -102,11 +103,11 @@ the LLM-specific arguments:
 - `model_*`: Model to use for each provider, e.g. `model_openai` for
   ChatGPT, or `model_anthropic` for Claude, etc. By default, each
   provider’s current default model is used (as chosen by the
-  [ellmer](https://ellmer.tidyverse.org) package), so you do not need to
-  keep model names up to date. OpenRouter uses `openrouter/free` (its
-  router to free models) by default. OpenAI-Compatible providers and
-  Azure OpenAI have no default model: give the model (deployment)
-  name.  
+  [ellmer](https://ellmer.tidyverse.org) package, and shown in grey in
+  the app’s translation settings), so you do not need to keep model
+  names up to date. OpenRouter uses `openrouter/free` (its router to
+  free models) by default. OpenAI-Compatible providers and Azure OpenAI
+  have no default model: give the model (deployment) name.  
 - `api_chat`: Base URL if you are using an OpenAI-Compatible provider,
   which feeds into the `base_url` argument during
   [`ellmer::chat_openai_compatible()`](https://ellmer.tidyverse.org/reference/chat_openai_compatible.html)

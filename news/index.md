@@ -65,11 +65,11 @@
   ([\#43](https://github.com/stevechoy/MVPapp/issues/43)).
 - AI translation no longer fixes model names, which go out of date
   within months: by default each provider’s current default model is
-  used (via ‘ellmer’), and a model can also be set with an R option
-  (`MVPapp.model_anthropic`, …) or an environment variable
-  (`MVPAPP_MODEL_ANTHROPIC`, …). The temperature is only sent when set,
-  and a request whose temperature the model rejects is sent again
-  without it.
+  used (as chosen by ‘ellmer’, and named in the app), and a model can
+  also be set with an R option (`MVPapp.model_anthropic`, …) or an
+  environment variable (`MVPAPP_MODEL_ANTHROPIC`, …). The temperature is
+  only sent when set, and a request whose temperature the model rejects
+  is sent again without it.
 - Fixed the correlation plot with GGally 2.2.1, and session restore of
   parameters and covariates on tabs not yet opened.
 
