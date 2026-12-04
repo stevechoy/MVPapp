@@ -14,6 +14,16 @@ Update of MVPapp from 1.0.0 to 1.1.0.
   second vignette.
 * Bug fixes in the app (see NEWS.md).
 
+## Timing of this update
+
+This update follows 1.0.0 (published 2026-11-13) after about three weeks. It fixes
+problems in 1.0.0 that affect the app in normal use: on a long-running server (e.g.
+Shiny Server or Posit Connect), compiled models were never unloaded, so the app
+eventually reached R's limit on loaded DLLs and stopped working; the correlation
+plot failed with GGally 2.2.1; and edited variability (OMEGA/SIGMA) values were
+reset whenever a parameter changed. We apologise for the short interval and do not
+plan another update soon.
+
 ## R CMD check results
 
 0 errors | 0 warnings | 0 notes
