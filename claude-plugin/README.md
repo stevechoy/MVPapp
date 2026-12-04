@@ -6,11 +6,14 @@ the repository (`.claude-plugin/marketplace.json`).
 
 **Install**
 
-- Claude (web or desktop): Customize > Plugins > Add > Add marketplace, enter
-  `stevechoy/MVPapp`, then add the MVPapp plugin. Newer versions of Claude call
-  the Customize page Plugins: Plugins > Add > Add marketplace.
+- Cowork (Claude desktop app): Customize > Plugins > Add > Add marketplace,
+  enter `stevechoy/MVPapp`, then add the MVPapp plugin. Newer versions of
+  Claude call the Customize page Plugins: Plugins > Add > Add marketplace.
 - Claude Code: `claude plugin marketplace add stevechoy/MVPapp`, then
   `claude plugin install mvpapp@mvpapp`.
+- Ordinary Claude Desktop chats do not run a plugin's local MCP server: there,
+  run `MVPapp::mvp_mcp_config(install = TRUE)` in R instead and quit and reopen
+  Claude Desktop (from the system tray on Windows).
 
 **Needs** R with the MVPapp package (`install.packages("MVPapp")`, version
 1.1.0 or later) and a C++ compiler (Rtools on Windows). When asked, give the

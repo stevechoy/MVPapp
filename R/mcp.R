@@ -1183,11 +1183,15 @@ mvp_mcp_server <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts
 #' @param config_file Claude Desktop's configuration file (default: its usual
 #'   place on Windows and macOS).
 #'
-#' @details The easiest way to get the server and the assistant guide
-#'   together is the MVPapp plugin: in Claude, Customize > Plugins > Add >
-#'   Add marketplace, `stevechoy/MVPapp` (in newer versions of Claude, the
-#'   Customize page is called Plugins: Plugins > Add > Add marketplace); in
-#'   Claude Code,
+#' @details For Claude Desktop chats, `install = TRUE` adds the server to
+#'   Claude Desktop's settings; then quit Claude Desktop completely (from the
+#'   system tray on Windows) and open it again. If Claude Desktop reads another
+#'   settings file (Settings > Developer > Edit Config shows it), give that
+#'   file as `config_file`. For Cowork and Claude Code, the MVPapp plugin adds
+#'   the server and the assistant guide together: in Claude, Customize >
+#'   Plugins > Add > Add marketplace, `stevechoy/MVPapp` (in newer versions of
+#'   Claude, the Customize page is called Plugins: Plugins > Add > Add
+#'   marketplace); in Claude Code,
 #'   `claude plugin marketplace add stevechoy/MVPapp` then
 #'   `claude plugin install mvpapp@mvpapp`. Use this function when you set up
 #'   the server by hand, or to find the `Rscript` path the plugin asks for.

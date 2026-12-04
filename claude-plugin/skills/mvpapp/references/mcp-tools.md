@@ -106,7 +106,10 @@ window_start = 288, window_end = 336)`. Report both percentages; offer `mvp_open
 MVPapp must be installed in R, with the mcptools and ellmer packages. Any assistant that supports
 local MCP servers can then start the server with `Rscript -e "MVPapp::mvp_mcp_server()"`;
 `MVPapp::mvp_mcp_config()` prints the settings (and the full path to `Rscript`, needed on
-Windows). For Claude, the MVPapp plugin adds the MCP server and this guide together: in the
-Claude app, Customize > Plugins > Add > Add marketplace (newer versions: Plugins > Add > Add
-marketplace), enter `stevechoy/MVPapp`, then install `mvpapp`; in Claude Code, `claude plugin marketplace add stevechoy/MVPapp`, then
+Windows); the server needs the packages mcptools and ellmer. For Claude Desktop chats,
+`MVPapp::mvp_mcp_config(install = TRUE)` adds the server; then Claude Desktop must be quit
+completely and reopened. For Cowork and Claude Code, the MVPapp plugin adds the MCP server and
+this guide together: in the Claude app, Customize > Plugins > Add > Add marketplace (newer
+versions: Plugins > Add > Add marketplace), enter `stevechoy/MVPapp`, then install `mvpapp`; in
+Claude Code, `claude plugin marketplace add stevechoy/MVPapp`, then
 `claude plugin install mvpapp@mvpapp`.
