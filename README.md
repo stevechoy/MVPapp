@@ -487,12 +487,13 @@ made listed for you. Setup is simple:
   Skills](https://agentskills.io) format; it needs an app that can run
   code with internet access, and has been tested with Claude.
 
-- **R on your computer:** install the optional packages
-  (`install.packages(c("mcptools", "ellmer"))`), then, for Claude
-  Desktop chats, run `MVPapp::mvp_mcp_config(install = TRUE)` and
-  restart Claude Desktop fully; for Cowork and Claude Code, install the
-  MVPapp plugin (marketplace `stevechoy/MVPapp`), which adds MVP’s MCP
-  server and guide. Results can be opened in the app.
+- **R on your computer:** an assistant that runs commands on your
+  computer (e.g. Claude Code or Codex) only needs the skill; in Claude
+  Code, install the MVPapp plugin (marketplace `stevechoy/MVPapp`),
+  which includes it. For Claude Desktop chats, install the optional
+  packages (`install.packages(c("mcptools", "ellmer"))`), run
+  `MVPapp::mvp_mcp_config(install = TRUE)` and restart Claude Desktop
+  fully. Results can be opened in the app.
 
 - **Other assistants that support MCP** (e.g. OpenAI Codex, Gemini CLI,
   Cursor): run `MVPapp::mvp_mcp_server()`; `MVPapp::mvp_mcp_config()`
