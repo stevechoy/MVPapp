@@ -469,12 +469,16 @@ made listed for you. Setup is simple:
 
 - **No R (an AI chat app with skills):** add the [MVPapp
   skill](https://github.com/stevechoy/MVPapp/raw/master/claude-plugin/mvpapp-skill.zip)
-  once (in Claude: Customize \> Skills); the assistant installs and runs
-  MVP in its own workspace. The skill uses the open [Agent
+  once (in Claude: Customize \> Skills, or Plugins \> Add \> Upload
+  plugin in newer versions); the assistant installs and runs MVP in its
+  own workspace. The skill uses the open [Agent
   Skills](https://agentskills.io) format; it needs an app that can run
   code with internet access, and has been tested with Claude.
 
-- **R on your computer (Claude desktop or Claude Code):** install the
+- **R on your computer:** install the optional packages
+  (`install.packages(c("mcptools", "ellmer"))`), then, for Claude
+  Desktop chats, run `MVPapp::mvp_mcp_config(install = TRUE)` and
+  restart Claude Desktop fully; for Cowork and Claude Code, install the
   MVPapp plugin (marketplace `stevechoy/MVPapp`), which adds MVP’s MCP
   server and guide. Results can be opened in the app.
 

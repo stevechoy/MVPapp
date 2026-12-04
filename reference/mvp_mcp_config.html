@@ -40,7 +40,7 @@ them to Claude Desktop's configuration file for you."><meta property="og:image" 
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.svg" class="logo" alt=""><h1>Set up MVPapp's MCP server in Claude</h1>
-      <small class="dont-index">Source: <a href="https://github.com/stevechoy/MVPapp/blob/v1.1.0/R/mcp.R" class="external-link"><code>R/mcp.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/stevechoy/MVPapp/blob/master/R/mcp.R" class="external-link"><code>R/mcp.R</code></a></small>
       <div class="d-none name"><code>mvp_mcp_config.Rd</code></div>
     </div>
 
@@ -88,9 +88,15 @@ Claude Code) and <code>config_file</code>. The settings are also printed.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>The easiest way to get the server and the assistant guide
-together is the MVPapp plugin: in Claude, Customize &gt; Plugins &gt; Add &gt;
-Add marketplace, <code>stevechoy/MVPapp</code>; in Claude Code,
+    <p>For Claude Desktop chats, <code>install = TRUE</code> adds the server to
+Claude Desktop's settings; then quit Claude Desktop completely (from the
+system tray on Windows) and open it again. If Claude Desktop reads another
+settings file (Settings &gt; Developer &gt; Edit Config shows it), give that
+file as <code>config_file</code>. For Cowork and Claude Code, the MVPapp plugin adds
+the server and the assistant guide together: in Claude, Customize &gt;
+Plugins &gt; Add &gt; Add marketplace, <code>stevechoy/MVPapp</code> (in newer versions of
+Claude, the Customize page is called Plugins: Plugins &gt; Add &gt; Add
+marketplace); in Claude Code,
 <code>claude plugin marketplace add stevechoy/MVPapp</code> then
 <code>claude plugin install mvpapp@mvpapp</code>. Use this function when you set up
 the server by hand, or to find the <code>Rscript</code> path the plugin asks for.</p>

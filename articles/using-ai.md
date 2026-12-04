@@ -48,7 +48,9 @@ Ubuntu package archives). It has been tested with Claude.
 3.  Add it as a skill (in Claude: **Customize \> Skills**, click **+**,
     then **Create skill \> Upload a skill**, and choose the file).
     Upload the ZIP as it is, not just the `SKILL.md` inside it: it also
-    holds the installer and the reference files the skill needs.
+    holds the installer and the reference files the skill needs. Newer
+    versions of Claude call the Customize page **Plugins**: there, use
+    **Plugins \> Add \> Upload plugin**.
 
 That’s it. The first request in each new conversation takes about 2
 minutes while the assistant sets up MVPapp; after that, answers come in
@@ -90,24 +92,61 @@ install MVPapp in its workspace and will tell you it cannot run it.
 
 MVPapp then runs on your own computer: your files stay there, and the
 assistant can open results in the MVPapp app for you. The assistant
-connects to MVPapp’s tools through the Model Context Protocol (MCP). For
-Claude, the MVPapp plugin sets this up:
+connects to MVPapp’s tools through the Model Context Protocol (MCP).
 
-- **Claude desktop app**: go to **Customize \> Plugins \> Add \> Add
-  marketplace**, enter `stevechoy/MVPapp`, then install **mvpapp**. When
-  asked for `Rscript`, give the full path that
+First, in R, install the two optional packages the tools need (without
+them the connection fails to start):
+
+``` r
+
+install.packages(c("mcptools", "ellmer"))
+```
+
+Then connect your assistant:
+
+- **Claude desktop app (chats)**: in R, run
+  `MVPapp::mvp_mcp_config(install = TRUE)`. It adds MVPapp to Claude
+  Desktop’s settings, with the full path to `Rscript` (the previous
+  settings file is kept with `.bak` added to its name). Then **quit
+  Claude Desktop completely** (from the system tray on Windows, or
+  **Claude \> Quit** on macOS; closing the window is not enough) and
+  open it again.
+- **Cowork and Claude Code**: the MVPapp plugin adds the tools and the
+  guide together. In the Claude app, go to **Customize \> Plugins \> Add
+  \> Add marketplace** (newer versions of Claude call the Customize page
+  **Plugins**: **Plugins \> Add \> Add marketplace**), enter
+  `stevechoy/MVPapp`, then install **mvpapp**. When asked for `Rscript`,
+  give the full path that
   [`MVPapp::mvp_mcp_config()`](https://stevechoy.github.io/MVPapp/reference/mvp_mcp_config.md)
   prints in R (on Windows, e.g.
-  `C:/Program Files/R/R-4.5.1/bin/Rscript.exe`). Alternatively, run
-  `MVPapp::mvp_mcp_config(install = TRUE)` in R and restart the Claude
-  desktop app.
-- **Claude Code**: run `claude plugin marketplace add stevechoy/MVPapp`,
-  then `claude plugin install mvpapp@mvpapp`.
+  `C:/Program Files/R/R-4.5.1/bin/Rscript.exe`). In Claude Code, run
+  `claude plugin marketplace add stevechoy/MVPapp`, then
+  `claude plugin install mvpapp@mvpapp`. The plugin’s tools run in
+  Cowork and Claude Code, not in ordinary chats.
+
+To check that it works, ask “Use MVP to list the model templates”. If
+the assistant has no MVPapp tools:
+
+1.  Start the server by hand in a terminal, with the `Rscript` path
+    printed by
+    [`MVPapp::mvp_mcp_config()`](https://stevechoy.github.io/MVPapp/reference/mvp_mcp_config.md),
+    e.g.
+    `"C:/Program Files/R/R-4.5.1/bin/Rscript.exe" -e "MVPapp::mvp_mcp_server()"`.
+    It should wait silently (stop it with Ctrl+C); an error message here
+    shows what is wrong, e.g. a missing package.
+2.  In Claude Desktop, **Settings \> Developer** lists **mvpapp** and
+    whether it is running; **Open Logs Folder** there shows its log
+    (`mcp-server-mvpapp.log`).
+3.  **Settings \> Developer \> Edit Config** opens the settings file
+    Claude Desktop reads. If it is not the file
+    [`mvp_mcp_config()`](https://stevechoy.github.io/MVPapp/reference/mvp_mcp_config.md)
+    reported (this can happen with some Windows installations), copy the
+    settings that
+    [`mvp_mcp_config()`](https://stevechoy.github.io/MVPapp/reference/mvp_mcp_config.md)
+    prints into it.
 
 For other assistants that support MCP (e.g. OpenAI Codex, Gemini CLI,
-Cursor), see “Technical details” at the end. The MVPapp tools need the
-optional packages mcptools and ellmer:
-`install.packages(c("mcptools", "ellmer"))`.
+Cursor), see “Technical details” at the end.
 
 ## Example requests
 
