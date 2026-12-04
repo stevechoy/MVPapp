@@ -48,9 +48,7 @@ Ubuntu package archives). It has been tested with Claude.
 3.  Add it as a skill (in Claude: **Customize \> Skills**, click **+**,
     then **Create skill \> Upload a skill**, and choose the file).
     Upload the ZIP as it is, not just the `SKILL.md` inside it: it also
-    holds the installer and the reference files the skill needs. Newer
-    versions of Claude call the Customize page **Plugins**: there, use
-    **Plugins \> Add \> Upload plugin**.
+    holds the installer and the reference files the skill needs.
 
 That’s it. The first request in each new conversation takes about 2
 minutes while the assistant sets up MVPapp; after that, answers come in
@@ -102,8 +100,7 @@ Claude, the MVPapp plugin sets this up:
   prints in R (on Windows, e.g.
   `C:/Program Files/R/R-4.5.1/bin/Rscript.exe`). Alternatively, run
   `MVPapp::mvp_mcp_config(install = TRUE)` in R and restart the Claude
-  desktop app. (Newer versions of Claude call the Customize page
-  **Plugins**: **Plugins \> Add \> Add marketplace**.)
+  desktop app.
 - **Claude Code**: run `claude plugin marketplace add stevechoy/MVPapp`,
   then `claude plugin install mvpapp@mvpapp`.
 

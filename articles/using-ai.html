@@ -61,7 +61,7 @@
       <img src="../logo.svg" class="logo" alt=""><h1>Using MVPapp with AI</h1>
             
       
-      <small class="dont-index">Source: <a href="https://github.com/stevechoy/MVPapp/blob/master/vignettes/using-ai.Rmd" class="external-link"><code>vignettes/using-ai.Rmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/stevechoy/MVPapp/blob/v1.1.0/vignettes/using-ai.Rmd" class="external-link"><code>vignettes/using-ai.Rmd</code></a></small>
       <div class="d-none name"><code>using-ai.Rmd</code></div>
     </div>
 
@@ -142,9 +142,7 @@ files”).</li>
 Skills</strong>, click <strong>+</strong>, then <strong>Create skill
 &gt; Upload a skill</strong>, and choose the file). Upload the ZIP as it
 is, not just the <code>SKILL.md</code> inside it: it also holds the
-installer and the reference files the skill needs. Newer versions of
-Claude call the Customize page <strong>Plugins</strong>: there, use
-<strong>Plugins &gt; Add &gt; Upload plugin</strong>.</li>
+installer and the reference files the skill needs.</li>
 </ol>
 <p>That’s it. The first request in each new conversation takes about 2
 minutes while the assistant sets up MVPapp; after that, answers come in
@@ -196,9 +194,7 @@ When asked for <code>Rscript</code>, give the full path that
 <code><a href="../reference/mvp_mcp_config.html">MVPapp::mvp_mcp_config()</a></code> prints in R (on Windows, e.g.
 <code>C:/Program Files/R/R-4.5.1/bin/Rscript.exe</code>). Alternatively,
 run <code>MVPapp::mvp_mcp_config(install = TRUE)</code> in R and restart
-the Claude desktop app. (Newer versions of Claude call the Customize
-page <strong>Plugins</strong>: <strong>Plugins &gt; Add &gt; Add
-marketplace</strong>.)</li>
+the Claude desktop app.</li>
 <li>
 <strong>Claude Code</strong>: run
 <code>claude plugin marketplace add stevechoy/MVPapp</code>, then
