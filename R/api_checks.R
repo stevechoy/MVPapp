@@ -23,9 +23,16 @@ check_window <- function(window) {
 }
 
 # The path of a file to write
-check_file_path <- function(file, what = "the .zip file to write") {
+check_file_path <- function(file, what = "the .zip file to write", ext = "zip") {
   if (is.null(file) || !is.character(file) || length(file) != 1 || is.na(file) || !nzchar(file)) {
     stop("`file` must be the path of ", what, ".", call. = FALSE)
+  }
+  if (!is.null(ext) && !grepl(paste0("\\.", ext, "$"), file, ignore.case = TRUE)) {
+    stop("`file` must end in .", ext, " (", what, ").", call. = FALSE)
+  }
+  folder <- dirname(path.expand(file))
+  if (!dir.exists(folder)) {
+    stop("The folder ", folder, " does not exist; create it first (dir.create()).", call. = FALSE)
   }
   invisible(file)
 }

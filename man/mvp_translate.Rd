@@ -18,7 +18,9 @@ mvp_translate(
 \item{file}{Path to the model to translate.}
 
 \item{chat}{An 'ellmer' chat, e.g. \code{ellmer::chat_anthropic()} (with your API
-key set up as for 'ellmer').}
+key set up as for 'ellmer'). It uses the provider's default model unless you
+choose one, e.g. \code{ellmer::chat_anthropic(model = "...")}; any temperature is
+set in the chat as well (\code{params = ellmer::params(temperature = 0)}).}
 
 \item{ext_file}{For a NONMEM model: its \code{.ext} file (default: found next to
 \code{file}), whose final estimates are used.}

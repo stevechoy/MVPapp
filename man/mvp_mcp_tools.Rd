@@ -62,9 +62,21 @@ the server cannot open) is translated the same way: \code{attachment} = its name
 returns the instructions, and the assistant translates what it reads. For
 NONMEM models, the loaded model is compared with the
 final estimates in the \code{.ext} file. Translated code is saved in
-\code{output_dir}.
+\code{output_dir}. \code{mvp_translate} writes NONMEM or rxode2 code with the app's
+prompts and checks it before saving it.
 
-The tools: \code{mvp_guide}, \code{mvp_list_templates}, \code{mvp_load_model},
+\strong{Model code runs on this computer.} Compiling mrgsolve code (and
+checking rxode2 code with rxode2) runs that code in the server's R
+session, as running it yourself would. Code translated by an assistant
+from a paper or file of unknown origin should be read before it is used,
+as the app's AI translation should.
+
+\strong{Files.} Plots, data, bundles and reports are saved in \code{output_dir}, and
+an existing file is never replaced (\code{-2}, \code{-3}, ... is added to the name),
+so a folder kept between sessions keeps earlier results. Populations are
+limited to 5000 subjects, as in the app.
+
+The tools: \code{mvp_guide}, \code{mvp_list_templates}, \code{mvp_load_model}, \code{mvp_translate},
 \code{mvp_simulate}, \code{mvp_population}, \code{mvp_sensitivity}, \code{mvp_batch},
 \code{mvp_exposures}, \code{mvp_target}, \code{mvp_compare}, \code{mvp_plot},
 \code{mvp_save_data}, \code{mvp_bundle}, \code{mvp_open_in_app}, \code{mvp_fetch_paper}, \code{mvp_prepare_data},

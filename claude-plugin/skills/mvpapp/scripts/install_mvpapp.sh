@@ -62,8 +62,15 @@ command -v g++ >/dev/null 2>&1 || fail "No C++ compiler (needed by mrgsolve); in
 
 LIB="$(Rscript -e 'l <- .libPaths(); l <- l[file.access(l, 2) == 0]; cat(if (length(l)) l[1] else "")')"
 if [ -z "$LIB" ]; then
+  # No writable library: use ~/R/library, and record it in ~/.Renviron so that later
+  # R sessions (not only this script) find the packages installed there
   LIB="$HOME/R/library"; mkdir -p "$LIB"
   export R_LIBS_USER="$LIB"
+  if ! grep -qs "^R_LIBS_USER=" "$HOME/.Renviron"; then
+    echo "R_LIBS_USER=$LIB" >> "$HOME/.Renviron"
+  else
+    log "Note: ~/.Renviron already sets R_LIBS_USER; in R, run .libPaths(c('$LIB', .libPaths())) to use MVPapp."
+  fi
 fi
 log "R $(Rscript -e 'cat(format(getRversion()))'), installing into $LIB"
 

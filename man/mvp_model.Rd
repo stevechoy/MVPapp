@@ -43,7 +43,8 @@ file, as the app's "Generate Model" button does.
 \details{
 Give exactly one of \code{template}, \code{code} or \code{file}. Compiling needs a
 C++ compiler (Rtools on Windows) and takes a few seconds. Each compiled
-model gets a unique name, so several models can be used side by side. If
+model gets a unique name, so several models can be used side by side; a
+template is compiled once per R session and then reused. If
 the code does not compile, the error message holds the compiler's errors
 (also in the condition's \code{details}, class \code{mvp_compile_error}).
 }

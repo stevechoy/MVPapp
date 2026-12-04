@@ -11,7 +11,9 @@ mvp_fetch_paper(source, dir = NULL)
 Central id (\code{"PMC1234567"}), a PubMed id, a link to the article page, or a
 link to a file (\code{.ctl}, \code{.mod}, \code{.txt}, \code{.cpp}, \code{.pdf}, \code{.docx}, \code{.zip}).}
 
-\item{dir}{Folder to save the files in (default: a new temporary folder).}
+\item{dir}{Folder to save the files in (default: a new temporary folder). If
+it already holds files, a new subfolder of it is used, so that only this
+paper's files are listed.}
 }
 \value{
 An \code{mvp_paper} object: a list with \code{title}, \code{doi}, \code{pmcid},

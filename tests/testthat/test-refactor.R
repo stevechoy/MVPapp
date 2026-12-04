@@ -244,11 +244,33 @@ test_that("models are taken from the settings, an option, an environment variabl
   field <- as.character(MVPapp:::llm_model_input("OpenAI", list(model_openai = NA), "_model_1"))
   expect_match(field, 'id="model_openai_model_1"', fixed = TRUE)
   expect_match(field, 'value=""', fixed = TRUE)
-  expect_match(field, "default model", fixed = TRUE) # placeholder
+  expect_match(field, 'placeholder="[^"]+"', perl = TRUE) # the model that will be used
+  expect_match(field, "MVPAPP_MODEL_OPENAI", fixed = TRUE)  # explained in the tooltip
   expect_match(as.character(MVPapp:::llm_model_input("Azure OpenAI", list(), "_model_2")), "Required", fixed = TRUE)
   expect_null(MVPapp:::llm_model_input("PROD", list(), "_model_1"))
   expect_equal(MVPapp:::blank_if_unset(NA_real_), "")
   expect_equal(MVPapp:::blank_if_unset(0.5), 0.5)
+})
+
+test_that("the provider's default model is named in the app", {
+  skip_if_not_installed("ellmer")
+  old_opt <- options(MVPapp.model_anthropic = NULL)
+  old_env <- Sys.getenv("MVPAPP_MODEL_ANTHROPIC", unset = NA)
+  on.exit({
+    options(old_opt)
+    if (is.na(old_env)) Sys.unsetenv("MVPAPP_MODEL_ANTHROPIC") else Sys.setenv(MVPAPP_MODEL_ANTHROPIC = old_env)
+  }, add = TRUE)
+  Sys.unsetenv("MVPAPP_MODEL_ANTHROPIC")
+  claude <- MVPapp:::llm_provider_default("Claude") # ellmer's choice, read without sending anything
+  skip_if(is.null(claude), "this ellmer version cannot create a Claude chat without an API key")
+  expect_type(claude, "character")
+  expect_true(nzchar(claude))
+  expect_identical(MVPapp:::llm_provider_default("Claude"), claude) # cached
+  expect_null(MVPapp:::llm_provider_default("Azure OpenAI"))        # no default model
+  expect_null(MVPapp:::llm_provider_default("PROD"))
+  expect_equal(MVPapp:::llm_model_placeholder("Claude", "model_anthropic"), claude)
+  options(MVPapp.model_anthropic = "from-option")
+  expect_equal(MVPapp:::llm_model_placeholder("Claude", "model_anthropic"), "from-option")
 })
 
 test_that("the temperature is only sent when set, and dropped when the model rejects it", {
@@ -257,6 +279,7 @@ test_that("the temperature is only sent when set, and dropped when the model rej
   expect_null(MVPapp:::llm_params(NA, 42, 100)$temperature)
   expect_null(MVPapp:::llm_params(NULL, NA, 100)$seed)
   expect_equal(MVPapp:::llm_params(0, 42, 100)$temperature, 0)
+  skip_on_cran() # the mocked exchange below follows ellmer's current request format
 
   old_key <- Sys.getenv("OPENAI_COMPATIBLE_API_KEY", unset = NA)
   Sys.setenv(OPENAI_COMPATIBLE_API_KEY = "test-key")

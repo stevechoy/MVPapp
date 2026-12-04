@@ -60,20 +60,31 @@ mvp_data <- function(data, ..., remove_dosing = FALSE, remove_blq = TRUE, cfb = 
 }
 
 # Filters given as text (for the MCP tools): "DOSE == 100 & CMT == 2",
-# "SEX != 1", "ARM in A, B". Parsed, never evaluated as R code.
+# "SEX != 1", "ARM in A, B", 'ARM == "B and C"' (quotes keep values with &, ; ,
+# or "and" whole). Parsed, never evaluated as R code.
 # column, operator, value(s)
 filter_pattern <- "^([A-Za-z_.][A-Za-z0-9_.]*)\\s*(==|!=|>=|<=|>|<|=|\\bin\\b|\\bnot in\\b)\\s*(.+)$"
 filter_by_text <- function(d, filter) {
   if (is.null(filter) || !nzchar(trimws(filter))) return(d)
-  conds <- trimws(strsplit(filter, "&|;|\\band\\b", perl = TRUE)[[1]])
+  # quoted values ("B and C", 'x & y') are kept whole: they are set aside while splitting
+  quoted <- regmatches(filter, gregexpr("\"[^\"]*\"|'[^']*'", filter))[[1]]
+  masked <- filter
+  for (i in seq_along(quoted)) masked <- sub(quoted[i], paste0("\001", i, "\001"), masked, fixed = TRUE)
+  unmask <- function(x) {
+    for (i in seq_along(quoted)) x <- gsub(paste0("\001", i, "\001"), quoted[i], x, fixed = TRUE)
+    x
+  }
+  conds <- trimws(strsplit(masked, "&|;|\\band\\b", perl = TRUE)[[1]])
   conds <- conds[nzchar(conds)]
   keep <- rep(TRUE, nrow(d))
   for (cond in conds) {
     m <- regmatches(cond, regexec(filter_pattern, cond, perl = TRUE))[[1]]
     if (!length(m)) {
-      stop("Cannot read the filter '", cond, "'. Use e.g. 'DOSE == 100 & CMT == 2' or 'ARM in A, B'.", call. = FALSE)
+      stop("Cannot read the filter '", unmask(cond), "'. Use e.g. 'DOSE == 100 & CMT == 2' or 'ARM in A, B'.", call. = FALSE)
     }
-    col <- toupper(m[2]); op <- m[3]; val <- trimws(gsub("^[\"']|[\"']$", "", trimws(strsplit(m[4], ",")[[1]])))
+    col <- toupper(m[2]); op <- m[3]
+    val <- vapply(trimws(strsplit(m[4], ",")[[1]]), function(v) gsub("^[\"']|[\"']$", "", trimws(unmask(v))),
+                  character(1), USE.NAMES = FALSE)
     if (!col %in% names(d)) {
       stop("The filter's column '", m[2], "' is not in the dataset. Columns: ", paste(names(d), collapse = ", "),
            call. = FALSE)

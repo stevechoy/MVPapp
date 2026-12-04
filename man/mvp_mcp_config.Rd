@@ -15,8 +15,9 @@ mvp_mcp_config(
 bundles). Created if needed when the server writes its first file.}
 
 \item{install}{If \code{TRUE}, add (or update) the \code{mvpapp} server in Claude
-Desktop's configuration file, keeping its other settings. Restart Claude
-Desktop afterwards. Needs the 'jsonlite' package.}
+Desktop's configuration file, keeping its other settings (the previous
+file is kept with \code{.bak} added to its name). Restart Claude Desktop
+afterwards. Needs the 'jsonlite' package.}
 
 \item{config_file}{Claude Desktop's configuration file (default: its usual
 place on Windows and macOS).}

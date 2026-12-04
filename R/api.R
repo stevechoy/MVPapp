@@ -97,7 +97,8 @@ mvp_templates <- function() {
 #'
 #' @details Give exactly one of `template`, `code` or `file`. Compiling needs a
 #'   C++ compiler (Rtools on Windows) and takes a few seconds. Each compiled
-#'   model gets a unique name, so several models can be used side by side. If
+#'   model gets a unique name, so several models can be used side by side; a
+#'   template is compiled once per R session and then reused. If
 #'   the code does not compile, the error message holds the compiler's errors
 #'   (also in the condition's `details`, class `mvp_compile_error`).
 #'
@@ -116,8 +117,15 @@ mvp_model <- function(template = NULL, code = NULL, file = NULL, params = NULL, 
   n_sources <- sum(!is.null(template), !is.null(code), !is.null(file))
   if (n_sources != 1) stop("Give exactly one of `template`, `code` or `file`.", call. = FALSE)
   if (!is.null(template)) {
+    # templates are compiled once per R session (each compile loads another shared library)
     label <- resolve_template(template)
-    code  <- template_model_code(label)
+    mod <- template_cache[[label]]
+    if (is.null(mod) || !mrgsolve::is.mrgmod(mod)) {
+      mod <- compile_model_code(paste0("mvp-", gsub("[^A-Za-z0-9]", "", label), "-", new_model_suffix()),
+                                template_model_code(label), quiet = quiet)
+      assign(label, mod, envir = template_cache)
+    }
+    return(set_model_params(mod, params))
   } else if (!is.null(file)) {
     m     <- read_model_file(file)
     label <- tools::file_path_sans_ext(basename(file))
@@ -146,6 +154,9 @@ mvp_model <- function(template = NULL, code = NULL, file = NULL, params = NULL, 
   name <- paste0("mvp-", gsub("[^A-Za-z0-9]", "", label), "-", new_model_suffix())
   set_model_params(compile_model_code(name, code, quiet = quiet), params)
 }
+
+template_cache <- new.env(parent = emptyenv())
+
 
 as_mvp_model <- function(model) {
   if (mrgsolve::is.mrgmod(model)) return(model)
@@ -482,6 +493,10 @@ mvp_population <- function(n = 20, db = c("None", "NHANES", "CDC", "WHO"), age =
                stop("`db` must be one of \"None\", \"NHANES\", \"CDC\" or \"WHO\".", call. = FALSE))
   check_number(n, "n", "a whole number of subjects (>= 1)", min = 1)
   if (n != round(n)) stop("`n` must be a whole number of subjects (>= 1).", call. = FALSE)
+  if (n > max_sim_n) {
+    message("Sampling ", n, " subjects; the app allows up to ", max_sim_n,
+            ". Large populations take longer to simulate and need more memory.")
+  }
   range2 <- function(v, nm) {
     if (!is.numeric(v) || length(v) != 2 || any(!is.finite(v)) || v[1] > v[2]) {
       stop("`", nm, "` must be a range c(lower, upper).", call. = FALSE)
@@ -845,13 +860,13 @@ mvp_sensitivity <- function(model, param, values, dose = NULL, times = mvp_times
   if (!is.numeric(values) || length(values) < 1 || any(!is.finite(values))) {
     stop("`values` must be finite numbers.", call. = FALSE)
   }
-  runs <- lapply(seq_along(values), function(i) {
+  runs <- with_preserved_seed(lapply(seq_along(values), function(i) { # mrgsim() draws random numbers
     mod_i <- set_model_params(setup$model, stats::setNames(list(values[i]), param))
     out <- do.call(run_sim_or_stop, c(run_args(setup, mod_i), list(nsubj_offset = i - 1)))
     out$.param <- param
     out$.value <- values[i]
     out
-  })
+  }))
   new_mvp_sim(dplyr::bind_rows(runs), type = "sensitivity", setup = setup,
               settings = c(setup$settings, list(param = param, values = values)))
 }
@@ -924,8 +939,9 @@ mvp_batch <- function(model, dose = NULL, times = mvp_times(), params = NULL, in
     table$Upper[i] <- ranges$Upper
     if ("Reference" %in% names(ranges)) table$Reference[i] <- ranges$Reference
   }
-  data <- do.call(iterate_batch_runs, c(run_args(setup), list(batch_run_df = table, show_progress = FALSE,
-                                                              gradient = gradient)))
+  data <- with_preserved_seed(do.call(iterate_batch_runs, c(run_args(setup), list(batch_run_df = table,
+                                                                                show_progress = FALSE,
+                                                                                gradient = gradient))))
   if (is.null(data) || nrow(data) == 0) stop("The batch runs failed.", call. = FALSE)
   new_mvp_sim(as.data.frame(data), type = "batch", setup = setup,
               settings = c(setup$settings, list(lower = lower, upper = upper, gradient = gradient)),
@@ -1006,6 +1022,10 @@ mvp_exposures <- function(x, var = NULL, start = NULL, end = NULL, summarise = F
   start <- start %||% -Inf
   end   <- end %||% Inf
   if (start > end) stop("`start` must be before `end`.", call. = FALSE)
+  if (!any(x$data$TIME >= start & x$data$TIME <= end)) {
+    stop("No sampled times between `start` (", start, ") and `end` (", end, "). Sampled times: ",
+         paste(signif(range(x$data$TIME), 4), collapse = " to "), ".", call. = FALSE)
+  }
   carry <- intersect(c(".param", ".value", ".desc", ".cat", ".paramname", ".ratio"), names(x$data))
   out <- exposures_table(x$data, output_conc = var, start_time = start, end_time = end,
                          carry_out = if (length(carry)) carry else "ID")

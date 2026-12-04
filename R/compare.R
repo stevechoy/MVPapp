@@ -197,6 +197,7 @@ mvp_target <- function(x, target, var = NULL, at = NULL, metric = NULL, start = 
   sims <- if (inherits(x, "mvp_sim")) list(x) else as_sim_list(x)
   if (is.null(names(sims))) names(sims) <- "Simulation"
   check_number(target, "target")
+  for (s in sims) default_output(s, var) # an unknown `var` is reported first
   if (is.null(at) == is.null(metric)) stop("Give either `at` (times) or `metric`.", call. = FALSE)
   rows <- lapply(names(sims), function(nm) {
     s <- sims[[nm]]

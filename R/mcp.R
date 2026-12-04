@@ -21,13 +21,22 @@ mcp_table <- function(df, max_rows = 40) {
 
 mcp_lines <- function(...) paste(c(...), collapse = "\n")
 
-# A file name inside the output folder (no directories from the caller)
+# A new file name inside the output folder (no directories from the caller). An
+# existing file is never replaced: result ids start again at each server start and
+# the output folder may be kept between sessions, so "-2", "-3", ... is added.
 mcp_output_path <- function(output_dir, file_name, default, ext) {
   dir.create(output_dir, recursive = TRUE, showWarnings = FALSE)
   name <- if (is.null(file_name) || !nzchar(file_name)) default else basename(file_name)
   name <- gsub("[^A-Za-z0-9._-]", "_", name)
   if (!grepl(paste0("\\.", ext, "$"), name, ignore.case = TRUE)) name <- paste0(name, ".", ext)
-  file.path(normalizePath(output_dir, mustWork = TRUE), name)
+  path <- file.path(normalizePath(output_dir, mustWork = TRUE), name)
+  stem <- sub(paste0("\\.", ext, "$"), "", path, ignore.case = TRUE)
+  i <- 1
+  while (file.exists(path)) {
+    i <- i + 1
+    path <- paste0(stem, "-", i, ".", ext)
+  }
+  path
 }
 
 # Tool arguments arrive as JSON values. mcptools flattens arrays of objects into a
@@ -88,6 +97,10 @@ mcp_population <- function(population) {
     c(p[[lo]] %||% default[1], p[[hi]] %||% default[2])
   }
   db <- p$db %||% "None"
+  if (is.numeric(p$n) && length(p$n) == 1 && p$n > max_sim_n) {
+    stop("At most ", max_sim_n, " subjects (as in the app). For larger populations, run mvp_simulate() ",
+         "from R.", call. = FALSE)
+  }
   covs <- NULL
   if (length(p$covariates)) {
     rows <- p$covariates
@@ -180,9 +193,21 @@ mcp_settings_text <- function(sim) {
 #'   returns the instructions, and the assistant translates what it reads. For
 #'   NONMEM models, the loaded model is compared with the
 #'   final estimates in the `.ext` file. Translated code is saved in
-#'   `output_dir`.
+#'   `output_dir`. `mvp_translate` writes NONMEM or rxode2 code with the app's
+#'   prompts and checks it before saving it.
 #'
-#'   The tools: `mvp_guide`, `mvp_list_templates`, `mvp_load_model`,
+#'   **Model code runs on this computer.** Compiling mrgsolve code (and
+#'   checking rxode2 code with rxode2) runs that code in the server's R
+#'   session, as running it yourself would. Code translated by an assistant
+#'   from a paper or file of unknown origin should be read before it is used,
+#'   as the app's AI translation should.
+#'
+#'   **Files.** Plots, data, bundles and reports are saved in `output_dir`, and
+#'   an existing file is never replaced (`-2`, `-3`, ... is added to the name),
+#'   so a folder kept between sessions keeps earlier results. Populations are
+#'   limited to 5000 subjects, as in the app.
+#'
+#'   The tools: `mvp_guide`, `mvp_list_templates`, `mvp_load_model`, `mvp_translate`,
 #'   `mvp_simulate`, `mvp_population`, `mvp_sensitivity`, `mvp_batch`,
 #'   `mvp_exposures`, `mvp_target`, `mvp_compare`, `mvp_plot`,
 #'   `mvp_save_data`, `mvp_bundle`, `mvp_open_in_app`, `mvp_fetch_paper`, `mvp_prepare_data`,
@@ -319,7 +344,8 @@ mvp_mcp_tools <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts_
                            "mw_factor (e.g. mg to nmol for a model in nmol). Omit to use doses as given")),
     mw_factor = opt_n("Multiplication factor for mw (default 1e6: mg to nmol)")
   )
-  filter_help <- "e.g. 'DOSE == 100 & CMT == 2' or 'ARM in A, B' (==, !=, <, <=, >, >=, in, not in)"
+  filter_help <- paste("e.g. 'DOSE == 100 & CMT == 2' or 'ARM in A, B' (==, !=, <, <=, >, >=, in, not in);",
+                       "quote values with &, commas or 'and': 'ARM == \"B and C\"'")
   # observed data arguments (mvp_plot, mvp_compare, mvp_open_in_app)
   obs_args <- list(
     data_file   = opt_t(paste("CSV of observed data to overlay (columns ID, TIME and data_y; TIME in model time",
@@ -1151,8 +1177,9 @@ mvp_mcp_server <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts
 #' @param output_dir Folder for the files the tools write (plots, data,
 #'   bundles). Created if needed when the server writes its first file.
 #' @param install If `TRUE`, add (or update) the `mvpapp` server in Claude
-#'   Desktop's configuration file, keeping its other settings. Restart Claude
-#'   Desktop afterwards. Needs the 'jsonlite' package.
+#'   Desktop's configuration file, keeping its other settings (the previous
+#'   file is kept with `.bak` added to its name). Restart Claude Desktop
+#'   afterwards. Needs the 'jsonlite' package.
 #' @param config_file Claude Desktop's configuration file (default: its usual
 #'   place on Windows and macOS).
 #'
@@ -1174,8 +1201,9 @@ mvp_mcp_config <- function(output_dir = "~/MVP-outputs", install = FALSE, config
   rscript <- normalizePath(file.path(R.home("bin"), if (.Platform$OS.type == "windows") "Rscript.exe" else "Rscript"),
                            winslash = "/", mustWork = FALSE)
   out_dir <- gsub("\\\\", "/", output_dir)
-  call    <- paste0("MVPapp::mvp_mcp_server(output_dir = '", out_dir, "')")
-  esc     <- function(x) gsub("\"", "\\\\\"", x, fixed = FALSE)
+  # a single-quoted R string (fits inside the double-quoted shell argument); ' and \ in the path escaped
+  call    <- paste0("MVPapp::mvp_mcp_server(output_dir = '", gsub("(['\\\\])", "\\\\\\1", out_dir), "')")
+  esc     <- function(x) gsub("\"", "\\\\\"", gsub("\\\\", "\\\\\\\\", x))  # JSON string: \\ and \" 
   desktop_json <- paste0('{\n  "mcpServers": {\n    "mvpapp": {\n      "command": "', esc(rscript), '",\n',
                          '      "args": ["-e", "', esc(call), '"]\n    }\n  }\n}')
   claude_code <- paste0('claude mcp add mvpapp -- "', rscript, '" -e "', call, '"')
@@ -1188,10 +1216,16 @@ mvp_mcp_config <- function(output_dir = "~/MVP-outputs", install = FALSE, config
     if (is.null(config_file)) {
       stop("Give `config_file`: Claude Desktop's configuration file was not found.", call. = FALSE)
     }
-    cfg <- if (file.exists(config_file)) jsonlite::read_json(config_file) else list()
+    cfg <- if (file.exists(config_file)) jsonlite::read_json(config_file, simplifyVector = FALSE) else list()
+    if (file.exists(config_file)) {
+      backup <- paste0(config_file, ".bak")
+      file.copy(config_file, backup, overwrite = TRUE)
+      cat("\nBacked up the configuration to ", backup, "\n", sep = "")
+    }
     cfg$mcpServers$mvpapp <- list(command = rscript, args = list("-e", call))
     dir.create(dirname(config_file), recursive = TRUE, showWarnings = FALSE)
-    jsonlite::write_json(cfg, config_file, auto_unbox = TRUE, pretty = TRUE)
+    # null = "null" keeps JSON nulls; {} for empty objects and [] for empty arrays are kept as read
+    jsonlite::write_json(cfg, config_file, auto_unbox = TRUE, pretty = TRUE, null = "null")
     cat("\nAdded the mvpapp server to ", config_file, ". Restart Claude Desktop to use it.\n", sep = "")
   }
   invisible(list(rscript = rscript, desktop_json = desktop_json, claude_code = claude_code, config_file = config_file))

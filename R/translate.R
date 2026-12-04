@@ -11,12 +11,17 @@
 nonmem_only_blocks   <- "^\\s*\\$(INPUT|DATA|EST|ESTIMATION|ESTIMATE|SUBR|SUBROUTINES?|COV|COVARIANCE|SIM|SIMULATION|DES|MODEL)\\b"
 mrgsolve_only_blocks <- "^\\s*(\\$|\\[\\s*)(PARAM|CMT|INIT|ODE|MAIN|CAPTURE|GLOBAL|SET|PLUGIN|FIXED)\\b"
 
+# `x <- value` or `x = value` (a call such as `pkg::fun()` has a call, not a name, as its function)
+is_assignment <- function(e) {
+  is.call(e) && is.name(e[[1]]) && as.character(e[[1]]) %in% c("<-", "=") && length(e) == 3
+}
+
 # The string assigned to `model_code` in the app's editor format (MVPapp's code
 # downloads and saved editor contents), read without evaluating the file
 app_editor_code <- function(text) {
   exprs <- tryCatch(parse(text = text, keep.source = FALSE), error = function(e) NULL)
   for (e in exprs) {
-    if (is.call(e) && as.character(e[[1]]) %in% c("<-", "=") && identical(as.character(e[[2]]), "model_code") &&
+    if (is_assignment(e) && identical(as.character(e[[2]]), "model_code") &&
         is.character(e[[3]]) && length(e[[3]]) == 1) {
       return(e[[3]])
     }
@@ -247,11 +252,12 @@ check_translation <- function(code, target) {
     return(list(ok = TRUE, checked = paste("the code parses as an R function with ini() and model() blocks",
                                            "(rxode2 is not installed here, so rxode2 did not check it)")))
   }
-  # the model function: `function(...)` or `name <- function(...)`. Only that expression is evaluated, which
-  # creates the function without running anything; rxode2 then reads it.
+  # the model function: `function(...)` or `name <- function(...)`. Only that expression is evaluated (other
+  # top-level code is not run), but rxode2::rxode2() then calls the function, so its body runs: like compiling
+  # mrgsolve code, checking rxode2 code runs it on this computer (see "Model code" in ?mvp_mcp_tools).
   is_fun <- function(e) is.call(e) && identical(e[[1]], as.name("function"))
   defs <- Filter(Negate(is.null), lapply(exprs, function(e) {
-    if (is_fun(e)) e else if (is.call(e) && as.character(e[[1]]) %in% c("<-", "=") && is_fun(e[[3]])) e[[3]]
+    if (is_fun(e)) e else if (is_assignment(e) && is_fun(e[[3]])) e[[3]]
   }))
   if (!length(defs)) return(list(ok = FALSE, errors = "no model function (function() { ini(...); model(...) }) found"))
   fun <- eval(defs[[length(defs)]], envir = new.env(parent = globalenv()))
@@ -387,7 +393,9 @@ print.mvp_prompt <- function(x, ...) {
 #'
 #' @param file Path to the model to translate.
 #' @param chat An 'ellmer' chat, e.g. `ellmer::chat_anthropic()` (with your API
-#'   key set up as for 'ellmer').
+#'   key set up as for 'ellmer'). It uses the provider's default model unless you
+#'   choose one, e.g. `ellmer::chat_anthropic(model = "...")`; any temperature is
+#'   set in the chat as well (`params = ellmer::params(temperature = 0)`).
 #' @param ext_file For a NONMEM model: its `.ext` file (default: found next to
 #'   `file`), whose final estimates are used.
 #' @param max_retries Attempts to fix code that does not compile.

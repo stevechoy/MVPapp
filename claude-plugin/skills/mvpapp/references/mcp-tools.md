@@ -50,7 +50,8 @@ full paths the tools return.
   `TIME`, `DV`), `data_y`, `data_filter`, `data_cmt: [2]`, `data_median: true`, and for a typical
   subject in `mvp_plot`, `data_color: "DOSE"`, `data_median_by: "DOSE"`.
 - **Filters** (datasets): text, never code: `filter: "DOSE == 100 & CMT == 2"`; also `!=`, `<`,
-  `<=`, `>`, `>=`, `in` and `not in` (`"ARM in A, B"`).
+  `<=`, `>`, `>=`, `in` and `not in` (`"ARM in A, B"`); quote values that contain `&`, commas or
+  "and" (`'ARM == "B and C"'`).
 
 ## Translating a model
 

@@ -9,15 +9,20 @@
 
 epmc_base <- "https://www.ebi.ac.uk/europepmc/webservices/rest/"
 
-# Download a URL to a file; FALSE (not an error) if it fails. Tests mock this.
+# Download a URL to a file; FALSE (not an error) if it fails, without leaving a
+# partial file. Large supplementary files get at least 5 minutes. Tests mock this.
 fetch_url <- function(url, dest) {
+  old <- options(timeout = max(300, getOption("timeout", 60)))
+  on.exit(options(old), add = TRUE)
   ok <- tryCatch({
     utils::download.file(url, dest, mode = "wb", quiet = TRUE, method = "libcurl",
                          headers = c(`User-Agent` = paste0("MVPapp/", mvp_version(),
                                                            " (R; https://github.com/stevechoy/MVPapp)")))
     TRUE
   }, error = function(e) FALSE, warning = function(w) FALSE)
-  ok && file.exists(dest) && file.size(dest) > 0
+  ok <- ok && file.exists(dest) && file.size(dest) > 0
+  if (!ok) unlink(dest)
+  ok
 }
 
 # The content of a page's <meta name="..." content="..."> tag (NA if none)
@@ -134,16 +139,32 @@ epmc_record <- function(type, id) {
        open_access = identical(field("isOpenAccess"), "Y"))
 }
 
-# Unzip (also ZIPs inside the ZIP) into dir
+# Unzip only entries whose paths stay inside exdir ("Zip Slip": entries such as
+# "../../.Rprofile" or absolute paths are skipped). Returns the number skipped.
+safe_unzip <- function(zipfile, exdir) {
+  entries <- tryCatch(zip::zip_list(zipfile)$filename, error = function(e) NULL)
+  if (is.null(entries)) return(0L)
+  parts  <- strsplit(gsub("\\\\", "/", entries), "/", fixed = TRUE)
+  unsafe <- grepl("^(/|[A-Za-z]:)", gsub("\\\\", "/", entries)) |
+    vapply(parts, function(x) any(x == ".."), logical(1))
+  ok <- entries[!unsafe & !grepl("/$", entries)]
+  if (length(ok)) {
+    dir.create(exdir, recursive = TRUE, showWarnings = FALSE)
+    tryCatch(zip::unzip(zipfile, files = ok, exdir = exdir), error = function(e) NULL)
+  }
+  sum(unsafe)
+}
+
+# Unzip (also ZIPs inside the ZIP) into dir; returns the number of unsafe entries skipped
 unzip_all <- function(zipfile, dir) {
-  files <- tryCatch(zip::unzip(zipfile, exdir = dir), error = function(e) NULL)
+  skipped <- safe_unzip(zipfile, dir)
   inner <- list.files(dir, pattern = "\\.zip$", recursive = TRUE, full.names = TRUE, ignore.case = TRUE)
   for (z in setdiff(normalizePath(inner), normalizePath(zipfile, mustWork = FALSE))) {
     sub_dir <- sub("\\.zip$", "", z, ignore.case = TRUE)
-    tryCatch(zip::unzip(z, exdir = sub_dir), error = function(e) NULL)
+    skipped <- skipped + safe_unzip(z, sub_dir)
     unlink(z)
   }
-  invisible(files)
+  invisible(skipped)
 }
 
 # Each file: a NONMEM model, NONMEM estimates (.ext), mrgsolve code, a document, data or other
@@ -184,7 +205,9 @@ classify_paper_files <- function(dir) {
 #' @param source A DOI (`"10.1002/psp4.70023"` or a `doi.org` link), a PubMed
 #'   Central id (`"PMC1234567"`), a PubMed id, a link to the article page, or a
 #'   link to a file (`.ctl`, `.mod`, `.txt`, `.cpp`, `.pdf`, `.docx`, `.zip`).
-#' @param dir Folder to save the files in (default: a new temporary folder).
+#' @param dir Folder to save the files in (default: a new temporary folder). If
+#'   it already holds files, a new subfolder of it is used, so that only this
+#'   paper's files are listed.
 #'
 #' @returns An `mvp_paper` object: a list with `title`, `doi`, `pmcid`,
 #'   `open_access`, `text` (the paper as plain text, without references, also
@@ -206,6 +229,9 @@ mvp_fetch_paper <- function(source, dir = NULL) {
   }
   src <- parse_paper_source(source)
   dir <- dir %||% tempfile("paper_")
+  if (dir.exists(dir) && length(list.files(dir, all.files = TRUE, no.. = TRUE))) {
+    dir <- tempfile(format(Sys.time(), "paper_%Y%m%d_"), tmpdir = dir)
+  }
   dir.create(dir, recursive = TRUE, showWarnings = FALSE)
   dir <- normalizePath(dir)
   paper <- list(source = source, title = NA_character_, doi = NA_character_, pmcid = NA_character_,
@@ -218,7 +244,11 @@ mvp_fetch_paper <- function(source, dir = NULL) {
     if (!fetch_url(src$id, dest)) {
       stop("Could not download ", src$id, ". Download it yourself and give its location.", call. = FALSE)
     }
-    if (grepl("\\.zip$", name, ignore.case = TRUE)) { unzip_all(dest, dir); unlink(dest) }
+    if (grepl("\\.zip$", name, ignore.case = TRUE)) {
+      skipped <- unzip_all(dest, dir)
+      unlink(dest)
+      if (skipped) note(skipped, " file(s) in the ZIP were not extracted: their paths point outside the folder.")
+    }
     note("Downloaded a file; no paper text (give the paper's DOI for its dosing and sampling).")
   } else {
     page_html <- NULL
@@ -253,8 +283,9 @@ mvp_fetch_paper <- function(source, dir = NULL) {
       }
       supp <- file.path(dir, "supplementary.zip")
       if (fetch_url(paste0(epmc_base, paper$pmcid, "/supplementaryFiles"), supp)) {
-        unzip_all(supp, file.path(dir, "supplementary"))
+        skipped <- unzip_all(supp, file.path(dir, "supplementary"))
         unlink(supp)
+        if (skipped) note(skipped, " file(s) in the ZIP were not extracted: their paths point outside the folder.")
       } else {
         note("No supplementary files from Europe PMC.")
       }

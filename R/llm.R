@@ -82,8 +82,9 @@ translate_model_code <- function(ready_path,
   }
 
   model_name <- llm_model_name(service, models)
-  if (debug) message(paste0("translate_model_code: 0) model_name is: ", llm_model_label(model_name, service)))
   if (llm_missing_model(service, model_name)) return(NULL)
+  if (!service %in% dify_services) model_name <- model_name %||% llm_provider_default(service) # to name it
+  if (debug) message(paste0("translate_model_code: 0) model_name is: ", llm_model_label(model_name, service)))
   params <- llm_params(temperature, seed, max_tokens)
 
   # Dify workflows take the short user prompt, the other services the long one
@@ -200,6 +201,7 @@ refine_model_code <- function(model_code,
 
   model_name <- llm_model_name(service, models)
   if (llm_missing_model(service, model_name)) return(NULL)
+  if (!service %in% dify_services) model_name <- model_name %||% llm_provider_default(service)
   params     <- llm_params(temperature, seed, max_tokens)
 
   # Progress bar: translation ends at 40%, the retries share the remaining 60%
@@ -376,6 +378,44 @@ llm_model_default <- function(key) {
 }
 
 #-------------------------------------------------------------------------------
+#' @name llm_provider_default
+#'
+#' @title The provider's default model, as chosen by ellmer
+#'
+#' @description
+#' Creates (without sending anything) the ellmer chat of the service with no
+#' model, and reads the model ellmer picked, so the app can name it. Cached for
+#' the R session, also when it fails, so it is tried once. NULL for services
+#' without a default model, when ellmer is not installed, or when the chat
+#' cannot be created (e.g. missing authentication packages); ellmer then still
+#' picks the model when the request is sent.
+#'
+#' @param service LLM service, e.g. "Claude"
+#' @returns the model name, or NULL
+#' @noRd
+#-------------------------------------------------------------------------------
+llm_provider_default <- function(service) {
+  chat_fun <- switch(EXPR = service,
+                     "Gemini"      = "chat_google_gemini",
+                     "OpenAI"      = "chat_openai",
+                     "Claude"      = "chat_anthropic",
+                     "OpenRouter"  = "chat_openrouter",
+                     "DeepSeek"    = "chat_deepseek",
+                     "AWS Bedrock" = "chat_aws_bedrock",
+                     NULL)
+  if (is.null(chat_fun) || !requireNamespace("ellmer", quietly = TRUE)) return(NULL)
+  if (exists(service, envir = llm_default_cache, inherits = FALSE)) {
+    return(llm_setting(get(service, envir = llm_default_cache)))
+  }
+  model <- tryCatch(suppressMessages(getExportedValue("ellmer", chat_fun)()$get_model()),
+                    error = function(e) NULL)
+  model <- llm_setting(model)
+  assign(service, model %||% NA_character_, envir = llm_default_cache) # NA: tried, not found
+  model
+}
+llm_default_cache <- new.env(parent = emptyenv())
+
+#-------------------------------------------------------------------------------
 #' @name llm_model_name
 #'
 #' @title Model used for a service
@@ -455,11 +495,34 @@ llm_model_input <- function(service, settings, suffix) {
   key <- llm_model_keys[service]
   if (is.na(key)) return(NULL)
   label <- switch(EXPR = service, "Azure OpenAI" = "Azure", "Test Provider" = "Apollo", service)
+  help  <- if (service %in% llm_needs_model) {
+    "The model (deployment) name to use; this provider has no default model."
+  } else {
+    paste0("Leave blank to use the model shown in grey: the provider&#39;s current default model, or the one set ",
+           "with the R option MVPapp.", key, " or the environment variable MVPAPP_", toupper(key), ".")
+  }
   shiny::textInput(paste0(key, suffix),
-                   label       = paste0("Model (", label, ")"),
+                   label       = shiny::HTML(paste0("Model (", label, ")",
+                                                    "<i class='fa fa-question-circle' title='", help,
+                                                    "' style='margin-left: 3px;'></i>")),
                    value       = blank_if_unset(settings[[key]]),
                    placeholder = if (service %in% llm_needs_model) "Required: model or deployment name"
-                                 else llm_model_default(key) %||% "Provider's default model")
+                                 else llm_model_placeholder(service, key))
+}
+
+#-------------------------------------------------------------------------------
+#' @name llm_model_placeholder
+#'
+#' @title Placeholder of an empty model field: the model that will be used
+#'
+#' @param service LLM service
+#' @param key its `model_*` setting
+#' @returns the model set by option or environment variable, else the
+#'   provider's default model (e.g. "claude-sonnet-5-5"), else "Provider default"
+#' @noRd
+#-------------------------------------------------------------------------------
+llm_model_placeholder <- function(service, key) {
+  llm_model_default(key) %||% llm_provider_default(service) %||% "Provider default"
 }
 
 #-------------------------------------------------------------------------------

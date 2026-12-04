@@ -208,7 +208,7 @@ mvp_open_in_app <- function(x, x2 = NULL, observed = NULL, target = NULL,
 
 # A free local port for the app
 free_port <- function() {
-  for (p in sample(3838:9999, 50)) {
+  for (p in with_preserved_seed(sample(3838:9999, 50))) {
     con <- tryCatch(serverSocket(p), error = function(e) NULL)
     if (!is.null(con)) {
       close(con)
@@ -226,9 +226,8 @@ mvp_save_session <- function(x, file, x2 = NULL, observed = NULL,
   if (!all(vapply(sims, function(s) inherits(s, "mvp_sim") && s$type %in% c("typical", "population"), logical(1)))) {
     stop("`x` (and `x2`) must be results of mvp_simulate().", call. = FALSE)
   }
-  if (missing(file) || !is.character(file) || length(file) != 1) {
-    stop("`file` must be the path of the .rds file to write.", call. = FALSE)
-  }
+  if (missing(file)) file <- NULL
+  check_file_path(file, "the .rds file to write", ext = NULL)
   if (length(sims) == 2 && !identical(sims[[1]]$times, sims[[2]]$times)) {
     warning("The app samples both models at the same times; Model 1's sampling times are used.", call. = FALSE)
   }
