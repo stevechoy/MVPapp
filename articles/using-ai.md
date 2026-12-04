@@ -91,8 +91,19 @@ install MVPapp in its workspace and will tell you it cannot run it.
 ### R and MVPapp on your computer
 
 MVPapp then runs on your own computer: your files stay there, and the
-assistant can open results in the MVPapp app for you. The assistant
-connects to MVPapp’s tools through the Model Context Protocol (MCP).
+assistant can open results in the MVPapp app for you.
+
+**If your assistant runs commands on your computer** (e.g. Claude Code
+or OpenAI Codex), the skill is all it needs: it calls MVPapp’s R
+functions directly, with no further setup. In Claude Code, install the
+MVPapp plugin (`claude plugin marketplace add stevechoy/MVPapp`, then
+`claude plugin install mvpapp@mvpapp`), which includes the skill. For
+other assistants, copy the skill from the package (see “The skill files”
+in “Technical details”).
+
+**For Claude Desktop chats**, which cannot run code on your computer, or
+if you prefer the assistant to be limited to MVPapp’s own tools, connect
+it through the Model Context Protocol (MCP).
 
 First, in R, install the two optional packages the tools need (without
 them the connection fails to start):
