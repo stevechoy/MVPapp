@@ -40,12 +40,10 @@ plan another update soon.
 
 ## Test environments
 
-<!-- Fill in the results of the release checks before submitting. -->
-
-* local Windows 11, R 4.6.1
-* GitHub Actions: windows, ubuntu (devel, release, oldrel-1)
-* win-builder R-devel and R-release
-* mac-builder R-release
+* local Windows 11, R 4.6.1: 0 errors, 0 warnings, 0 notes
+* win-builder, R-release (R 4.6.2, Windows): Status OK
+* GitHub Actions: windows-latest (release); ubuntu-latest (devel, release,
+  oldrel-1): all OK
 
 ## Reverse dependencies
 
