@@ -238,6 +238,25 @@ test_that("mvp_mcp_config(test = TRUE) starts the server and reports problems", 
   rs <- MVPapp:::rscript_path()
   expect_output(ok <- MVPapp:::mcp_self_test(rs, c("--no-init-file", "-e", "MVPapp::mvp_mcp_server()")), "OK: the server")
   expect_true(ok)
+  # something printed before the server starts breaks the connection
+  expect_output(ok <- MVPapp:::mcp_self_test(rs, c("--no-init-file", "-e",
+                                                   "cat('hello noise', fill = TRUE); MVPapp::mvp_mcp_server()")),
+                "PROBLEM.*hello noise")
+  expect_false(ok)
+  # R's own error is shown (its quotes differ by locale)
+  expect_output(ok <- MVPapp:::mcp_self_test(rs, c("--no-init-file", "-e", "NOPE::f()")), "no package called .NOPE.")
+  expect_false(ok)
+  expect_length(list.files(tempdir(), pattern = "^mcp-test-"), 0)   # its temporary folders are removed
+})
+
+test_that("an .Rprofile that prints is why the server starts with --no-init-file", {
+  skip_on_cran()
+  skip_on_os("windows")                                  # R_PROFILE_USER is not picked up the same way there
+  skip_if_not_installed("mcptools")
+  skip_if_not_installed("ellmer")
+  skip_if_not_installed("processx")
+  skip_if(!length(find.package("MVPapp", lib.loc = .libPaths(), quiet = TRUE)), "MVPapp is not installed")
+  rs <- MVPapp:::rscript_path()
   prof <- tempfile(fileext = ".R")
   writeLines('cat("hello from .Rprofile\\n")', prof)
   old <- Sys.getenv("R_PROFILE_USER", unset = NA)
@@ -245,8 +264,8 @@ test_that("mvp_mcp_config(test = TRUE) starts the server and reports problems", 
   on.exit(if (is.na(old)) Sys.unsetenv("R_PROFILE_USER") else Sys.setenv(R_PROFILE_USER = old), add = TRUE)
   expect_output(ok <- MVPapp:::mcp_self_test(rs, c("-e", "MVPapp::mvp_mcp_server()")), "hello from .Rprofile")
   expect_false(ok)
-  expect_output(ok <- MVPapp:::mcp_self_test(rs, c("--no-init-file", "-e", "NOPE::f()")), "no package called 'NOPE'")
-  expect_false(ok)
+  expect_output(ok <- MVPapp:::mcp_self_test(rs, c("--no-init-file", "-e", "MVPapp::mvp_mcp_server()")), "OK")
+  expect_true(ok)
 })
 
 test_that("the MCP tools compare results, give target attainment and the guide", {

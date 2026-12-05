@@ -1392,12 +1392,17 @@ mcp_self_test <- function(rscript, args, env = NULL, timeout = 120) {
   answered <- function(x) any(grepl('"id":1,"result"', x, fixed = TRUE) & grepl("serverInfo", x, fixed = TRUE))
   start <- Sys.time()
   if (requireNamespace("processx", quietly = TRUE)) {
+    # a temporary folder of its own: Rscript leaves files there when the server is stopped (Windows)
+    child_tmp <- tempfile("mcp-test-")
+    dir.create(child_tmp)
     p <- tryCatch(processx::process$new(rscript, args, stdin = "|", stdout = "|", stderr = err_file,
-                                        env = if (length(env)) c("current", unlist(env))),
+                                        env = c("current", unlist(env), TMPDIR = child_tmp, TMP = child_tmp,
+                                                TEMP = child_tmp)),
                   error = function(e) { writeLines(conditionMessage(e), err_file); NULL })
+    if (!is.null(p)) on.exit(p$kill(), add = TRUE)
+    on.exit(unlink(child_tmp, recursive = TRUE), add = TRUE)   # after the server has stopped
     out <- character()
     if (!is.null(p)) {
-      on.exit(p$kill(), add = TRUE)
       p$write_input(paste0(msgs[1], "\n"))
       while (!answered(out) && p$is_alive() && difftime(Sys.time(), start, units = "secs") < timeout) {
         p$poll_io(1000)
