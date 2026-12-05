@@ -4,6 +4,14 @@ The tools run MVPapp in R on the user's computer. Results are kept by id (`m1` f
 `s1` for results) for later calls. Files go to the server's output folder; give the user the
 full paths the tools return.
 
+**Older MVPapp.** These options are new in MVPapp 1.1.1: `sigma`, `model_duration` and
+`model_rate` in `mvp_simulate`; the dosing options in `mvp_sensitivity` and `mvp_batch`; a new
+`population` in `mvp_population`. The tools' own descriptions show what the installed MVPapp
+accepts: do not pass an option they lack. Say that it needs MVPapp 1.1.1 or later (in R:
+`install.packages("MVPapp")` once 1.1.1 is on CRAN, or `pak::pak("stevechoy/MVPapp")` from
+GitHub), then do what the installed version allows. For example, change SIGMA by loading the
+model's code with the changed `$SIGMA` block.
+
 ## Tools
 
 | Tool | Does | Key arguments |
@@ -113,6 +121,7 @@ MVPapp must be installed in R, with the mcptools and ellmer packages. In R,
 `Rscript`, `--no-init-file`, the package libraries); any assistant that supports local MCP
 servers can use the same command. For Claude Desktop chats: quit Claude Desktop completely (from
 the system tray on Windows), run `MVPapp::mvp_mcp_config(install = TRUE, test = TRUE)` (it adds
-the server and checks that it starts), then open Claude Desktop again. After upgrading R, run it
+the server and checks that it starts; with MVPapp 1.1.0, leave out `test = TRUE`), then open
+Claude Desktop again. After upgrading R, run it
 again. Assistants that run R on the user's computer (Claude Code, Codex) do not need the tools:
 the MVPapp skill is enough.

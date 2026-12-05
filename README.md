@@ -494,8 +494,9 @@ made listed for you. Setup is simple:
   which includes it. For Claude Desktop chats, install the optional
   packages (`install.packages(c("mcptools", "ellmer"))`), quit Claude
   Desktop fully, run
-  `MVPapp::mvp_mcp_config(install = TRUE, test = TRUE)` and open it
-  again. Results can be opened in the app.
+  `MVPapp::mvp_mcp_config(install = TRUE, test = TRUE)` (with MVPapp
+  1.1.0, leave out `test = TRUE`) and open it again. Results can be
+  opened in the app.
 
 - **Other assistants that support MCP** (e.g. OpenAI Codex, Gemini CLI,
   Cursor): run `MVPapp::mvp_mcp_server()`; `MVPapp::mvp_mcp_config()`
