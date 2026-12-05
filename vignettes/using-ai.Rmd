@@ -11,7 +11,7 @@ vignette: >
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = FALSE)
 ```
 
-_Last updated: 2026-12-03_
+_Last updated: 2026-12-04_
 
 ## Motivation  
 
@@ -36,8 +36,12 @@ Pick the line that best describes your situation (you only do this once).
 | What you have | What to set up | Time |
 |---|---|---|
 | An AI chat app that supports skills and can run code (e.g. Claude), no R | The MVPapp skill | 2 minutes |
-| R and MVPapp on your computer, and Claude desktop or Claude Code | The MVPapp plugin | 5 minutes |
-| R and MVPapp on your computer, and another assistant that supports MCP (e.g. Codex, Gemini CLI, Cursor) | MVPapp's MCP server (see "Technical details" at the end) | 10 minutes |
+| R and MVPapp on your computer, and an assistant that runs commands on it (e.g. Claude Code, OpenAI Codex) | The MVPapp skill (in Claude Code, the MVPapp plugin) | 2 minutes |
+| R and MVPapp on your computer, and Claude Desktop chats or another assistant that supports MCP (e.g. Gemini CLI, Cursor) | MVPapp's MCP server | 5 minutes |
+
+Install the skill or the plugin, not both: two copies of the skill can make the assistant read
+an outdated one. If you added the skill before, remove older copies (in Claude: **Customize >
+Skills**, or **Plugins** in newer versions).
 
 ### No R: an AI chat app with skills
 
@@ -72,8 +76,19 @@ plans), an owner controls these settings:
   page).
 * **Organization settings > Capabilities**, network access: the default ("package managers
   only") is enough, as it includes GitHub and the Ubuntu package archives, which the installer
-  uses. MVPapp cannot be installed if network access is turned off. To start from a link or
-  DOI of a paper, also allow `www.ebi.ac.uk` (Europe PMC); attaching the paper works without it.
+  uses. MVPapp cannot be installed if network access is turned off.
+
+The sites the skill uses, for an allowlist:
+
+| Site | Used for | Needed? |
+|---|---|---|
+| `github.com` | MVPapp, mrgsolve and a few other packages, built from source | Yes |
+| The Ubuntu (or Debian) package archives | R and most R packages | Yes |
+| `cloud.r-project.org`, `packagemanager.posit.co`, `stevechoy.r-universe.dev` | A faster install, when reachable | No |
+| `www.ebi.ac.uk` (Europe PMC) | Papers and their supplementary files from a link or DOI | No |
+
+Without `www.ebi.ac.uk`, the assistant reads an open-access paper with its own web tools where
+it can, and asks you for the supplementary files; attaching the paper always works.
 
 **No install usage (prompt-only)**: in an AI chat app that can run code with internet access,
 you can also start a conversation by pasting this paragraph before your request:
@@ -100,44 +115,41 @@ the skill from the package (see "The skill files" in "Technical details").
 
 **For Claude Desktop chats**, which cannot run code on your computer, or if you prefer the
 assistant to be limited to MVPapp's own tools, connect it through the Model Context Protocol
-(MCP).
+(MCP):
 
-First, in R, install the two optional packages the tools need (without them the connection
-fails to start):
+1. In R, install the two optional packages the tools need (without them the connection fails
+   to start):
 
-```{r}
-install.packages(c("mcptools", "ellmer"))
-```
+    ```{r}
+    install.packages(c("mcptools", "ellmer"))
+    ```
 
-Then connect your assistant:
+2. **Quit Claude Desktop completely** (from the system tray on Windows, or **Claude > Quit** on
+   macOS; closing the window is not enough). While it runs, it can overwrite its settings file.
+3. In R, run:
 
-* **Claude desktop app (chats)**: in R, run `MVPapp::mvp_mcp_config(install = TRUE)`. It adds
-  MVPapp to Claude Desktop's settings, with the full path to `Rscript` (the previous settings
-  file is kept with `.bak` added to its name). Then **quit Claude Desktop completely** (from the
-  system tray on Windows, or **Claude > Quit** on macOS; closing the window is not enough) and
-  open it again.
-* **Cowork and Claude Code**: the MVPapp plugin adds the tools and the guide together. In the
-  Claude app, go to **Customize > Plugins > Add > Add marketplace** (newer versions of Claude
-  call the Customize page **Plugins**: **Plugins > Add > Add marketplace**), enter
-  `stevechoy/MVPapp`, then install **mvpapp**. When asked for `Rscript`, give the full path that
-  `MVPapp::mvp_mcp_config()` prints in R (on Windows, e.g.
-  `C:/Program Files/R/R-4.5.1/bin/Rscript.exe`). In Claude Code, run
-  `claude plugin marketplace add stevechoy/MVPapp`, then `claude plugin install mvpapp@mvpapp`.
-  The plugin's tools run in Cowork and Claude Code, not in ordinary chats.
+    ```{r}
+    MVPapp::mvp_mcp_config(install = TRUE, test = TRUE)
+    ```
 
-To check that it works, ask "Use MVP to list the model templates". If the assistant has no
-MVPapp tools:
+   It adds MVPapp to Claude Desktop's settings, with the full path to `Rscript` and your R
+   package libraries (the previous settings file is kept with `.bak` added to its name). Then
+   it starts the server once, as Claude Desktop will, and prints "OK" or what went wrong (e.g.
+   a missing package).
+4. Open Claude Desktop again, and ask "Use MVP to list the model templates".
 
-1. Start the server by hand in a terminal, with the `Rscript` path printed by
-   `MVPapp::mvp_mcp_config()`, e.g.
-   `"C:/Program Files/R/R-4.5.1/bin/Rscript.exe" -e "MVPapp::mvp_mcp_server()"`. It should wait
-   silently (stop it with Ctrl+C); an error message here shows what is wrong, e.g. a missing
-   package.
+If the assistant has no MVPapp tools:
+
+1. Run `MVPapp::mvp_mcp_config(test = TRUE)` again and read its message.
 2. In Claude Desktop, **Settings > Developer** lists **mvpapp** and whether it is running;
    **Open Logs Folder** there shows its log (`mcp-server-mvpapp.log`).
 3. **Settings > Developer > Edit Config** opens the settings file Claude Desktop reads. If it
    is not the file `mvp_mcp_config()` reported (this can happen with some Windows
-   installations), copy the settings that `mvp_mcp_config()` prints into it.
+   installations), give that file: `mvp_mcp_config(install = TRUE, config_file = "...")`.
+4. After upgrading R, run `mvp_mcp_config(install = TRUE)` again: the path to `Rscript`
+   includes R's version on Windows.
+
+The MVPapp plugin holds only the skill (since MVPapp 1.1.1): it does not start the MCP server.
 
 For other assistants that support MCP (e.g. OpenAI Codex, Gemini CLI, Cursor), see "Technical
 details" at the end.
@@ -207,9 +219,9 @@ and sampling times unless you say otherwise.
 You get the model it used (the file or table), each default it took from the study (with the
 section or table), the simulation, and a comparison with the exposures the paper reports.
 Open-access papers work best. For a paywalled paper, it works only if your computer has access
-to it; otherwise the assistant asks you to attach the PDF and the supplementary files. When
-MVPapp runs in the assistant's workspace (no R), allow `www.ebi.ac.uk` (Europe PMC) in the
-app's network settings first.
+to it; otherwise the assistant asks you to attach the PDF and the supplementary files. If the
+assistant's workspace cannot reach Europe PMC (`www.ebi.ac.uk`), it reads an open-access paper
+with its own web tools where it can and asks you for the supplementary files.
 
 ### Start from a model you already have
 
@@ -344,37 +356,42 @@ skill's advice.
 `Rscript`:
 
 ```{r}
-MVPapp::mvp_mcp_config(output_dir = "~/MVP-outputs")                 # prints the settings
-MVPapp::mvp_mcp_config(output_dir = "~/MVP-outputs", install = TRUE) # adds them to Claude Desktop
+MVPapp::mvp_mcp_config()                              # prints the settings
+MVPapp::mvp_mcp_config(install = TRUE, test = TRUE)   # adds them to Claude Desktop and tests them
+MVPapp::mvp_mcp_config(output_dir = "D:/mvp")         # another folder for the files it writes
 ```
 
-For Claude Desktop the settings look like this (`claude_desktop_config.json`):
+For Claude Desktop the settings look like this (`claude_desktop_config.json`; on Windows,
+`command` is the full path to `Rscript.exe`):
 
 ```json
 {
   "mcpServers": {
     "mvpapp": {
       "command": "Rscript",
-      "args": ["-e", "MVPapp::mvp_mcp_server(output_dir = '~/MVP-outputs')"]
+      "args": ["--no-init-file", "-e", "MVPapp::mvp_mcp_server(output_dir = 'C:/Users/you/MVP-outputs')"],
+      "env": {"R_LIBS": "C:/Users/you/AppData/Local/R/win-library/4.5"}
     }
   }
 }
 ```
 
-and for Claude Code:
+`--no-init-file` keeps anything your `.Rprofile` prints from breaking the connection (only the
+server's messages may be printed), and `R_LIBS` lets the server find packages installed in a
+library that only your `.Rprofile`, RStudio or renv set up. For Claude Code:
 
 ```bash
-claude mcp add mvpapp -- Rscript -e "MVPapp::mvp_mcp_server(output_dir = '~/MVP-outputs')"
+claude mcp add mvpapp -- Rscript --no-init-file -e "MVPapp::mvp_mcp_server(output_dir = '~/MVP-outputs')"
 ```
 
 **Other assistants.** Any assistant that can start a local MCP server takes the same command
 and arguments, e.g. OpenAI Codex
-(`codex mcp add mvpapp -- Rscript -e "MVPapp::mvp_mcp_server(output_dir = '~/MVP-outputs')"`)
-or Gemini CLI (`gemini mcp add mvpapp Rscript -e "..."`). On Windows, use the full path to
-`Rscript.exe`. Ask the assistant to read `mvp_guide` first.
+(`codex mcp add mvpapp -- Rscript --no-init-file -e "MVPapp::mvp_mcp_server(output_dir = '~/MVP-outputs')"`)
+or Gemini CLI (`gemini mcp add mvpapp Rscript --no-init-file -e "..."`). On Windows, use the
+full path to `Rscript.exe`. Ask the assistant to read `mvp_guide` first.
 
 **The skill files.** Assistants that run R code themselves can use the skill shipped with the
-package (the plugin and `mvpapp-skill.zip` include it):
+package (the plugin and `mvpapp-skill.zip` hold the same files):
 
 ```{r}
 # SKILL.md and its references/ folder; e.g. for Claude Code, as a personal skill:

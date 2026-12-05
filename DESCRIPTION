@@ -1,6 +1,6 @@
 Package: MVPapp
 Title: Interactive Platform for Pharmacometrics Model Visualization and Simulation
-Version: 1.1.0
+Version: 1.1.0.9000
 Authors@R: c(
     person("Steve", "Choy", email = "steve.choy@outlook.com", role = c("aut", "cre", "cph")),
     person("Jin Gyu", "Kim", role = "aut"),
@@ -65,6 +65,7 @@ Suggests: curl,
           nonmem2mrgsolve,
           nonmem2rx,
           pdftools,
+          processx,
           rmarkdown,
           rxode2,
           shinyalert,
@@ -104,3 +105,4 @@ VignetteBuilder: knitr
 Config/testthat/edition: 3
 Language: en-US
 Config/roxygen2/version: 8.0.0
+RoxygenNote: 7.3.1

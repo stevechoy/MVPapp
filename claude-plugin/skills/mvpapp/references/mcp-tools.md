@@ -11,13 +11,13 @@ full paths the tools return.
 | `mvp_list_templates` | built-in model ids and descriptions | |
 | `mvp_load_model` | loads a template, code or file; returns `m1`, parameters, compartments, outputs, OMEGA, SIGMA; or TRANSLATION NEEDED / DID NOT COMPILE with instructions | `template`, `code`, `model_file` (+ `ext_file`), `attachment`, `translated_from`, `params: "VC = 10, CL = 3"` |
 | `mvp_translate` | translation to NONMEM or rxode2 with the app's prompts: first the instructions, then your code is checked and saved (`.ctl`, `.R`) | `target: "nonmem"` or `"rxode2"`, `attachment` or `model_file`; then `code`, `translated_from` |
-| `mvp_simulate` | typical subject or population; returns `s1`, "Dosing used", "Parameters used", exposures | `model_id`, `doses`, `end`, `every` or `times`, `params`, `population`, `omega: "ECL = 0.09"`, `weight_based`, `mw`, `mw_factor`, `seed`, `time_unit` |
+| `mvp_simulate` | typical subject or population; returns `s1`, "Dosing used", "Parameters used", "Variability used", exposures | `model_id`, `doses`, `end`, `every` or `times`, `params`, `population`, `omega: "ECL = 0.09"`, `sigma: "PROP = 0.04"`, `weight_based`, `mw`, `mw_factor`, `model_duration`, `model_rate`, `seed`, `time_unit` |
 | `mvp_exposures` | Cmin, Cmax, Cavg, Clast, AUC, Tmax in a time window | `result_id`, `start`, `end`, `var`, `summarise` |
 | `mvp_plot` | PNG, returned as an image | `type: tornado/spider` (batch), `target`, `target_time`, `window_start`/`window_end`, `points`, `individuals`, observed data (below) |
 | `mvp_compare` | several results in one plot or table | `result_ids: ["s1", "s2"]`, `names`, `type: profile/exposure/table`, `metric`, `start`, `end`, `target` |
 | `mvp_target` | % of subjects above (or below) a target | `result_ids`, `target`, `at: [144, 168]` or `metric: "Cmin"` with `start`, `end`; `above: false` for below |
-| `mvp_population` | summary statistics of a result's population; optional plot | `plot: true` or `var: "CRCL"` |
-| `mvp_sensitivity` | one parameter at several values | `param: "CL"`, `values: [1.5, 3, 6]` |
+| `mvp_population` | a new population sampled and saved as a CSV (no simulation), or a result's population; summary statistics, optional plot | `population: {...}` (as in `mvp_simulate`) or `result_id`; `save_csv`, `plot: true` or `var: "CRCL"` |
+| `mvp_sensitivity` | one parameter at several values | `param: "CL"`, `values: [1.5, 3, 6]`; dosing options as `mvp_simulate` |
 | `mvp_batch` | every parameter at a lower and an upper multiple (tornado/spider) | `exclude: ["WTCL", "WTV"]`, `lower`, `upper`; `gradient: false` for a tornado only (faster) |
 | `mvp_bundle` | zip of model.cpp + standalone R script (+ README) | one `result_id`; after a comparison: `result_ids`, `names` and the comparison's `var`, `start`, `end`, `target`, `at` |
 | `mvp_save_data` | a result's data as CSV | `result_id` |
@@ -37,15 +37,20 @@ full paths the tools return.
   duration) arrays.
 - **Sampling:** `end` and `every` (a grid; time 0 included), or `times: [0.5, 1, 2, ...]` for
   custom times. Times in model time units (hours for the templates).
-- **Parameters:** a string, `params: "VC = 10, CL = 3"`; OMEGA diagonal: `omega: "ECL = 0.086"`.
+- **Parameters:** a string, `params: "VC = 10, CL = 3"`. Variability (variances, diagonal):
+  `omega: "ECL = 0.086"` (30% CV), `sigma: "PROP = 0.04"` (20% proportional error). They apply
+  to that simulation only.
 - **Population:** `population: {n: 200, db: "NHANES", age_min: 18, age_max: 65, wt_min, wt_max,
   bmi_min, bmi_max, prop_male: 0.6, seed: 1234, covariates: [...], data_file, data_columns}`.
   `db: "None"` (default) gives variability without covariates. Custom covariates:
   `covariates: [{name: "CRCL", dist: "normal", mean: 100, sd: 20},
   {name: "JAP", dist: "binary", percent: 30}]` (also `lognormal` with `gmean`, `gsd`; `uniform`
   with `min`, `max`).
-- **Dosing options:** `weight_based: true` (dose x `WT`); `mw: 150000` (dose / MW x 1e6, mg to
-  nmol; `mw_factor` to change 1e6).
+- **Dosing options** (`mvp_simulate`, `mvp_sensitivity`, `mvp_batch`): `weight_based: true`
+  (dose x `WT`); `mw: 150000` (dose / MW x 1e6, mg to nmol; `mw_factor` to change 1e6);
+  `model_duration` / `model_rate` for an infusion duration or rate set in the model code (`D_`,
+  `R_`; on by default when the code sets them).
+- **Log scale:** `log_y: true` in `mvp_plot`, `mvp_compare` and `mvp_plot_dataset`.
 - **Observed data** (`mvp_plot`, `mvp_compare`, `mvp_open_in_app`): `data_file` (CSV with `ID`,
   `TIME`, `DV`), `data_y`, `data_filter`, `data_cmt: [2]`, `data_median: true`, and for a typical
   subject in `mvp_plot`, `data_color: "DOSE"`, `data_median_by: "DOSE"`.
@@ -103,13 +108,11 @@ window_start = 288, window_end = 336)`. Report both percentages; offer `mvp_open
 
 ## Setting up the tools (if the user asks)
 
-MVPapp must be installed in R, with the mcptools and ellmer packages. Any assistant that supports
-local MCP servers can then start the server with `Rscript -e "MVPapp::mvp_mcp_server()"`;
-`MVPapp::mvp_mcp_config()` prints the settings (and the full path to `Rscript`, needed on
-Windows); the server needs the packages mcptools and ellmer. For Claude Desktop chats,
-`MVPapp::mvp_mcp_config(install = TRUE)` adds the server; then Claude Desktop must be quit
-completely and reopened. For Cowork and Claude Code, the MVPapp plugin adds the MCP server and
-this guide together: in the Claude app, Customize > Plugins > Add > Add marketplace (newer
-versions: Plugins > Add > Add marketplace), enter `stevechoy/MVPapp`, then install `mvpapp`; in
-Claude Code, `claude plugin marketplace add stevechoy/MVPapp`, then
-`claude plugin install mvpapp@mvpapp`.
+MVPapp must be installed in R, with the mcptools and ellmer packages. In R,
+`MVPapp::mvp_mcp_config()` prints the settings for Claude Desktop and Claude Code (full path to
+`Rscript`, `--no-init-file`, the package libraries); any assistant that supports local MCP
+servers can use the same command. For Claude Desktop chats: quit Claude Desktop completely (from
+the system tray on Windows), run `MVPapp::mvp_mcp_config(install = TRUE, test = TRUE)` (it adds
+the server and checks that it starts), then open Claude Desktop again. After upgrading R, run it
+again. Assistants that run R on the user's computer (Claude Code, Codex) do not need the tools:
+the MVPapp skill is enough.

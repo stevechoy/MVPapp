@@ -36,7 +36,7 @@ test_that("paper downloads leave no partial file and use a new folder if needed 
 
   dir <- tempfile("papers"); dir.create(dir)
   writeLines("unrelated", file.path(dir, "notes.txt"))
-  local_mocked_bindings(fetch_url = function(url, dest) FALSE)
+  local_mocked_bindings(fetch_url = function(url, dest, ...) FALSE)
   paper <- suppressWarnings(mvp_fetch_paper("10.1002/psp4.70023", dir = dir))
   expect_equal(normalizePath(dirname(paper$dir)), normalizePath(dir))
   expect_false("notes.txt" %in% paper$files$file)
@@ -72,8 +72,8 @@ test_that("mvp_mcp_config() keeps a backup, JSON nulls and quotes in the folder 
   expect_true(file.exists(paste0(f, ".bak")))
   txt <- paste(readLines(f), collapse = "\n")
   expect_match(txt, '"sidebar": null', fixed = TRUE)
-  call <- jsonlite::read_json(f)$mcpServers$mvpapp$args[[2]]
-  expect_equal(eval(parse(text = sub("MVPapp::mvp_mcp_server", "list", call)))$output_dir, "C:/Steve's out")
+  call <- jsonlite::read_json(f)$mcpServers$mvpapp$args[[3]]
+  expect_equal(eval(parse(text = sub("MVPapp::mvp_mcp_server", "list", call)))$output_dir, MVPapp:::full_path("C:\\Steve's out"))
   expect_true(jsonlite::validate(res$desktop_json))
 })
 

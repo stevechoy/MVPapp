@@ -31,7 +31,7 @@ epmc_fixtures <- function() {
 }
 
 mock_fetch <- function(fx, fail = character()) {
-  function(url, dest) {
+  function(url, dest, ...) {
     src <- if (grepl("/search\\?", url)) "search.xml" else if (grepl("fullTextXML$", url)) "full.xml" else
       if (grepl("supplementaryFiles$", url)) "supp.zip" else if (grepl("model\\.ctl$", url)) "ctl" else NA
     if (is.na(src) || any(vapply(fail, grepl, logical(1), x = url))) return(FALSE)
@@ -101,7 +101,7 @@ test_that("an open-access paper comes with its text and supplementary model file
 
 test_that("failures are explained, not fatal", {
   fx <- epmc_fixtures()
-  local_mocked_bindings(fetch_url = function(url, dest) FALSE)           # no network
+  local_mocked_bindings(fetch_url = function(url, dest, ...) FALSE)      # no network
   p <- mvp_fetch_paper("10.1002/psp4.99999", dir = tempfile())
   expect_true(is.na(p$text))
   expect_match(paste(p$notes, collapse = " "), "could not be reached")
@@ -110,6 +110,19 @@ test_that("failures are explained, not fatal", {
   p2 <- mvp_fetch_paper("PMC7654321", dir = tempfile())
   expect_match(paste(p2$notes, collapse = " "), "not available from Europe PMC")
   expect_equal(nrow(p2$files), 0)
+})
+
+test_that("an unreachable Europe PMC fails fast and says what to do instead (#94)", {
+  urls <- character(); timeouts <- numeric()
+  local_mocked_bindings(fetch_url = function(url, dest, timeout = 300) {
+    urls <<- c(urls, url); timeouts <<- c(timeouts, timeout); FALSE
+  })
+  p <- mvp_fetch_paper("PMC7654321", dir = tempfile())
+  expect_length(urls, 1)                                             # no full-text or supplementary downloads
+  expect_lte(timeouts[1], 30)                                        # the first request has a short timeout
+  notes <- paste(p$notes, collapse = " ")
+  expect_match(notes, "could not be reached")
+  expect_match(notes, "read the open-access paper with your own web tools")
 })
 
 test_that("a link to a model file is downloaded and classified", {

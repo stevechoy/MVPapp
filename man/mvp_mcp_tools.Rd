@@ -94,24 +94,26 @@ R code.
 }
 \section{Configuration}{
 
-Claude Desktop (\code{claude_desktop_config.json}):
+\code{\link[=mvp_mcp_config]{mvp_mcp_config()}} writes and tests these settings for you. Claude Desktop
+(\code{claude_desktop_config.json}):
 
 \if{html}{\out{<div class="sourceCode json">}}\preformatted{\{
   "mcpServers": \{
     "mvpapp": \{
       "command": "Rscript",
-      "args": ["-e", "MVPapp::mvp_mcp_server(output_dir = '~/MVP-outputs')"]
+      "args": ["--no-init-file", "-e", "MVPapp::mvp_mcp_server(output_dir = '~/MVP-outputs')"]
     \}
   \}
 \}
 }\if{html}{\out{</div>}}
 
 On Windows, R is usually not on the \code{PATH}: use the full path of
-\code{Rscript.exe}. \code{\link[=mvp_mcp_config]{mvp_mcp_config()}} writes these settings for you.
+\code{Rscript.exe}. \code{--no-init-file} keeps output from \code{.Rprofile} out of the
+connection, which carries only the server's messages.
 
 Claude Code (in a terminal):
 
-\if{html}{\out{<div class="sourceCode bash">}}\preformatted{claude mcp add mvpapp -- Rscript -e "MVPapp::mvp_mcp_server(output_dir = '~/MVP-outputs')"
+\if{html}{\out{<div class="sourceCode bash">}}\preformatted{claude mcp add mvpapp -- Rscript --no-init-file -e "MVPapp::mvp_mcp_server(output_dir = '~/MVP-outputs')"
 }\if{html}{\out{</div>}}
 
 The \code{SKILL.md} shipped in \code{system.file("ai", package = "MVPapp")} tells an

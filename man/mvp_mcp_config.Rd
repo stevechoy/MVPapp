@@ -5,49 +5,68 @@
 \title{Set up MVPapp's MCP server in Claude}
 \usage{
 mvp_mcp_config(
-  output_dir = "~/MVP-outputs",
+  output_dir = NULL,
   install = FALSE,
-  config_file = NULL
+  config_file = NULL,
+  test = FALSE
 )
 }
 \arguments{
 \item{output_dir}{Folder for the files the tools write (plots, data,
-bundles). Created if needed when the server writes its first file.}
+bundles). Default: \code{MVP-outputs} in your home folder (on Windows, the
+user folder, e.g. \verb{C:/Users/you/MVP-outputs}, not Documents). Written as a
+full path; created when the server writes its first file.}
 
 \item{install}{If \code{TRUE}, add (or update) the \code{mvpapp} server in Claude
 Desktop's configuration file, keeping its other settings (the previous
-file is kept with \code{.bak} added to its name). Restart Claude Desktop
-afterwards. Needs the 'jsonlite' package.}
+file is kept with \code{.bak} added to its name). Quit Claude Desktop
+completely before, and open it again afterwards: while it runs, it can
+overwrite the file. Needs the 'jsonlite' package.}
 
 \item{config_file}{Claude Desktop's configuration file (default: its usual
 place on Windows and macOS).}
+
+\item{test}{If \code{TRUE}, start the server as Claude would (same command and
+settings, in a new R process) and check that it answers. Reports success,
+or what R printed, e.g. a missing package. Takes a few seconds.}
 }
 \value{
-Invisibly, a list with \code{rscript}, \code{desktop_json} (the
-\code{mcpServers} entry for Claude Desktop), \code{claude_code} (the command for
-Claude Code) and \code{config_file}. The settings are also printed.
+Invisibly, a list with \code{rscript}, \code{args}, \code{env} (environment
+variables for the server), \code{desktop_json} (the \code{mcpServers} entry for
+Claude Desktop), \code{claude_code} (the command for Claude Code),
+\code{config_file} and, with \code{test = TRUE}, \code{test} (\code{TRUE} if the server
+answered). The settings are also printed.
 }
 \description{
 Gives the settings that connect Claude Desktop or Claude Code to MVPapp's
-MCP server, with the full path of this computer's \code{Rscript}, and can add
-them to Claude Desktop's configuration file for you.
+MCP server, with the full path of this computer's \code{Rscript}, can add them
+to Claude Desktop's configuration file for you, and can test them.
 }
 \details{
-For Claude Desktop chats, \code{install = TRUE} adds the server to
-Claude Desktop's settings; then quit Claude Desktop completely (from the
-system tray on Windows) and open it again. If Claude Desktop reads another
-settings file (Settings > Developer > Edit Config shows it), give that
-file as \code{config_file}. For Cowork and Claude Code, the MVPapp plugin adds
-the server and the assistant guide together: in Claude, Customize >
-Plugins > Add > Add marketplace, \code{stevechoy/MVPapp} (in newer versions of
-Claude, the Customize page is called Plugins: Plugins > Add > Add
-marketplace); in Claude Code,
-\verb{claude plugin marketplace add stevechoy/MVPapp} then
-\verb{claude plugin install mvpapp@mvpapp}. Use this function when you set up
-the server by hand, or to find the \code{Rscript} path the plugin asks for.
+The server is started with \code{Rscript --no-init-file}, so that
+anything your \code{.Rprofile} prints cannot break the connection, and with
+\code{R_LIBS} set to this session's package libraries, so that it finds MVPapp
+and the 'mcptools' and 'ellmer' packages even where they were set up by
+\code{.Rprofile}, RStudio or renv.
+
+For Claude Desktop chats, quit Claude Desktop completely (from the system
+tray on Windows, Claude > Quit on macOS), run
+\code{mvp_mcp_config(install = TRUE, test = TRUE)} and open Claude Desktop
+again. If Claude Desktop reads another settings file (its Settings >
+Developer > Edit Config shows it), give that file as \code{config_file}. For Claude Code,
+run the printed \verb{claude mcp add} command in a terminal. The path to
+\code{Rscript} can include R's version (on Windows, and with Homebrew on
+macOS): after upgrading R, run this function again.
+
+Assistants that run R code on your computer (Claude Code, Cowork, Codex)
+do not need the server: the MVPapp skill is enough (see
+\code{vignette("using-ai")}).
 }
 \examples{
-cfg <- mvp_mcp_config(output_dir = "~/MVP-outputs")
+cfg <- mvp_mcp_config()
+\dontrun{
+mvp_mcp_config(install = TRUE, test = TRUE)   # with Claude Desktop closed
+}
 }
 \seealso{
 \code{\link[=mvp_mcp_server]{mvp_mcp_server()}}

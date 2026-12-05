@@ -5,8 +5,8 @@ attached to the conversation, see "Your own model" in the main guide.)
 
 1. **Get it:** `mvp_fetch_paper(source)` (R and MCP). It downloads the paper's text and its
    supplementary files (open-access papers via Europe PMC; otherwise the publisher's PDF if the
-   user's computer has access), unpacks them and lists the model files. Do not try to read
-   publisher or PubMed Central pages yourself first: they usually block automated access.
+   user's computer has access), unpacks them and lists the model files. Use it before reading
+   publisher or PubMed Central pages yourself: they often block automated access.
 2. **Pick the model:** prefer model code from the supplement (a NONMEM control stream with its
    `.ext`, or mrgsolve code) over a description in the paper; NONMEM code in a Word file is
    translated like an attachment. With several models (base and final, adults and children),
@@ -31,12 +31,20 @@ attached to the conversation, see "Your own model" in the main guide.)
    covariate reference values (e.g. 70 kg), and, if the paper reports exposures (Cmax, AUC,
    trough, half-life), compare your simulation with them and report the comparison. If the
    paper's own numbers disagree, say so rather than adjusting the model.
-5. **If it fails** (paywalled, blocked, nothing found): say what was found and ask the user for
-   the PDF and supplementary files (attach them or give their location). In a code sandbox
-   without access to `www.ebi.ac.uk` (Europe PMC), the user can attach the files, or allow it in
-   the app's network settings (in an organisation account, an administrator may have to).
+5. **If it fails:**
+   - **Europe PMC not reachable** (the result says `www.ebi.ac.uk` could not be reached, e.g. a
+     code sandbox or a company network that only allows some sites): if you can read web pages
+     yourself (a web search or fetch tool, which may not have the sandbox's limits), read the
+     open-access paper (its Europe PMC, PubMed Central or publisher page) and continue as for an
+     attached paper. Supplementary model files usually cannot be read that way: ask the user for
+     them by name ("the supplementary NONMEM control stream and its .ext"), and meanwhile
+     translate from the text if the paper has the parameter table. Say what you read and where.
+   - **Paywalled or nothing found:** say what was found and ask the user for the PDF and
+     supplementary files (attach them or give their location).
+   - An administrator can allow `www.ebi.ac.uk` for code execution (in Claude, the app's network
+     settings; in an organisation account, Organization settings > Capabilities).
 
-**Example.** "Simulate the model from https://doi.org/10.1002/psp4.12345 with the dosing they
+**Example.** "Simulate the model from https://doi.org/<the paper's DOI> with the dosing they
 studied": fetch it and say what was found (e.g. a NONMEM control stream and its `.ext`); load
 the control stream with its `.ext` (or translate the final model from the text); from the
 Methods take the regimen (e.g. 10 mg/kg IV over 1 h every 2 weeks for 12 weeks), the population

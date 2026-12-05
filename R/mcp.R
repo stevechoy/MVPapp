@@ -137,7 +137,11 @@ mcp_settings_text <- function(sim) {
   mw  <- sim$settings$mw
   out <- c(paste0("Dosing used (time, amount, compartment; addl = additional doses after the first)",
                   if (!is.null(mw$mw)) paste0(", amounts after dividing by MW ", mw$mw, " and multiplying by ",
-                                              mw$mw_factor), ":"),
+                                              mw$mw_factor),
+                  if (isTRUE(sim$settings$wt_based_dosing)) paste0(", amounts per kg (multiplied by each subject's ",
+                                                                   sim$settings$wt_name, ")"),
+                  if (isTRUE(sim$settings$model_dur)) ", infusion duration from the model code (D_)",
+                  if (isTRUE(sim$settings$model_rate)) ", infusion rate from the model code (R_)", ":"),
            mcp_table(ev),
            paste0("Parameters used: ", paste(names(p), signif(p, 4), sep = " = ", collapse = ", "),
                   if (identical(sim$type, "sensitivity")) paste0(" (", sim$settings$param, " varied as listed)")),
@@ -149,6 +153,18 @@ mcp_settings_text <- function(sim) {
                          paste(vapply(covs, function(v) paste0(v, " ",
                                                                paste(signif(range(pop[[v]]), 3), collapse = "-")),
                                       character(1)), collapse = ", ")))
+  }
+  if (identical(sim$type, "population")) {
+    diag_text <- function(m) {
+      m <- matrix_with_labels(m)
+      if (!length(m)) return("none")
+      v <- diag(m)
+      nm <- rownames(m) %||% paste0("[", seq_along(v), "]")
+      paste0(paste(nm, signif(v, 4), sep = " = ", collapse = ", "),
+             if (any(m[upper.tri(m)] != 0)) " (with covariances)")
+    }
+    out <- c(out, paste0("Variability used (variances): OMEGA ", diag_text(mrgsolve::omat(sim$model)),
+                         "; SIGMA ", diag_text(mrgsolve::smat(sim$model))))
   }
   out
 }
@@ -224,23 +240,25 @@ mcp_settings_text <- function(sim) {
 #'   R code.
 #'
 #' @section Configuration:
-#' Claude Desktop (`claude_desktop_config.json`):
+#' [mvp_mcp_config()] writes and tests these settings for you. Claude Desktop
+#' (`claude_desktop_config.json`):
 #' ```json
 #' {
 #'   "mcpServers": {
 #'     "mvpapp": {
 #'       "command": "Rscript",
-#'       "args": ["-e", "MVPapp::mvp_mcp_server(output_dir = '~/MVP-outputs')"]
+#'       "args": ["--no-init-file", "-e", "MVPapp::mvp_mcp_server(output_dir = '~/MVP-outputs')"]
 #'     }
 #'   }
 #' }
 #' ```
 #' On Windows, R is usually not on the `PATH`: use the full path of
-#' `Rscript.exe`. [mvp_mcp_config()] writes these settings for you.
+#' `Rscript.exe`. `--no-init-file` keeps output from `.Rprofile` out of the
+#' connection, which carries only the server's messages.
 #'
 #' Claude Code (in a terminal):
 #' ```bash
-#' claude mcp add mvpapp -- Rscript -e "MVPapp::mvp_mcp_server(output_dir = '~/MVP-outputs')"
+#' claude mcp add mvpapp -- Rscript --no-init-file -e "MVPapp::mvp_mcp_server(output_dir = '~/MVP-outputs')"
 #' ```
 #' The `SKILL.md` shipped in `system.file("ai", package = "MVPapp")` tells an
 #' assistant how to use the tools (or the R functions) well.
@@ -258,7 +276,7 @@ mcp_settings_text <- function(sim) {
 #' @export
 mvp_mcp_tools <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts_path = NULL, max_retries = 3) {
   rlang::check_installed("ellmer", reason = "to define MCP tools.")
-  output_dir <- path.expand(output_dir)
+  output_dir <- full_path(output_dir)
   state <- new.env(parent = emptyenv())
   state$models  <- list()
   state$results <- list()
@@ -342,8 +360,37 @@ mvp_mcp_tools <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts_
                                   required = FALSE),
     mw       = opt_n(paste("Molecular weight (g/mol) to convert doses: each dose is divided by mw and multiplied by",
                            "mw_factor (e.g. mg to nmol for a model in nmol). Omit to use doses as given")),
-    mw_factor = opt_n("Multiplication factor for mw (default 1e6: mg to nmol)")
+    mw_factor = opt_n("Multiplication factor for mw (default 1e6: mg to nmol)"),
+    weight_based = opt_b("Doses are per kg (multiplied by WT)"),
+    model_duration = opt_b(paste("Infusion duration set in the model code (D_), as the app's Transform Dose option",
+                                 "(default: on when the model code sets D_)")),
+    model_rate = opt_b("Infusion rate set in the model code (R_) (default: on when the model code sets R_)")
   )
+  population_type <- function(description) {
+    ellmer::type_object(
+    description,
+    n = n("Number of subjects"),
+    db = ellmer::type_enum(c("None", "NHANES", "CDC", "WHO"),
+                           "Virtual patient database (default None: no covariates)", required = FALSE),
+    age_min = opt_n("Minimum age in years"),
+    age_max = opt_n("Maximum age in years (inclusive, compared in months)"),
+    wt_min = opt_n("Minimum weight (kg)"), wt_max = opt_n("Maximum weight (kg)"),
+    bmi_min = opt_n("Minimum BMI"), bmi_max = opt_n("Maximum BMI"),
+    prop_male = opt_n("Proportion of males, 0-1 (default 0.5)"),
+    seed = opt_n("Seed for sampling subjects (default 1234)"),
+    covariates = ellmer::type_array(ellmer::type_object(
+      name = t("Covariate name as in the model, e.g. 'CRCL'"),
+      dist = ellmer::type_enum(c("normal", "lognormal", "uniform", "binary"), "Distribution"),
+      mean = opt_n("normal: mean"), sd = opt_n("normal: SD"),
+      gmean = opt_n("lognormal: geometric mean (median)"), gsd = opt_n("lognormal: geometric SD (>= 1)"),
+      min = opt_n("uniform: minimum"), max = opt_n("uniform: maximum"),
+      percent = opt_n("binary: % of subjects with value1"), value1 = opt_n("binary: value 1 (default 1)"),
+      value2 = opt_n("binary: value 2 (default 0)")),
+      "Extra covariates drawn from distributions (the app's Covariate Distributions)", required = FALSE),
+    data_file = opt_t("CSV dataset to sample covariates from (one row per subject is used)"),
+    data_columns = ellmer::type_array(t(), "Columns of data_file to sample, e.g. ['WT', 'CRCL']", required = FALSE),
+    .required = FALSE)
+  }
   filter_help <- paste("e.g. 'DOSE == 100 & CMT == 2' or 'ARM in A, B' (==, !=, <, <=, >, >=, in, not in);",
                        "quote values with &, commas or 'and': 'ARM == \"B and C\"'")
   # observed data arguments (mvp_plot, mvp_compare, mvp_open_in_app)
@@ -358,8 +405,10 @@ mvp_mcp_tools <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts_
   )
 
   # The Transform Dose arguments of the simulation tools
-  dose_options <- function(mw, mw_factor, weight_based = FALSE) {
-    mvp_dose_options(weight_based = isTRUE(weight_based), mw = mw, mw_factor = mw_factor %||% 1e6)
+  dose_options <- function(mw, mw_factor, weight_based = FALSE, model_duration = NULL, model_rate = NULL) {
+    flag <- function(x) if (is.null(x) || (length(x) == 1 && is.na(x))) NULL else isTRUE(x)
+    mvp_dose_options(weight_based = isTRUE(weight_based), mw = mw, mw_factor = mw_factor %||% 1e6,
+                     model_duration = flag(model_duration), model_rate = flag(model_rate))
   }
 
   tools <- list()
@@ -568,16 +617,18 @@ mvp_mcp_tools <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts_
 
   tools$simulate <- ellmer::tool(
     function(model_id, doses = NULL, end = NULL, every = NULL, times = NULL, params = NULL, time_unit = "hours",
-             population = NULL, omega = NULL, weight_based = FALSE, seed = 1000, var = NULL, mw = NULL,
-             mw_factor = NULL) {
+             population = NULL, omega = NULL, sigma = NULL, weight_based = FALSE, seed = 1000, var = NULL, mw = NULL,
+             mw_factor = NULL, model_duration = NULL, model_rate = NULL) {
       om <- mcp_named_values(omega, "omega")
+      sg <- mcp_named_values(sigma, "sigma")
       sim <- mvp_simulate(get_model(model_id),
                           dose         = mcp_doses(doses),
                           times        = mcp_times(end, every, times),
                           params       = mcp_named_values(params, "params"),
                           population   = mcp_population(population),
                           omega        = if (is.null(om)) NULL else unlist(om),
-                          dose_options = dose_options(mw, mw_factor, weight_based),
+                          sigma        = if (is.null(sg)) NULL else unlist(sg),
+                          dose_options = dose_options(mw, mw_factor, weight_based, model_duration, model_rate),
                           seed         = seed %||% 1000,
                           time_unit    = time_unit %||% "hours")
       id <- keep_result(sim)
@@ -597,45 +648,26 @@ mvp_mcp_tools <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts_
                         "exposure metrics. Tell the user every assumption you made for details they did not give",
                         "(dosing compartment/route, start of maintenance doses, parameters left at template values)."),
     arguments = c(sim_args, list(
-      population = ellmer::type_object(
-        "Population with variability. Omit for a typical subject.",
-        n = n("Number of subjects"),
-        db = ellmer::type_enum(c("None", "NHANES", "CDC", "WHO"),
-                               "Virtual patient database (default None: no covariates)", required = FALSE),
-        age_min = opt_n("Minimum age in years"),
-        age_max = opt_n("Maximum age in years (inclusive, compared in months)"),
-        wt_min = opt_n("Minimum weight (kg)"), wt_max = opt_n("Maximum weight (kg)"),
-        bmi_min = opt_n("Minimum BMI"), bmi_max = opt_n("Maximum BMI"),
-        prop_male = opt_n("Proportion of males, 0-1 (default 0.5)"),
-        seed = opt_n("Seed for sampling subjects (default 1234)"),
-        covariates = ellmer::type_array(ellmer::type_object(
-          name = t("Covariate name as in the model, e.g. 'CRCL'"),
-          dist = ellmer::type_enum(c("normal", "lognormal", "uniform", "binary"), "Distribution"),
-          mean = opt_n("normal: mean"), sd = opt_n("normal: SD"),
-          gmean = opt_n("lognormal: geometric mean (median)"), gsd = opt_n("lognormal: geometric SD (>= 1)"),
-          min = opt_n("uniform: minimum"), max = opt_n("uniform: maximum"),
-          percent = opt_n("binary: % of subjects with value1"), value1 = opt_n("binary: value 1 (default 1)"),
-          value2 = opt_n("binary: value 2 (default 0)")),
-          "Extra covariates drawn from distributions (the app's Covariate Distributions)", required = FALSE),
-        data_file = opt_t("CSV dataset to sample covariates from (one row per subject is used)"),
-        data_columns = ellmer::type_array(t(), "Columns of data_file to sample, e.g. ['WT', 'CRCL']", required = FALSE),
-        .required = FALSE),
-      omega = name_value("OMEGA variances (diagonal) to change, e.g. 'ECL = 0.1'"),
-      weight_based = opt_b("Doses are per kg (multiplied by WT)"),
+      population = population_type("Population with variability. Omit for a typical subject."),
+      omega = name_value(paste("OMEGA variances (diagonal) to change, e.g. 'ECL = 0.086' (30% CV: log(1 + 0.3^2));",
+                               "this simulation only")),
+      sigma = name_value(paste("SIGMA variances (diagonal) to change, e.g. 'PROP = 0.04' (20% proportional error:",
+                               "0.2^2; an additive SD: its square); this simulation only")),
       seed = opt_n("Seed for the variability (default 1000)"),
       var = opt_t("Output for the exposure summary (default: the model's first output)")))
   )
 
   tools$sensitivity <- ellmer::tool(
     function(model_id, param, values, doses = NULL, end = NULL, every = NULL, times = NULL, params = NULL,
-             time_unit = "hours", var = NULL, mw = NULL, mw_factor = NULL) {
+             time_unit = "hours", var = NULL, mw = NULL, mw_factor = NULL, weight_based = FALSE,
+             model_duration = NULL, model_rate = NULL) {
       s <- mvp_sensitivity(get_model(model_id),
                            param        = param,
                            values       = as.numeric(mcp_vector(values)),
                            dose         = mcp_doses(doses),
                            times        = mcp_times(end, every, times),
                            params       = mcp_named_values(params, "params"),
-                           dose_options = dose_options(mw, mw_factor),
+                           dose_options = dose_options(mw, mw_factor, weight_based, model_duration, model_rate),
                            time_unit    = time_unit %||% "hours")
       id <- keep_result(s)
       ex <- mvp_exposures(s, var)
@@ -655,7 +687,7 @@ mvp_mcp_tools <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts_
   tools$batch <- ellmer::tool(
     function(model_id, doses = NULL, end = NULL, every = NULL, times = NULL, params = NULL, time_unit = "hours",
              include = NULL, exclude = NULL, lower = 0.5, upper = 1.5, gradient = TRUE, var = NULL, metric = "AUC",
-             mw = NULL, mw_factor = NULL) {
+             mw = NULL, mw_factor = NULL, weight_based = FALSE, model_duration = NULL, model_rate = NULL) {
       bt <- mvp_batch(get_model(model_id),
                       dose         = mcp_doses(doses),
                       times        = mcp_times(end, every, times),
@@ -665,7 +697,7 @@ mvp_mcp_tools <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts_
                       lower        = lower %||% 0.5,
                       upper        = upper %||% 1.5,
                       gradient     = !isFALSE(gradient),
-                      dose_options = dose_options(mw, mw_factor),
+                      dose_options = dose_options(mw, mw_factor, weight_based, model_duration, model_rate),
                       time_unit    = time_unit %||% "hours")
       id <- keep_result(bt)
       ex <- mvp_exposures(bt, var)
@@ -1031,8 +1063,11 @@ mvp_mcp_tools <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts_
                  "listed above). Call mvp_load_model(model_file = '", paper$text_file, "') or, for a document file, ",
                  "model_file = <its path>, and translate the final model.")
         } else {
-          paste("1. Model: nothing usable was downloaded. Ask the user for the paper (PDF) and its supplementary files",
-                "(attach them or give their location).")
+          paste("1. Model: nothing usable was downloaded. If you can read web pages yourself, read the open-access",
+                "paper (its Europe PMC, PubMed Central or publisher page) and translate the final model from it as",
+                "for an attachment; ask the user for supplementary model files (NONMEM code, .ext) by name.",
+                "Otherwise ask the user for the paper (PDF) and its supplementary files (attach them or give their",
+                "location).")
         },
         paste("2. Dosing, population, duration and sampling: take the defaults from the study design in the text",
               "below, and say where each came from."),
@@ -1107,29 +1142,67 @@ mvp_mcp_tools <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts_
   )
 
   tools$population <- ellmer::tool(
-    function(result_id, plot = FALSE, var = NULL, by_sex = TRUE, file_name = NULL) {
-      x <- get_result(result_id)
-      tab <- mvp_population_summary(x, by_sex = !isFALSE(by_sex))
-      txt <- mcp_lines(paste0("Population of ", result_id, " (summary statistics, as the app's Variability page):"),
-                       mcp_table(tab, 100))
+    function(result_id = NULL, population = NULL, save_csv = NULL, plot = FALSE, var = NULL, by_sex = TRUE,
+             file_name = NULL, csv_file_name = NULL) {
+      if (is.null(result_id) == is.null(population)) {
+        stop("Give either `result_id` (the population of a simulation) or `population` (a new population).",
+             call. = FALSE)
+      }
+      if (!is.null(population)) {
+        x <- mcp_population(population) %||% mvp_population()
+        info <- attr(x, "mvp_population")
+        label <- paste0("New population: ", nrow(x), " subjects, database ", info$db,
+                        if (info$db != "None") paste0(", ages ", info$age[1], "-", info$age[2], " years"),
+                        ", seed ", info$seed)
+        stem <- paste0("population_", nrow(x))
+        save <- !isFALSE(save_csv)
+      } else {
+        x <- get_result(result_id)
+        label <- paste0("Population of ", result_id)
+        stem <- paste0(result_id, "_population")
+        save <- isTRUE(save_csv)
+      }
+      pop <- population_of(x)
+      tab <- if (ncol(pop) > 1) {
+        c("Summary statistics (as the app's Variability page):",
+          mcp_table(mvp_population_summary(x, by_sex = !isFALSE(by_sex)), 100))
+      } else {
+        "No covariates (no database or custom covariates): only subject IDs."
+      }
+      csv <- NULL
+      if (save) {
+        csv <- mcp_output_path(output_dir, csv_file_name, stem, "csv")
+        utils::write.csv(as.data.frame(pop), csv, row.names = FALSE)
+      }
+      txt <- mcp_lines(paste0(label, "; columns: ", paste(names(pop), collapse = ", "), "."), tab,
+                       if (!is.null(csv)) paste0("Saved as CSV (one row per subject): ", csv,
+                                                 if (!is.null(population)) paste0(
+                                                   ". To simulate the same subjects, give mvp_simulate the same ",
+                                                   "`population` (same seed), or this CSV as its `data_file` with the ",
+                                                   "same `n` and `data_columns` (each row used once).")))
       if (!isTRUE(plot) && is.null(var)) return(txt)
       p <- mvp_population_plot(x, var = var)
-      path <- mcp_output_path(output_dir, file_name,
-                              paste0(result_id, "_population", if (!is.null(var)) paste0("_", var)), "png")
+      path <- mcp_output_path(output_dir, file_name, paste0(stem, if (!is.null(var)) paste0("_", var)), "png")
       ggplot2::ggsave(path, p, width = if (is.null(var)) 12 else 7, height = if (is.null(var)) 6 else 5, dpi = 150)
       list(ellmer::ContentText(paste0(txt, "\nPlot saved to ", path)),
            ellmer::content_image_file(path, resize = "none"))
     },
     name = "mvp_population",
-    description = paste("The virtual population of a population result, as the app's Variability page: summary",
-                        "statistics of the covariates (all subjects, males, females) and, optionally, a plot of age",
-                        "and weight by sex or of one covariate's distribution (median and 95% range). Use it to check",
-                        "or show what was sampled."),
-    arguments = list(result_id = t("Result id of a population simulation"),
+    description = paste("Virtual populations, as the app's Variability page. With `population`: sample a new",
+                        "population (no simulation needed) and save it as a CSV, one row per subject (ID, SEX, AGE,",
+                        "WT, HT, BMI, BSA and custom covariates). With `result_id`: the population of a simulation.",
+                        "Returns summary statistics of the covariates (all subjects, males, females) and, optionally,",
+                        "a plot of age and weight by sex or of one covariate's distribution (median and 95% range)."),
+    arguments = list(result_id = opt_t("Result id of a population simulation"),
+                     population = population_type(paste("A new population to sample (same fields as in",
+                                                        "mvp_simulate), instead of `result_id`")),
+                     save_csv = opt_b(paste("Save the population as a CSV (default: true for a new population, false",
+                                            "for a result)")),
                      plot = opt_b("Also plot age and weight by sex (database populations)"),
                      var = opt_t("Plot this covariate's distribution instead, e.g. 'CRCL'"),
                      by_sex = opt_b("Summarise males and females separately too (default true)"),
-                     file_name = opt_t("File name of the plot"))
+                     file_name = opt_t("File name of the plot"),
+                     csv_file_name = opt_t("File name of the CSV"))
   )
 
   tools$guide <- ellmer::tool(
@@ -1171,52 +1244,83 @@ mvp_mcp_server <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts
 #' Set up MVPapp's MCP server in Claude
 #'
 #' Gives the settings that connect Claude Desktop or Claude Code to MVPapp's
-#' MCP server, with the full path of this computer's `Rscript`, and can add
-#' them to Claude Desktop's configuration file for you.
+#' MCP server, with the full path of this computer's `Rscript`, can add them
+#' to Claude Desktop's configuration file for you, and can test them.
 #'
 #' @param output_dir Folder for the files the tools write (plots, data,
-#'   bundles). Created if needed when the server writes its first file.
+#'   bundles). Default: `MVP-outputs` in your home folder (on Windows, the
+#'   user folder, e.g. `C:/Users/you/MVP-outputs`, not Documents). Written as a
+#'   full path; created when the server writes its first file.
 #' @param install If `TRUE`, add (or update) the `mvpapp` server in Claude
 #'   Desktop's configuration file, keeping its other settings (the previous
-#'   file is kept with `.bak` added to its name). Restart Claude Desktop
-#'   afterwards. Needs the 'jsonlite' package.
+#'   file is kept with `.bak` added to its name). Quit Claude Desktop
+#'   completely before, and open it again afterwards: while it runs, it can
+#'   overwrite the file. Needs the 'jsonlite' package.
 #' @param config_file Claude Desktop's configuration file (default: its usual
 #'   place on Windows and macOS).
+#' @param test If `TRUE`, start the server as Claude would (same command and
+#'   settings, in a new R process) and check that it answers. Reports success,
+#'   or what R printed, e.g. a missing package. Takes a few seconds.
 #'
-#' @details For Claude Desktop chats, `install = TRUE` adds the server to
-#'   Claude Desktop's settings; then quit Claude Desktop completely (from the
-#'   system tray on Windows) and open it again. If Claude Desktop reads another
-#'   settings file (Settings > Developer > Edit Config shows it), give that
-#'   file as `config_file`. For Cowork and Claude Code, the MVPapp plugin adds
-#'   the server and the assistant guide together: in Claude, Customize >
-#'   Plugins > Add > Add marketplace, `stevechoy/MVPapp` (in newer versions of
-#'   Claude, the Customize page is called Plugins: Plugins > Add > Add
-#'   marketplace); in Claude Code,
-#'   `claude plugin marketplace add stevechoy/MVPapp` then
-#'   `claude plugin install mvpapp@mvpapp`. Use this function when you set up
-#'   the server by hand, or to find the `Rscript` path the plugin asks for.
+#' @details The server is started with `Rscript --no-init-file`, so that
+#'   anything your `.Rprofile` prints cannot break the connection, and with
+#'   `R_LIBS` set to this session's package libraries, so that it finds MVPapp
+#'   and the 'mcptools' and 'ellmer' packages even where they were set up by
+#'   `.Rprofile`, RStudio or renv.
 #'
-#' @returns Invisibly, a list with `rscript`, `desktop_json` (the
-#'   `mcpServers` entry for Claude Desktop), `claude_code` (the command for
-#'   Claude Code) and `config_file`. The settings are also printed.
+#'   For Claude Desktop chats, quit Claude Desktop completely (from the system
+#'   tray on Windows, Claude > Quit on macOS), run
+#'   `mvp_mcp_config(install = TRUE, test = TRUE)` and open Claude Desktop
+#'   again. If Claude Desktop reads another settings file (its Settings >
+#'   Developer > Edit Config shows it), give that file as `config_file`. For Claude Code,
+#'   run the printed `claude mcp add` command in a terminal. The path to
+#'   `Rscript` can include R's version (on Windows, and with Homebrew on
+#'   macOS): after upgrading R, run this function again.
+#'
+#'   Assistants that run R code on your computer (Claude Code, Cowork, Codex)
+#'   do not need the server: the MVPapp skill is enough (see
+#'   `vignette("using-ai")`).
+#'
+#' @returns Invisibly, a list with `rscript`, `args`, `env` (environment
+#'   variables for the server), `desktop_json` (the `mcpServers` entry for
+#'   Claude Desktop), `claude_code` (the command for Claude Code),
+#'   `config_file` and, with `test = TRUE`, `test` (`TRUE` if the server
+#'   answered). The settings are also printed.
 #' @seealso [mvp_mcp_server()]
 #' @examples
-#' cfg <- mvp_mcp_config(output_dir = "~/MVP-outputs")
+#' cfg <- mvp_mcp_config()
+#' \dontrun{
+#' mvp_mcp_config(install = TRUE, test = TRUE)   # with Claude Desktop closed
+#' }
 #' @export
-mvp_mcp_config <- function(output_dir = "~/MVP-outputs", install = FALSE, config_file = NULL) {
-  rscript <- normalizePath(file.path(R.home("bin"), if (.Platform$OS.type == "windows") "Rscript.exe" else "Rscript"),
-                           winslash = "/", mustWork = FALSE)
-  out_dir <- gsub("\\\\", "/", output_dir)
+mvp_mcp_config <- function(output_dir = NULL, install = FALSE, config_file = NULL, test = FALSE) {
+  rscript <- rscript_path()
+  out_dir <- full_path(output_dir %||% file.path("~", "MVP-outputs"))
   # a single-quoted R string (fits inside the double-quoted shell argument); ' and \ in the path escaped
   call    <- paste0("MVPapp::mvp_mcp_server(output_dir = '", gsub("(['\\\\])", "\\\\\\1", out_dir), "')")
-  esc     <- function(x) gsub("\"", "\\\\\"", gsub("\\\\", "\\\\\\\\", x))  # JSON string: \\ and \" 
+  args    <- c("--no-init-file", "-e", call)
+  libs    <- server_libs()
+  env     <- if (length(libs)) list(R_LIBS = paste(libs, collapse = .Platform$path.sep))
+  esc     <- function(x) gsub("\"", "\\\\\"", gsub("\\\\", "\\\\\\\\", x))  # JSON string: \\ and \"
   desktop_json <- paste0('{\n  "mcpServers": {\n    "mvpapp": {\n      "command": "', esc(rscript), '",\n',
-                         '      "args": ["-e", "', esc(call), '"]\n    }\n  }\n}')
-  claude_code <- paste0('claude mcp add mvpapp -- "', rscript, '" -e "', call, '"')
+                         '      "args": [', paste0('"', esc(args), '"', collapse = ", "), ']',
+                         if (length(env)) paste0(',\n      "env": {"R_LIBS": "', esc(env$R_LIBS), '"}'),
+                         '\n    }\n  }\n}')
+  claude_code <- paste0('claude mcp add mvpapp ', if (length(env)) paste0('-e R_LIBS="', env$R_LIBS, '" '),
+                        '-- "', rscript, '" --no-init-file -e "', call, '"')
   config_file <- config_file %||% claude_desktop_config_path()
-  cat("Rscript on this computer:\n  ", rscript, "\n\n", sep = "")
+  cat("Rscript on this computer:\n  ", rscript, "\n", sep = "")
+  cat("Output folder:\n  ", out_dir, "\n\n", sep = "")
   cat("Claude Desktop (", config_file %||% "claude_desktop_config.json", "):\n", desktop_json, "\n\n", sep = "")
   cat("Claude Code (in a terminal):\n  ", claude_code, "\n", sep = "")
+  missing <- c("mcptools", "ellmer")[!vapply(c("mcptools", "ellmer"), requireNamespace, logical(1), quietly = TRUE)]
+  if (length(missing)) {
+    cat("\nThe server needs ", paste(missing, collapse = " and "), ": install.packages(c(",
+        paste0('"', missing, '"', collapse = ", "), "))\n", sep = "")
+  }
+  if (grepl(paste0("R-?", getRversion()), rscript, fixed = FALSE) || grepl("/Cellar/r/", rscript, fixed = TRUE)) {
+    cat("\nThe Rscript path includes R's version: after upgrading R, run mvp_mcp_config() again.\n")
+  }
   if (isTRUE(install)) {
     rlang::check_installed("jsonlite", reason = "to update Claude Desktop's configuration file.")
     if (is.null(config_file)) {
@@ -1228,13 +1332,125 @@ mvp_mcp_config <- function(output_dir = "~/MVP-outputs", install = FALSE, config
       file.copy(config_file, backup, overwrite = TRUE)
       cat("\nBacked up the configuration to ", backup, "\n", sep = "")
     }
-    cfg$mcpServers$mvpapp <- list(command = rscript, args = list("-e", call))
+    cfg$mcpServers$mvpapp <- c(list(command = rscript, args = as.list(args)), if (length(env)) list(env = env))
     dir.create(dirname(config_file), recursive = TRUE, showWarnings = FALSE)
     # null = "null" keeps JSON nulls; {} for empty objects and [] for empty arrays are kept as read
     jsonlite::write_json(cfg, config_file, auto_unbox = TRUE, pretty = TRUE, null = "null")
-    cat("\nAdded the mvpapp server to ", config_file, ". Restart Claude Desktop to use it.\n", sep = "")
+    cat("\nAdded the mvpapp server to ", config_file, ".\n",
+        "Open Claude Desktop again (if it was open, quit it completely first: from the system tray on Windows, ",
+        "Claude > Quit on macOS). If the server is missing afterwards, Claude Desktop overwrote the file while it ",
+        "was open: quit it, then run this again.\n", sep = "")
   }
-  invisible(list(rscript = rscript, desktop_json = desktop_json, claude_code = claude_code, config_file = config_file))
+  res <- list(rscript = rscript, args = args, env = env, desktop_json = desktop_json, claude_code = claude_code,
+              config_file = config_file)
+  if (isTRUE(test)) res$test <- mcp_self_test(rscript, args, env)
+  invisible(res)
+}
+
+# Rscript of this R. Not resolved through links on macOS/Linux, so that the framework's
+# "Current" version link (or Homebrew's bin/Rscript, if it is this R) survives R upgrades
+rscript_path <- function() {
+  exe  <- if (.Platform$OS.type == "windows") "Rscript.exe" else "Rscript"
+  mine <- file.path(R.home("bin"), exe)
+  if (.Platform$OS.type == "windows") return(normalizePath(mine, winslash = "/", mustWork = FALSE))
+  on_path <- unname(Sys.which("Rscript"))
+  if (nzchar(on_path) && startsWith(on_path, "/") &&
+      identical(normalizePath(on_path, mustWork = FALSE), normalizePath(mine, mustWork = FALSE))) {
+    return(on_path)
+  }
+  mine
+}
+
+# A full path, with "~" as the user's home folder (on Windows, not Documents)
+full_path <- function(path) {
+  path <- gsub("\\\\", "/", path)
+  if (.Platform$OS.type == "windows" && grepl("^~(/|$)", path) && nzchar(Sys.getenv("USERPROFILE"))) {
+    path <- paste0(gsub("\\\\", "/", Sys.getenv("USERPROFILE")), substring(path, 2))
+  }
+  normalizePath(path.expand(path), winslash = "/", mustWork = FALSE)
+}
+
+# Package libraries other than R's own, so that the server finds the packages wherever they are
+server_libs <- function() {
+  norm <- function(x) normalizePath(x, winslash = "/", mustWork = FALSE)
+  libs <- norm(.libPaths())
+  unique(libs[!libs %in% norm(c(.Library, .Library.site))])
+}
+
+# Start the server as Claude would and send it MCP's first message. Only JSON may reach
+# standard output: anything else there (e.g. from .Rprofile) breaks the connection.
+# With processx, the server's input stays open until it answers (as with Claude); without
+# it, the messages come from a file, and the server may stop at its end before answering.
+mcp_self_test <- function(rscript, args, env = NULL, timeout = 120) {
+  cat("\nTesting: starting the server as Claude would...\n")
+  msgs <- c(paste0('{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18",',
+                   '"capabilities":{},"clientInfo":{"name":"mvp_mcp_config","version":"', mvp_version(), '"}}}'),
+            '{"jsonrpc":"2.0","method":"notifications/initialized"}',
+            '{"jsonrpc":"2.0","id":2,"method":"tools/list"}')
+  err_file <- tempfile()
+  on.exit(unlink(err_file), add = TRUE)
+  answered <- function(x) any(grepl('"id":1,"result"', x, fixed = TRUE) & grepl("serverInfo", x, fixed = TRUE))
+  start <- Sys.time()
+  if (requireNamespace("processx", quietly = TRUE)) {
+    p <- tryCatch(processx::process$new(rscript, args, stdin = "|", stdout = "|", stderr = err_file,
+                                        env = if (length(env)) c("current", unlist(env))),
+                  error = function(e) { writeLines(conditionMessage(e), err_file); NULL })
+    out <- character()
+    if (!is.null(p)) {
+      on.exit(p$kill(), add = TRUE)
+      p$write_input(paste0(msgs[1], "\n"))
+      while (!answered(out) && p$is_alive() && difftime(Sys.time(), start, units = "secs") < timeout) {
+        p$poll_io(1000)
+        out <- c(out, p$read_output_lines())
+      }
+      if (answered(out)) {   # then the tool list
+        p$write_input(paste0(msgs[2:3], "\n", collapse = ""))
+        t2 <- Sys.time()
+        while (!any(grepl('"id":2,', out, fixed = TRUE)) && p$is_alive() &&
+               difftime(Sys.time(), t2, units = "secs") < 30) {
+          p$poll_io(1000)
+          out <- c(out, p$read_output_lines())
+        }
+      } else if (!p$is_alive()) {
+        out <- c(out, p$read_all_output_lines())
+      }
+    }
+    status <- if (is.null(p)) 127L else p$get_exit_status() %||% "still running"
+  } else {
+    input <- tempfile(fileext = ".jsonl"); out_file <- tempfile()
+    on.exit(unlink(c(input, out_file)), add = TRUE)
+    writeLines(msgs, input)
+    if (length(env$R_LIBS)) {
+      old <- Sys.getenv("R_LIBS", unset = NA)
+      Sys.setenv(R_LIBS = env$R_LIBS)
+      on.exit(if (is.na(old)) Sys.unsetenv("R_LIBS") else Sys.setenv(R_LIBS = old), add = TRUE)
+    }
+    quote_arg <- function(x) if (.Platform$OS.type == "windows") paste0('"', gsub('"', '\\\\"', x), '"') else shQuote(x)
+    status <- suppressWarnings(tryCatch(
+      system2(rscript, vapply(args, quote_arg, character(1), USE.NAMES = FALSE), stdin = input, stdout = out_file,
+              stderr = err_file, timeout = timeout),
+      error = function(e) { writeLines(conditionMessage(e), err_file); 127L }))
+    out <- if (file.exists(out_file)) readLines(out_file, warn = FALSE) else character()
+  }
+  secs  <- round(as.numeric(difftime(Sys.time(), start, units = "secs")), 1)
+  err   <- if (file.exists(err_file)) readLines(err_file, warn = FALSE) else character()
+  ok    <- answered(out)
+  noise <- out[!grepl("^\\s*\\{", out) & nzchar(trimws(out))]
+  n_tools <- lengths(regmatches(out, gregexpr('"inputSchema"', out, fixed = TRUE)))
+  if (ok && !length(noise)) {
+    cat("OK: the server started and answered in ", secs, " s",
+        if (sum(n_tools)) paste0(", with ", sum(n_tools), " tools"), ".\n", sep = "")
+  } else if (ok) {
+    cat("PROBLEM: the server answered, but R also printed this to standard output, which breaks the connection:\n",
+        paste0("  ", utils::head(noise, 10), "\n"), sep = "")
+  } else {
+    cat("FAILED: the server did not answer (exit status ", status, ", after ", secs, " s). R printed:\n",
+        paste0("  ", utils::tail(c(out, err), 30), "\n"), sep = "")
+    if (!requireNamespace("processx", quietly = TRUE)) {
+      cat("If R printed no error, install the processx package and test again (a more reliable test).\n")
+    }
+  }
+  invisible(ok && !length(noise))
 }
 
 claude_desktop_config_path <- function() {

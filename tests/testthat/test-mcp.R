@@ -195,17 +195,58 @@ test_that("the plugin's copy of the assistant guide is the package's", {
 
 test_that("mvp_mcp_config() gives the settings and adds them to Claude Desktop's file", {
   cfg <- utils::capture.output(res <- mvp_mcp_config("~/MVP-outputs", config_file = tempfile()))
+  home <- MVPapp:::full_path("~")
+  expect_false(grepl("~", home, fixed = TRUE))                     # a full path, not ~
   expect_match(res$desktop_json, "\"mvpapp\"", fixed = TRUE)
-  expect_match(res$desktop_json, "mvp_mcp_server(output_dir = '~/MVP-outputs')", fixed = TRUE)
-  expect_match(res$claude_code, "^claude mcp add mvpapp -- ")
+  expect_match(res$desktop_json, paste0("mvp_mcp_server(output_dir = '", home, "/MVP-outputs')"), fixed = TRUE)
+  expect_match(res$desktop_json, '"args": ["--no-init-file", "-e", ', fixed = TRUE)
+  expect_equal(res$args[1], "--no-init-file")                     # .Rprofile output cannot break the protocol
+  expect_match(res$claude_code, "^claude mcp add mvpapp ")
+  expect_match(res$claude_code, "--no-init-file -e", fixed = TRUE)
   skip_if_not_installed("jsonlite")
+  expect_true(jsonlite::validate(res$desktop_json))
   f <- tempfile(fileext = ".json")
   writeLines('{"mcpServers": {"other": {"command": "x"}}, "theme": "dark"}', f)
-  utils::capture.output(mvp_mcp_config("C:\\out", install = TRUE, config_file = f))
+  utils::capture.output(res2 <- mvp_mcp_config("C:\\out", install = TRUE, config_file = f))
   cfg <- jsonlite::read_json(f)
   expect_equal(cfg$theme, "dark")                       # other settings kept
   expect_equal(cfg$mcpServers$other$command, "x")
-  expect_equal(cfg$mcpServers$mvpapp$args[[2]], "MVPapp::mvp_mcp_server(output_dir = 'C:/out')")
+  expect_equal(unlist(cfg$mcpServers$mvpapp$args), res2$args)
+  expect_equal(cfg$mcpServers$mvpapp$env$R_LIBS, res2$env$R_LIBS)
+})
+
+test_that("the server's libraries and the Windows home folder are handled", {
+  libs <- MVPapp:::server_libs()
+  expect_false(any(libs %in% normalizePath(.Library, winslash = "/", mustWork = FALSE)))
+  local_mocked_bindings(server_libs = function() c("/a/lib", "/b/lib"))
+  utils::capture.output(res <- mvp_mcp_config("/tmp/out", config_file = tempfile()))
+  expect_equal(res$env$R_LIBS, paste("/a/lib", "/b/lib", sep = .Platform$path.sep))
+  expect_match(res$desktop_json, '"env": {"R_LIBS": "/a/lib', fixed = TRUE)
+  expect_match(res$claude_code, '-e R_LIBS="/a/lib', fixed = TRUE)
+  local_mocked_bindings(server_libs = function() character())
+  utils::capture.output(res <- mvp_mcp_config("/tmp/out", config_file = tempfile()))
+  expect_null(res$env)
+  expect_false(grepl("env", res$desktop_json))
+})
+
+test_that("mvp_mcp_config(test = TRUE) starts the server and reports problems", {
+  skip_on_cran()                                         # starts R processes
+  skip_if_not_installed("mcptools")
+  skip_if_not_installed("ellmer")
+  skip_if_not_installed("processx")
+  skip_if(!length(find.package("MVPapp", lib.loc = .libPaths(), quiet = TRUE)), "MVPapp is not installed")
+  rs <- MVPapp:::rscript_path()
+  expect_output(ok <- MVPapp:::mcp_self_test(rs, c("--no-init-file", "-e", "MVPapp::mvp_mcp_server()")), "OK: the server")
+  expect_true(ok)
+  prof <- tempfile(fileext = ".R")
+  writeLines('cat("hello from .Rprofile\\n")', prof)
+  old <- Sys.getenv("R_PROFILE_USER", unset = NA)
+  Sys.setenv(R_PROFILE_USER = prof)
+  on.exit(if (is.na(old)) Sys.unsetenv("R_PROFILE_USER") else Sys.setenv(R_PROFILE_USER = old), add = TRUE)
+  expect_output(ok <- MVPapp:::mcp_self_test(rs, c("-e", "MVPapp::mvp_mcp_server()")), "hello from .Rprofile")
+  expect_false(ok)
+  expect_output(ok <- MVPapp:::mcp_self_test(rs, c("--no-init-file", "-e", "NOPE::f()")), "no package called 'NOPE'")
+  expect_false(ok)
 })
 
 test_that("the MCP tools compare results, give target attainment and the guide", {
@@ -300,4 +341,41 @@ test_that("the skill ZIP for the Claude app matches the skill folder", {
   skip_on_os("windows")
   skip_if(Sys.which("bash") == "")
   expect_equal(system2("bash", c("-n", installer)), 0)   # the installer parses
+})
+
+test_that("MCP: a population on its own as a CSV, SIGMA and dosing options (#90, #91, #92)", {
+  skip_if_not_installed("ellmer")
+  skip_on_cran() # compiles an mrgsolve model
+  out <- tempfile("mcp-out")
+  tools <- mvp_mcp_tools(output_dir = out)
+  names(tools) <- vapply(tools, function(t) t@name, character(1))
+  # a population without a simulation, saved as a CSV (#90)
+  res <- tools$mvp_population(population = list(n = 50, db = "NHANES", age_min = 18, age_max = 65, prop_male = 0.6,
+                                                covariates = list(list(name = "CRCL", dist = "normal", mean = 100,
+                                                                       sd = 20))))
+  expect_match(res, "New population: 50 subjects, database NHANES, ages 18-65 years, seed 1234")
+  csv <- file.path(normalizePath(out), "population_50.csv")
+  expect_true(file.exists(csv))
+  pop <- utils::read.csv(csv)
+  expect_equal(nrow(pop), 50)
+  expect_true(all(c("ID", "SEX", "AGE", "WT", "BMI", "CRCL") %in% names(pop)))
+  expect_equal(pop$CRCL, mvp_population(50, db = "NHANES", prop_male = 0.6,
+                                        covariates = list(CRCL = mvp_covariate("normal", mean = 100, sd = 20)))$CRCL)
+  expect_error(tools$mvp_population(), "Give either")
+  expect_error(tools$mvp_population(population = list(n = 6000)), "At most 5000")
+  # SIGMA over MCP, and the variability used is reported (#91)
+  tools$mvp_load_model(template = "1cmt")
+  sim <- tools$mvp_simulate(model_id = "m1", doses = list(amt = list(100), ii = list(24), n = list(2)), end = 48,
+                            population = list(n = 10), omega = "ECL = 0.2", sigma = "PROP = 0.04")
+  expect_match(sim, "Variability used (variances): OMEGA ECL = 0.2, EV = 0.09; SIGMA PROP = 0.04, ADD = 0",
+               fixed = TRUE)
+  expect_error(tools$mvp_simulate(model_id = "m1", population = list(n = 5), sigma = "NOPE = 1"), "NOPE")
+  # the result's population, saved on request
+  expect_match(tools$mvp_population(result_id = "s1", save_csv = TRUE), "s1_population.csv")
+  # weight-based dosing in sensitivity analyses, reported in "Dosing used" (#92)
+  per_kg <- tools$mvp_sensitivity(model_id = "m1", param = "CL", values = list(1, 2), doses = list(amt = list(1)),
+                                  end = 24, weight_based = TRUE)
+  expect_match(per_kg, "amounts per kg (multiplied by each subject's WT)", fixed = TRUE)
+  expect_type(tools$mvp_batch(model_id = "m1", doses = list(amt = list(1)), end = 24, weight_based = TRUE,
+                              include = list("CL"), gradient = FALSE), "character")
 })

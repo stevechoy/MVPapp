@@ -111,8 +111,12 @@ and say that the NONMEM or rxode2 code should be checked in NONMEM or rxode2.
 | "CrCL normal, mean 100, SD 20"; "30% Japanese" | custom covariates: normal; binary 30% (values 1/0) |
 | "use the covariates of my dataset" | sample covariates from the dataset's columns |
 | "IIV on CL of 30% CV" | OMEGA for CL = log(1 + 0.3^2) = 0.086 (check the OMEGA names) |
+| "proportional residual error of 20%", "additive error SD 0.5" | SIGMA for the proportional error = 0.2^2 = 0.04; additive = 0.5^2 = 0.25 (check the SIGMA names and how the model uses them) |
+| "make 500 virtual adults and save them as a CSV" | a population on its own, saved as a CSV (no simulation needed) |
 | "compare 50 mg and 100 mg", "Model 1 vs Model 2" | one simulation each, then compare them with names |
 | "% of patients with trough above 2 mg/L" | target attainment at the trough times, or Cmin over a window |
+| "on a log scale" | log y axis (plots, comparisons, dataset plots) |
+| "the infusion duration is in the model" (`D_` or `R_` in the code) | infusion duration or rate set in the model code (the app's Transform Dose option); on by default when the code sets them |
 | "overlay my data" (only plasma, colour by dose, with the median) | observed data, with its options (compartment, colour, median) |
 | "only the 100 mg arm" (a dataset) | filter `DOSE == 100` |
 | "what does the population look like?" | population summary and plot |
@@ -136,6 +140,7 @@ Never make these silently:
   switch it off (`WTCL = 0`, `WTV = 0`) if fixed values were meant.
 - **Variability.** Populations use the model's OMEGA (between-subject) and SIGMA (residual);
   residual error can give tiny negative concentrations after washout. Typical subjects have none.
+  Changed OMEGA or SIGMA values apply to that simulation only: give them again in follow-up runs.
 - **Ages** are compared in months: ages 6-12 include children up to exactly 12.0 years.
 - **Seeds.** Give the population seed (which subjects) and the simulation seed (variability) so
   the run can be reproduced.

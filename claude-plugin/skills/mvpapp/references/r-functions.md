@@ -11,7 +11,8 @@ installed:
    MVPapp with its dependencies, also where CRAN is blocked (it uses the Ubuntu/Debian archives
    and GitHub). The first run takes 1-3 minutes (mrgsolve is compiled): tell the user once
    ("Setting up MVPapp, about 2 minutes"). A sandbox starts empty in each new conversation, so
-   it runs again then. If it reports a version older than 1.1.0, run it with `MVPAPP_REF=dev`.
+   it runs again then: suggest keeping related requests in the same conversation. If it reports
+   a version older than 1.1.0, run it with `MVPAPP_REF=dev`.
 2. Without the script: `install.packages("MVPapp")` if CRAN is reachable and has 1.1.0 or
    later; otherwise apt `r-base-dev` and the `r-cran-*` packages, then `R CMD INSTALL` of
    mrgsolve, shinyAce, shinyWidgets and MVPapp cloned from GitHub (`github.com/cran/<package>`
@@ -57,17 +58,21 @@ loaded model for several simulations. Do not call internal functions (`MVPapp:::
 | doses | `mvp_dose(amt, ii, n, start, cmt, tinf)`; several rows with `c()` |
 | a time grid / custom times | `mvp_times(end, every)` / `mvp_times(times = c(0.5, 1, 2, 144.5, ...))` |
 | weight-based or molecular-weight dosing | `dose_options = mvp_dose_options(weight_based = TRUE)` / `mvp_dose_options(mw = 150000)` (also `mw_factor`) |
-| a population | `mvp_population(n, db = "NHANES", age = c(18, 65), seed = )`, or `population = 100` (no database) |
+| infusion duration or rate set in the model (`D_`, `R_`) | `mvp_dose_options(model_duration = TRUE)` / `model_rate = TRUE` (default: on when the code sets them) |
+| a population | `mvp_population(n, db = "NHANES", age = c(18, 65), wt = c(50, 120), bmi = c(18.5, 35), prop_male = 0.6, seed = )`, or `population = 100` (no database) |
+| a population as a CSV (no simulation) | `pop <- mvp_population(...)`; `write.csv(pop, "population.csv", row.names = FALSE)` |
 | custom covariates | `covariates = list(CRCL = mvp_covariate("normal", mean = 100, sd = 20), JAP = mvp_covariate("binary", percent = 30))` |
 | covariates from a dataset | `mvp_population(n, data = d, data_columns = c("WT", "CRCL"))` |
-| IIV | `omega = c(ECL = log(1 + 0.3^2))` in `mvp_simulate()` |
+| IIV | `omega = c(ECL = log(1 + 0.3^2))` in `mvp_simulate()` (full matrix for correlations) |
+| residual error | `sigma = c(PROP = 0.2^2)` (20% proportional), `c(ADD = 0.5^2)` (additive SD 0.5) in `mvp_simulate()` |
 | exposures in a window | `mvp_exposures(sim, start = 144, end = 168)` |
 | compare | `mvp_compare("50 mg" = s1, "100 mg" = s2)`; `type = "exposure", metric = "Cmin", start, end` or `type = "table"` |
 | target attainment | `mvp_target(list("QD" = s1, "BID" = s2), target = 2, at = c(144, 168))` or `metric = "Cmin", start, end`; `above = FALSE` |
 | observed data | `mvp_plot(sim, observed = d)` or `observed = mvp_observed(d, cmt = 2, color = "DOSE", median = TRUE, median_by = "DOSE", points = FALSE)` |
 | a target line, a time line | `mvp_plot(sim, target = 2, target_time = 168)` |
 | sparse samples | `mvp_plot(sim, window = c(144, 168), points = TRUE)` |
-| a dataset | `d <- mvp_data("data.csv", DOSE == 100)` (prepared as the app's Data Input page) |
+| a log scale | `log_y = TRUE` (also `log_x`) in `mvp_plot()`, `mvp_compare()`, `mvp_data_plot()`, `mvp_ind_plot()` |
+| a dataset | `d <- mvp_data("data.csv", DOSE == 100)` (prepared as the app's Data Input page; `remove_dosing = TRUE`, `remove_blq = FALSE`, `cfb = FALSE`, `one_per_subject = TRUE` change the preparation) |
 | the population | `mvp_population_summary(sim)`, `mvp_population_plot(sim)` or `(sim, "CRCL")` |
 | bundle after a comparison | `mvp_bundle(list("200 mg QD" = s1, "100 mg BID" = s2), "comparison.zip", start = 144, end = 168, target = 0.5)` |
 | the data | `write.csv(as.data.frame(sim), "sim.csv", row.names = FALSE)` |
@@ -81,9 +86,11 @@ Other analyses:
   bounds only, 4x fewer runs).
 - `mvp_data_summary(d)`, `mvp_corr_plot(d, c("WT", "AGE"))`, `mvp_hist_plot(d, c("WT", "AGE"))`,
   `mvp_data_plot(d, x = "TIME", y = "DV", color = "DOSE", median_line = TRUE)`,
-  `mvp_ind_plot(d, "TIME", "DV", dose = "AMT", file = "individuals.pdf")`.
+  `mvp_ind_plot(d, "TIME", "DV", dose = "AMT", file = "individuals.pdf")` (`lloq = "LLOQ"`: an
+  LLOQ column as a dashed line; `highlight = "ARM", highlight_values = "B"`).
 - `mvp_nca(d, subject = "ID", time = "TIME", conc = "DV", dose = "AMT", report = "nca.pdf")`
-  (needs the NonCompart and ncar packages).
+  (needs the NonCompart and ncar packages; also `route = "Infusion", dur = 1`, `down = "Log"`
+  for linear-up log-down AUC, `dose_unit`, `conc_unit`, `time_unit`).
 - On the user's own computer only: `mvp_open_in_app(s1, x2 = s2, observed = d)` opens the app
   with both simulations as Model 1 and Model 2; `mvp_save_session(s1, "my.rds")` writes a file
   for the app's "Load Session" button.

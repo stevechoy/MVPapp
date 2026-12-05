@@ -10,9 +10,10 @@
 epmc_base <- "https://www.ebi.ac.uk/europepmc/webservices/rest/"
 
 # Download a URL to a file; FALSE (not an error) if it fails, without leaving a
-# partial file. Large supplementary files get at least 5 minutes. Tests mock this.
-fetch_url <- function(url, dest) {
-  old <- options(timeout = max(300, getOption("timeout", 60)))
+# partial file. Large supplementary files get at least 5 minutes; pages and the first
+# request to Europe PMC a short timeout, so that a blocked site fails in seconds. Tests mock this.
+fetch_url <- function(url, dest, timeout = max(300, getOption("timeout", 60))) {
+  old <- options(timeout = timeout)
   on.exit(options(old), add = TRUE)
   ok <- tryCatch({
     utils::download.file(url, dest, mode = "wb", quiet = TRUE, method = "libcurl",
@@ -32,10 +33,10 @@ meta_content <- function(html, name) {
   if (length(m) == 2) m[2] else NA_character_
 }
 
-fetch_text <- function(url) {
+fetch_text <- function(url, timeout = 30) {
   f <- tempfile()
   on.exit(unlink(f))
-  if (!fetch_url(url, f)) return(NULL)
+  if (!fetch_url(url, f, timeout = timeout)) return(NULL)
   paste(readLines(f, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
 }
 
@@ -128,7 +129,7 @@ epmc_record <- function(type, id) {
   query <- switch(type, doi = paste0("DOI:\"", id, "\""), pmid = paste0("EXT_ID:", id, " AND SRC:MED"),
                   pmcid = paste0("PMCID:", id))
   xml <- fetch_text(paste0(epmc_base, "search?resultType=lite&pageSize=1&query=",
-                           utils::URLencode(query, reserved = TRUE)))
+                           utils::URLencode(query, reserved = TRUE)), timeout = 15)
   if (is.null(xml)) return(NULL)
   field <- function(tag) {
     m <- regmatches(xml, regexec(paste0("<", tag, ">([^<]*)</", tag, ">"), xml))[[1]]
@@ -266,11 +267,13 @@ mvp_fetch_paper <- function(source, dir = NULL) {
       paper$pmcid <- if (is.na(rec$pmcid)) paper$pmcid else rec$pmcid
       paper$open_access <- rec$open_access
     } else if (is.null(rec) && src$type != "page") {
-      note("Europe PMC (www.ebi.ac.uk) could not be reached.")
+      note("Europe PMC (www.ebi.ac.uk) could not be reached from here (no internet access, or the site is ",
+           "not on this network's allowlist). Instead: read the open-access paper with your own web tools, ",
+           "attach the PDF and supplementary files, or allow www.ebi.ac.uk.")
     }
 
-    # open access: full text and supplementary files from Europe PMC
-    if (!is.na(paper$pmcid)) {
+    # open access: full text and supplementary files from Europe PMC (skipped if it was not reached)
+    if (!is.na(paper$pmcid) && !is.null(rec)) {
       xml <- fetch_text(paste0(epmc_base, paper$pmcid, "/fullTextXML"))
       if (!is.null(xml) && grepl("<body", xml, fixed = TRUE)) {
         paper$text <- jats_text(xml)

@@ -9,7 +9,7 @@
     {
       "name": "mvpapp",
       "source": "./claude-plugin",
-      "description": "Simulate PK/PD models, populations, sensitivity analyses and NCA with the MVPapp R package, from a plain-language request. Includes the MCP tools and the assistant guide."
+      "description": "Simulate PK/PD models, populations, sensitivity analyses and NCA with the MVPapp R package, from a plain-language request. The MVPapp skill (assistant guide and installer)."
     }
   ]
 }

@@ -1,32 +1,32 @@
 # MVPapp plugin for Claude
 
-This folder is a Claude plugin: the MVPapp MCP server plus the assistant guide
-(`skills/mvpapp/SKILL.md`). It is listed in the marketplace file at the top of
-the repository (`.claude-plugin/marketplace.json`).
+This folder is a Claude plugin holding the MVPapp skill: the assistant guide
+(`skills/mvpapp/SKILL.md` and its `references/`) and the installer
+(`skills/mvpapp/scripts/install_mvpapp.sh`). It is listed in the marketplace
+file at the top of the repository (`.claude-plugin/marketplace.json`). Since
+1.1.1 it holds no MCP server: for Claude Desktop chats, set up MVPapp's MCP
+server with `MVPapp::mvp_mcp_config(install = TRUE)` in R.
 
-**Install**
+**Install the skill or the plugin, not both** (two copies with the same
+description can make the assistant read an outdated one):
 
-- Cowork (Claude desktop app): Customize > Plugins > Add > Add marketplace,
-  enter `stevechoy/MVPapp`, then add the MVPapp plugin. Newer versions of
-  Claude call the Customize page Plugins: Plugins > Add > Add marketplace.
-- Claude Code: `claude plugin marketplace add stevechoy/MVPapp`, then
-  `claude plugin install mvpapp@mvpapp`.
-- Ordinary Claude Desktop chats do not run a plugin's local MCP server: there,
-  run `MVPapp::mvp_mcp_config(install = TRUE)` in R instead and quit and reopen
-  Claude Desktop (from the system tray on Windows).
+- Claude app, no R needed: upload `mvpapp-skill.zip` in Customize > Skills >
+  + > Create skill > Upload a skill (newer versions of Claude: Plugins > Add >
+  Upload plugin), with code execution turned on in Settings > Capabilities.
+  Claude then installs MVPapp in its code sandbox (R from apt, mrgsolve and a
+  few others built from GitHub's CRAN mirror; about 2 minutes) and runs the R
+  functions there. This is the route for computers without R, e.g. company
+  laptops.
+- Or the plugin, from the marketplace: in the Claude app, Customize > Plugins >
+  Add > Add marketplace (newer versions: Plugins > Add > Add marketplace), enter
+  `stevechoy/MVPapp`, then add the MVPapp plugin; in Claude Code,
+  `claude plugin marketplace add stevechoy/MVPapp`, then
+  `claude plugin install mvpapp@mvpapp`. In Claude Code, the assistant runs
+  MVPapp in R on your computer (MVPapp 1.1.0 or later and a C++ compiler,
+  Rtools on Windows).
 
-**Needs** R with the MVPapp package (`install.packages("MVPapp")`, version
-1.1.0 or later) and a C++ compiler (Rtools on Windows). When asked, give the
-path of `Rscript` (run `MVPapp::mvp_mcp_config()` in R to see it) and a folder
-for the files MVPapp writes.
-
-**No R on your computer (Claude app)**: upload `mvpapp-skill.zip` in Customize >
-Skills > + > Create skill > Upload a skill (newer versions of Claude: Plugins >
-Add > Upload plugin), with code execution turned on in
-Settings > Capabilities. Claude then installs MVPapp in its code sandbox with
-`skills/mvpapp/scripts/install_mvpapp.sh` (R from apt, mrgsolve and a few
-others built from GitHub's CRAN mirror; about 2 minutes) and runs the R
-functions there.
+**Sites the skill needs** (for an organisation's network allowlist): see
+"If your organisation manages the app" in the article "Using MVPapp with AI".
 
 **No install usage (prompt-only)**: in an AI chat app that can run code with
 internet access, you can also start a conversation by pasting this paragraph
