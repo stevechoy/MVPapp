@@ -117,25 +117,26 @@ as R code.
 
 ## Configuration
 
-Claude Desktop (`claude_desktop_config.json`):
+[`mvp_mcp_config()`](https://stevechoy.github.io/MVPapp/reference/mvp_mcp_config.md)
+writes and tests these settings for you. Claude Desktop
+(`claude_desktop_config.json`):
 
     {
       "mcpServers": {
         "mvpapp": {
           "command": "Rscript",
-          "args": ["-e", "MVPapp::mvp_mcp_server(output_dir = '~/MVP-outputs')"]
+          "args": ["--no-init-file", "-e", "MVPapp::mvp_mcp_server(output_dir = '~/MVP-outputs')"]
         }
       }
     }
 
 On Windows, R is usually not on the `PATH`: use the full path of
-`Rscript.exe`.
-[`mvp_mcp_config()`](https://stevechoy.github.io/MVPapp/reference/mvp_mcp_config.md)
-writes these settings for you.
+`Rscript.exe`. `--no-init-file` keeps output from `.Rprofile` out of the
+connection, which carries only the server's messages.
 
 Claude Code (in a terminal):
 
-    claude mcp add mvpapp -- Rscript -e "MVPapp::mvp_mcp_server(output_dir = '~/MVP-outputs')"
+    claude mcp add mvpapp -- Rscript --no-init-file -e "MVPapp::mvp_mcp_server(output_dir = '~/MVP-outputs')"
 
 The `SKILL.md` shipped in `system.file("ai", package = "MVPapp")` tells
 an assistant how to use the tools (or the R functions) well.

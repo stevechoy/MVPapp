@@ -1,6 +1,41 @@
 # Changelog
 
+## MVPapp (development version)
+
+- MCP setup is more robust
+  ([\#93](https://github.com/stevechoy/MVPapp/issues/93)):
+  [`mvp_mcp_config()`](https://stevechoy.github.io/MVPapp/reference/mvp_mcp_config.md)
+  starts the server with `--no-init-file` and this session’s package
+  libraries, writes full paths (on Windows, `~` is the user folder, not
+  Documents), and `test = TRUE` checks that the server starts as Claude
+  would start it.
+- The Claude plugin now holds only the skill: its MCP server needed
+  settings the Claude app cannot supply, and R on the computer. Set up
+  the MCP server with `mvp_mcp_config(install = TRUE)`
+  ([\#93](https://github.com/stevechoy/MVPapp/issues/93),
+  [\#94](https://github.com/stevechoy/MVPapp/issues/94)).
+- MCP tools: `mvp_population` samples a virtual population and saves it
+  as a CSV without a simulation
+  ([\#90](https://github.com/stevechoy/MVPapp/issues/90));
+  `mvp_simulate` takes `sigma` (residual error) and reports the
+  variability used
+  ([\#91](https://github.com/stevechoy/MVPapp/issues/91));
+  `model_duration` and `model_rate` for infusions set in the model code,
+  and `weight_based` for `mvp_sensitivity` and `mvp_batch`
+  ([\#92](https://github.com/stevechoy/MVPapp/issues/92)).
+- [`mvp_fetch_paper()`](https://stevechoy.github.io/MVPapp/reference/mvp_fetch_paper.md)
+  fails within seconds when Europe PMC cannot be reached, and the
+  assistant guide then reads an open-access paper with the assistant’s
+  own web tools ([\#94](https://github.com/stevechoy/MVPapp/issues/94)).
+  The guide also covers residual error, log scales, data and NCA options
+  ([\#91](https://github.com/stevechoy/MVPapp/issues/91),
+  [\#92](https://github.com/stevechoy/MVPapp/issues/92)), and the AI
+  article lists the sites the skill needs
+  ([\#94](https://github.com/stevechoy/MVPapp/issues/94)).
+
 ## MVPapp 1.1.0
+
+CRAN release: 2026-12-04
 
 ### New features
 

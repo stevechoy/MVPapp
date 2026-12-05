@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">MVPapp</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -67,7 +67,7 @@
 
     
     
-<p><em>Last updated: 2026-12-03</em></p>
+<p><em>Last updated: 2026-12-04</em></p>
 <div class="section level2">
 <h2 id="motivation">Motivation<a class="anchor" aria-label="anchor" href="#motivation"></a>
 </h2>
@@ -112,19 +112,23 @@ no R</td>
 <td>2 minutes</td>
 </tr>
 <tr class="even">
-<td>R and MVPapp on your computer, and Claude desktop or Claude
-Code</td>
-<td>The MVPapp plugin</td>
-<td>5 minutes</td>
+<td>R and MVPapp on your computer, and an assistant that runs commands
+on it (e.g. Claude Code, OpenAI Codex)</td>
+<td>The MVPapp skill (in Claude Code, the MVPapp plugin)</td>
+<td>2 minutes</td>
 </tr>
 <tr class="odd">
-<td>R and MVPapp on your computer, and another assistant that supports
-MCP (e.g. Codex, Gemini CLI, Cursor)</td>
-<td>MVPapp’s MCP server (see “Technical details” at the end)</td>
-<td>10 minutes</td>
+<td>R and MVPapp on your computer, and Claude Desktop chats or another
+assistant that supports MCP (e.g. Gemini CLI, Cursor)</td>
+<td>MVPapp’s MCP server</td>
+<td>5 minutes</td>
 </tr>
 </tbody>
 </table>
+<p>Install the skill or the plugin, not both: two copies of the skill
+can make the assistant read an outdated one. If you added the skill
+before, remove older copies (in Claude: <strong>Customize &gt;
+Skills</strong>, or <strong>Plugins</strong> in newer versions).</p>
 <div class="section level3">
 <h3 id="no-r-an-ai-chat-app-with-skills">No R: an AI chat app with skills<a class="anchor" aria-label="anchor" href="#no-r-an-ai-chat-app-with-skills"></a>
 </h3>
@@ -166,10 +170,51 @@ can upload <code>mvpapp-skill.zip</code> once for the whole organisation
 <strong>Organization settings &gt; Capabilities</strong>, network
 access: the default (“package managers only”) is enough, as it includes
 GitHub and the Ubuntu package archives, which the installer uses. MVPapp
-cannot be installed if network access is turned off. To start from a
-link or DOI of a paper, also allow <code>www.ebi.ac.uk</code> (Europe
-PMC); attaching the paper works without it.</li>
+cannot be installed if network access is turned off.</li>
 </ul>
+<p>The sites the skill uses, for an allowlist:</p>
+<table class="table">
+<colgroup>
+<col width="33%">
+<col width="33%">
+<col width="33%">
+</colgroup>
+<thead><tr class="header">
+<th>Site</th>
+<th>Used for</th>
+<th>Needed?</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td><code>github.com</code></td>
+<td>MVPapp, mrgsolve and a few other packages, built from source</td>
+<td>Yes</td>
+</tr>
+<tr class="even">
+<td>The Ubuntu (or Debian) package archives</td>
+<td>R and most R packages</td>
+<td>Yes</td>
+</tr>
+<tr class="odd">
+<td>
+<code>cloud.r-project.org</code>,
+<code>packagemanager.posit.co</code>,
+<code>stevechoy.r-universe.dev</code>
+</td>
+<td>A faster install, when reachable</td>
+<td>No</td>
+</tr>
+<tr class="even">
+<td>
+<code>www.ebi.ac.uk</code> (Europe PMC)</td>
+<td>Papers and their supplementary files from a link or DOI</td>
+<td>No</td>
+</tr>
+</tbody>
+</table>
+<p>Without <code>www.ebi.ac.uk</code>, the assistant reads an
+open-access paper with its own web tools where it can, and asks you for
+the supplementary files; attaching the paper always works.</p>
 <p><strong>No install usage (prompt-only)</strong>: in an AI chat app
 that can run code with internet access, you can also start a
 conversation by pasting this paragraph before your request:</p>
@@ -195,44 +240,35 @@ skill. For other assistants, copy the skill from the package (see “The
 skill files” in “Technical details”).</p>
 <p><strong>For Claude Desktop chats</strong>, which cannot run code on
 your computer, or if you prefer the assistant to be limited to MVPapp’s
-own tools, connect it through the Model Context Protocol (MCP).</p>
-<p>First, in R, install the two optional packages the tools need
-(without them the connection fails to start):</p>
+own tools, connect it through the Model Context Protocol (MCP):</p>
+<ol style="list-style-type: decimal">
+<li>
+<p>In R, install the two optional packages the tools need (without
+them the connection fails to start):</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"mcptools"</span>, <span class="st">"ellmer"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p>Then connect your assistant:</p>
-<ul>
+</li>
+<li><p><strong>Quit Claude Desktop completely</strong> (from the system
+tray on Windows, or <strong>Claude &gt; Quit</strong> on macOS; closing
+the window is not enough). While it runs, it can overwrite its settings
+file.</p></li>
 <li>
-<strong>Claude desktop app (chats)</strong>: in R, run
-<code>MVPapp::mvp_mcp_config(install = TRUE)</code>. It adds MVPapp to
-Claude Desktop’s settings, with the full path to <code>Rscript</code>
-(the previous settings file is kept with <code>.bak</code> added to its
-name). Then <strong>quit Claude Desktop completely</strong> (from the
-system tray on Windows, or <strong>Claude &gt; Quit</strong> on macOS;
-closing the window is not enough) and open it again.</li>
-<li>
-<strong>Cowork and Claude Code</strong>: the MVPapp plugin adds the
-tools and the guide together. In the Claude app, go to <strong>Customize
-&gt; Plugins &gt; Add &gt; Add marketplace</strong> (newer versions of
-Claude call the Customize page <strong>Plugins</strong>: <strong>Plugins
-&gt; Add &gt; Add marketplace</strong>), enter
-<code>stevechoy/MVPapp</code>, then install <strong>mvpapp</strong>.
-When asked for <code>Rscript</code>, give the full path that
-<code><a href="../reference/mvp_mcp_config.html">MVPapp::mvp_mcp_config()</a></code> prints in R (on Windows, e.g.
-<code>C:/Program Files/R/R-4.5.1/bin/Rscript.exe</code>). In Claude
-Code, run <code>claude plugin marketplace add stevechoy/MVPapp</code>,
-then <code>claude plugin install mvpapp@mvpapp</code>. The plugin’s
-tools run in Cowork and Claude Code, not in ordinary chats.</li>
-</ul>
-<p>To check that it works, ask “Use MVP to list the model templates”. If
-the assistant has no MVPapp tools:</p>
+<p>In R, run:</p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu">MVPapp</span><span class="fu">::</span><span class="fu"><a href="../reference/mvp_mcp_config.html">mvp_mcp_config</a></span><span class="op">(</span>install <span class="op">=</span> <span class="cn">TRUE</span>, test <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
+<p>It adds MVPapp to Claude Desktop’s settings, with the full path to
+<code>Rscript</code> and your R package libraries (the previous settings
+file is kept with <code>.bak</code> added to its name). Then it starts
+the server once, as Claude Desktop will, and prints “OK” or what went
+wrong (e.g. a missing package).</p>
+</li>
+<li><p>Open Claude Desktop again, and ask “Use MVP to list the model
+templates”.</p></li>
+</ol>
+<p>If the assistant has no MVPapp tools:</p>
 <ol style="list-style-type: decimal">
-<li>Start the server by hand in a terminal, with the
-<code>Rscript</code> path printed by
-<code><a href="../reference/mvp_mcp_config.html">MVPapp::mvp_mcp_config()</a></code>, e.g.
-<code>"C:/Program Files/R/R-4.5.1/bin/Rscript.exe" -e "MVPapp::mvp_mcp_server()"</code>.
-It should wait silently (stop it with Ctrl+C); an error message here
-shows what is wrong, e.g. a missing package.</li>
+<li>Run <code>MVPapp::mvp_mcp_config(test = TRUE)</code> again and read
+its message.</li>
 <li>In Claude Desktop, <strong>Settings &gt; Developer</strong> lists
 <strong>mvpapp</strong> and whether it is running; <strong>Open Logs
 Folder</strong> there shows its log
@@ -241,9 +277,14 @@ Folder</strong> there shows its log
 <strong>Settings &gt; Developer &gt; Edit Config</strong> opens the
 settings file Claude Desktop reads. If it is not the file
 <code><a href="../reference/mvp_mcp_config.html">mvp_mcp_config()</a></code> reported (this can happen with some
-Windows installations), copy the settings that
-<code><a href="../reference/mvp_mcp_config.html">mvp_mcp_config()</a></code> prints into it.</li>
+Windows installations), give that file:
+<code>mvp_mcp_config(install = TRUE, config_file = "...")</code>.</li>
+<li>After upgrading R, run <code>mvp_mcp_config(install = TRUE)</code>
+again: the path to <code>Rscript</code> includes R’s version on
+Windows.</li>
 </ol>
+<p>The MVPapp plugin holds only the skill (since MVPapp 1.1.1): it does
+not start the MCP server.</p>
 <p>For other assistants that support MCP (e.g. OpenAI Codex, Gemini CLI,
 Cursor), see “Technical details” at the end.</p>
 </div>
@@ -341,9 +382,9 @@ from the study (with the section or table), the simulation, and a
 comparison with the exposures the paper reports. Open-access papers work
 best. For a paywalled paper, it works only if your computer has access
 to it; otherwise the assistant asks you to attach the PDF and the
-supplementary files. When MVPapp runs in the assistant’s workspace (no
-R), allow <code>www.ebi.ac.uk</code> (Europe PMC) in the app’s network
-settings first.</p>
+supplementary files. If the assistant’s workspace cannot reach Europe
+PMC (<code>www.ebi.ac.uk</code>), it reads an open-access paper with its
+own web tools where it can and asks you for the supplementary files.</p>
 </div>
 <div class="section level3">
 <h3 id="start-from-a-model-you-already-have">Start from a model you already have<a class="anchor" aria-label="anchor" href="#start-from-a-model-you-already-have"></a>
@@ -541,31 +582,39 @@ own, with <code>mvp_mcp_server(prompts_path = ...)</code>). The
 <p><strong>Settings for your computer.</strong>
 <code><a href="../reference/mvp_mcp_config.html">mvp_mcp_config()</a></code> prints them, with the full path to
 <code>Rscript</code>:</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">MVPapp</span><span class="fu">::</span><span class="fu"><a href="../reference/mvp_mcp_config.html">mvp_mcp_config</a></span><span class="op">(</span>output_dir <span class="op">=</span> <span class="st">"~/MVP-outputs"</span><span class="op">)</span>                 <span class="co"># prints the settings</span></span>
-<span><span class="fu">MVPapp</span><span class="fu">::</span><span class="fu"><a href="../reference/mvp_mcp_config.html">mvp_mcp_config</a></span><span class="op">(</span>output_dir <span class="op">=</span> <span class="st">"~/MVP-outputs"</span>, install <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="co"># adds them to Claude Desktop</span></span></code></pre></div>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu">MVPapp</span><span class="fu">::</span><span class="fu"><a href="../reference/mvp_mcp_config.html">mvp_mcp_config</a></span><span class="op">(</span><span class="op">)</span>                              <span class="co"># prints the settings</span></span>
+<span><span class="fu">MVPapp</span><span class="fu">::</span><span class="fu"><a href="../reference/mvp_mcp_config.html">mvp_mcp_config</a></span><span class="op">(</span>install <span class="op">=</span> <span class="cn">TRUE</span>, test <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>   <span class="co"># adds them to Claude Desktop and tests them</span></span>
+<span><span class="fu">MVPapp</span><span class="fu">::</span><span class="fu"><a href="../reference/mvp_mcp_config.html">mvp_mcp_config</a></span><span class="op">(</span>output_dir <span class="op">=</span> <span class="st">"D:/mvp"</span><span class="op">)</span>         <span class="co"># another folder for the files it writes</span></span></code></pre></div>
 <p>For Claude Desktop the settings look like this
-(<code>claude_desktop_config.json</code>):</p>
-<div class="sourceCode" id="cb4"><pre class="sourceCode json"><code class="sourceCode json"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a><span class="fu">{</span></span>
-<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a>  <span class="dt">"mcpServers"</span><span class="fu">:</span> <span class="fu">{</span></span>
-<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a>    <span class="dt">"mvpapp"</span><span class="fu">:</span> <span class="fu">{</span></span>
-<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a>      <span class="dt">"command"</span><span class="fu">:</span> <span class="st">"Rscript"</span><span class="fu">,</span></span>
-<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a>      <span class="dt">"args"</span><span class="fu">:</span> <span class="ot">[</span><span class="st">"-e"</span><span class="ot">,</span> <span class="st">"MVPapp::mvp_mcp_server(output_dir = '~/MVP-outputs')"</span><span class="ot">]</span></span>
-<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a>    <span class="fu">}</span></span>
-<span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a>  <span class="fu">}</span></span>
-<span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
-<p>and for Claude Code:</p>
-<div class="sourceCode" id="cb5"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="ex">claude</span> mcp add mvpapp <span class="at">--</span> Rscript <span class="at">-e</span> <span class="st">"MVPapp::mvp_mcp_server(output_dir = '~/MVP-outputs')"</span></span></code></pre></div>
+(<code>claude_desktop_config.json</code>; on Windows,
+<code>command</code> is the full path to <code>Rscript.exe</code>):</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode json"><code class="sourceCode json"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="fu">{</span></span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a>  <span class="dt">"mcpServers"</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a>    <span class="dt">"mvpapp"</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a>      <span class="dt">"command"</span><span class="fu">:</span> <span class="st">"Rscript"</span><span class="fu">,</span></span>
+<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a>      <span class="dt">"args"</span><span class="fu">:</span> <span class="ot">[</span><span class="st">"--no-init-file"</span><span class="ot">,</span> <span class="st">"-e"</span><span class="ot">,</span> <span class="st">"MVPapp::mvp_mcp_server(output_dir = 'C:/Users/you/MVP-outputs')"</span><span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a>      <span class="dt">"env"</span><span class="fu">:</span> <span class="fu">{</span><span class="dt">"R_LIBS"</span><span class="fu">:</span> <span class="st">"C:/Users/you/AppData/Local/R/win-library/4.5"</span><span class="fu">}</span></span>
+<span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a>    <span class="fu">}</span></span>
+<span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a>  <span class="fu">}</span></span>
+<span id="cb5-9"><a href="#cb5-9" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
+<p><code>--no-init-file</code> keeps anything your
+<code>.Rprofile</code> prints from breaking the connection (only the
+server’s messages may be printed), and <code>R_LIBS</code> lets the
+server find packages installed in a library that only your
+<code>.Rprofile</code>, RStudio or renv set up. For Claude Code:</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a><span class="ex">claude</span> mcp add mvpapp <span class="at">--</span> Rscript <span class="at">--no-init-file</span> <span class="at">-e</span> <span class="st">"MVPapp::mvp_mcp_server(output_dir = '~/MVP-outputs')"</span></span></code></pre></div>
 <p><strong>Other assistants.</strong> Any assistant that can start a
 local MCP server takes the same command and arguments, e.g. OpenAI Codex
-(<code>codex mcp add mvpapp -- Rscript -e "MVPapp::mvp_mcp_server(output_dir = '~/MVP-outputs')"</code>)
-or Gemini CLI (<code>gemini mcp add mvpapp Rscript -e "..."</code>). On
+(<code>codex mcp add mvpapp -- Rscript --no-init-file -e "MVPapp::mvp_mcp_server(output_dir = '~/MVP-outputs')"</code>)
+or Gemini CLI
+(<code>gemini mcp add mvpapp Rscript --no-init-file -e "..."</code>). On
 Windows, use the full path to <code>Rscript.exe</code>. Ask the
 assistant to read <code>mvp_guide</code> first.</p>
 <p><strong>The skill files.</strong> Assistants that run R code
 themselves can use the skill shipped with the package (the plugin and
-<code>mvpapp-skill.zip</code> include it):</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code>mvpapp-skill.zip</code> hold the same files):</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># SKILL.md and its references/ folder; e.g. for Claude Code, as a personal skill:</span></span>
 <span><span class="va">src</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"ai"</span>, package <span class="op">=</span> <span class="st">"MVPapp"</span><span class="op">)</span></span>
 <span><span class="va">dest</span> <span class="op">&lt;-</span> <span class="st">"~/.claude/skills/mvpapp"</span></span>
