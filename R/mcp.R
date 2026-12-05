@@ -1457,7 +1457,7 @@ claude_desktop_config_path <- function() {
   sys <- Sys.info()[["sysname"]]
   if (identical(sys, "Windows")) {
     appdata <- Sys.getenv("APPDATA")
-    if (nzchar(appdata)) return(file.path(appdata, "Claude", "claude_desktop_config.json"))
+    if (nzchar(appdata)) return(file.path(gsub("\\\\", "/", appdata), "Claude", "claude_desktop_config.json"))
   } else if (identical(sys, "Darwin")) {
     return(path.expand("~/Library/Application Support/Claude/claude_desktop_config.json"))
   }
