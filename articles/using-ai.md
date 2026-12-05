@@ -144,15 +144,16 @@ it through the Model Context Protocol (MCP):
     `Rscript` and your R package libraries (the previous settings file
     is kept with `.bak` added to its name). Then it starts the server
     once, as Claude Desktop will, and prints “OK” or what went wrong
-    (e.g. a missing package).
+    (e.g. a missing package). With MVPapp 1.1.0, leave out
+    `test = TRUE`: the test is new in 1.1.1.
 
 4.  Open Claude Desktop again, and ask “Use MVP to list the model
     templates”.
 
 If the assistant has no MVPapp tools:
 
-1.  Run `MVPapp::mvp_mcp_config(test = TRUE)` again and read its
-    message.
+1.  Run `MVPapp::mvp_mcp_config(test = TRUE)` again and read its message
+    (MVPapp 1.1.1 or later).
 2.  In Claude Desktop, **Settings \> Developer** lists **mvpapp** and
     whether it is running; **Open Logs Folder** there shows its log
     (`mcp-server-mvpapp.log`).
@@ -408,7 +409,7 @@ prints them, with the full path to `Rscript`:
 ``` r
 
 MVPapp::mvp_mcp_config()                              # prints the settings
-MVPapp::mvp_mcp_config(install = TRUE, test = TRUE)   # adds them to Claude Desktop and tests them
+MVPapp::mvp_mcp_config(install = TRUE, test = TRUE)   # adds them to Claude Desktop and tests them (test: 1.1.1)
 MVPapp::mvp_mcp_config(output_dir = "D:/mvp")         # another folder for the files it writes
 ```
 

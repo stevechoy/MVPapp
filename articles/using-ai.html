@@ -260,7 +260,8 @@ file.</p></li>
 <code>Rscript</code> and your R package libraries (the previous settings
 file is kept with <code>.bak</code> added to its name). Then it starts
 the server once, as Claude Desktop will, and prints “OK” or what went
-wrong (e.g. a missing package).</p>
+wrong (e.g. a missing package). With MVPapp 1.1.0, leave out
+<code>test = TRUE</code>: the test is new in 1.1.1.</p>
 </li>
 <li><p>Open Claude Desktop again, and ask “Use MVP to list the model
 templates”.</p></li>
@@ -268,7 +269,7 @@ templates”.</p></li>
 <p>If the assistant has no MVPapp tools:</p>
 <ol style="list-style-type: decimal">
 <li>Run <code>MVPapp::mvp_mcp_config(test = TRUE)</code> again and read
-its message.</li>
+its message (MVPapp 1.1.1 or later).</li>
 <li>In Claude Desktop, <strong>Settings &gt; Developer</strong> lists
 <strong>mvpapp</strong> and whether it is running; <strong>Open Logs
 Folder</strong> there shows its log
@@ -584,7 +585,7 @@ own, with <code>mvp_mcp_server(prompts_path = ...)</code>). The
 <code>Rscript</code>:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">MVPapp</span><span class="fu">::</span><span class="fu"><a href="../reference/mvp_mcp_config.html">mvp_mcp_config</a></span><span class="op">(</span><span class="op">)</span>                              <span class="co"># prints the settings</span></span>
-<span><span class="fu">MVPapp</span><span class="fu">::</span><span class="fu"><a href="../reference/mvp_mcp_config.html">mvp_mcp_config</a></span><span class="op">(</span>install <span class="op">=</span> <span class="cn">TRUE</span>, test <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>   <span class="co"># adds them to Claude Desktop and tests them</span></span>
+<span><span class="fu">MVPapp</span><span class="fu">::</span><span class="fu"><a href="../reference/mvp_mcp_config.html">mvp_mcp_config</a></span><span class="op">(</span>install <span class="op">=</span> <span class="cn">TRUE</span>, test <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>   <span class="co"># adds them to Claude Desktop and tests them (test: 1.1.1)</span></span>
 <span><span class="fu">MVPapp</span><span class="fu">::</span><span class="fu"><a href="../reference/mvp_mcp_config.html">mvp_mcp_config</a></span><span class="op">(</span>output_dir <span class="op">=</span> <span class="st">"D:/mvp"</span><span class="op">)</span>         <span class="co"># another folder for the files it writes</span></span></code></pre></div>
 <p>For Claude Desktop the settings look like this
 (<code>claude_desktop_config.json</code>; on Windows,
