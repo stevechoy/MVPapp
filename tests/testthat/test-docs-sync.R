@@ -2,7 +2,7 @@
 # "Using MVPapp with AI", the plugin README, the skill, AGENTS.md). These tests check that the
 # copies agree, so that an assistant reading any one of them gets current instructions.
 # They read the source tree only (not the installed package), so they are skipped in
-# R CMD check; CI runs this file on its own (see .github/workflows/R-CMD-check.yaml).
+# R CMD check: run them with devtools::test() (or testthat::test_file() on this file).
 
 root <- test_path("..", "..")
 has_source <- file.exists(file.path(root, "README.Rmd")) && file.exists(file.path(root, "claude-plugin"))
