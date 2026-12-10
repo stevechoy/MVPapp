@@ -1,9 +1,5 @@
 # Model Visualization Platform
 
-**Note: Please check
-[here](https://github.com/Boehringer-Ingelheim/MVPapp) for earlier
-versions of MVPapp (\<= v0.3.3).**
-
 `MVPapp` is an R package that bundles the [Model Visualization Platform
 (MVP)](https://lagom.shinyapps.io/MVPapp/) Shiny application for local
 use and/or deployment. MVP is an interactive pharmacometrics environment
