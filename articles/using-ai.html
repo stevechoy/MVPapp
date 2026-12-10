@@ -221,9 +221,12 @@ conversation by pasting this paragraph before your request:</p>
 <pre class="text"><code>Use MVP (the MVPapp R package) for this. First set it up: run "git clone --depth 1 https://github.com/stevechoy/MVPapp",
 then "bash MVPapp/claude-plugin/skills/mvpapp/scripts/install_mvpapp.sh", and read
 MVPapp/claude-plugin/skills/mvpapp/SKILL.md and the reference files it points to, and follow them.</code></pre>
-<p>Without the skill or this paragraph, the assistant does not know how
-to install MVPapp in its workspace and will tell you it cannot run
-it.</p>
+<p>Or name the GitHub repository in your request (“Use MVPapp from
+github.com/stevechoy/MVPapp to …”): the assistant then finds these
+instructions in the repository itself. A link to the MVPapp website or
+“MVPapp” alone is not enough: the assistant may try to install MVPapp
+from CRAN, and where CRAN is blocked, simulate with its own code instead
+of MVPapp.</p>
 </div>
 <div class="section level3">
 <h3 id="r-and-mvpapp-on-your-computer">R and MVPapp on your computer<a class="anchor" aria-label="anchor" href="#r-and-mvpapp-on-your-computer"></a>

@@ -101,8 +101,12 @@ then "bash MVPapp/claude-plugin/skills/mvpapp/scripts/install_mvpapp.sh", and re
 MVPapp/claude-plugin/skills/mvpapp/SKILL.md and the reference files it points to, and follow them.
 ```
 
-Without the skill or this paragraph, the assistant does not know how to
-install MVPapp in its workspace and will tell you it cannot run it.
+Or name the GitHub repository in your request (“Use MVPapp from
+github.com/stevechoy/MVPapp to …”): the assistant then finds these
+instructions in the repository itself. A link to the MVPapp website or
+“MVPapp” alone is not enough: the assistant may try to install MVPapp
+from CRAN, and where CRAN is blocked, simulate with its own code instead
+of MVPapp.
 
 ### R and MVPapp on your computer
 
