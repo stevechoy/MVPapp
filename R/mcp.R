@@ -1208,9 +1208,9 @@ mvp_mcp_tools <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts_
   tools$guide <- ellmer::tool(
     function(topic = "guide") guide_text(topic %||% "guide"),
     name = "mvp_guide",
-    description = paste("MVPapp's (also called MVP) guide for assistants: how to turn a request into these tools,",
-                        "what to check and which assumptions to state. Read it once before your first simulation if",
-                        "you have not seen it."),
+    description = paste0("MVPapp's (also called MVP; version ", mvp_version(), " here) guide for assistants: how ",
+                         "to turn a request into these tools, what to check and which assumptions to state. Read it ",
+                         "once before your first simulation if you have not seen it."),
     arguments = list(topic = ellmer::type_enum(c("guide", "publications"),
                                                paste("'guide' (default): the guide and the tools' reference;",
                                                      "'publications': models from papers (links, DOIs)"),
@@ -1224,7 +1224,8 @@ mvp_mcp_tools <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts_
 guide_text <- function(topic = "guide") {
   read <- function(f) paste(readLines(system.file("ai", f, package = "MVPapp"), warn = FALSE), collapse = "\n")
   switch(topic,
-         guide        = paste(read("SKILL.md"), read("references/mcp-tools.md"), sep = "\n\n"),
+         guide        = paste(read("SKILL.md"), read("references/mcp-tools.md"),
+                              paste0("These tools run MVPapp ", mvp_version(), "."), sep = "\n\n"),
          publications = read("references/publications.md"),
          stop("`topic` must be 'guide' or 'publications'.", call. = FALSE))
 }

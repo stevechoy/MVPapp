@@ -19,6 +19,7 @@
 ^\.httr-oauth$
 ^Claude outputs$
 ^CLAUDE\.md$
+^AGENTS\.md$
 ^CRAN-SUBMISSION$
 ^\.claude-plugin$
 ^claude-plugin$

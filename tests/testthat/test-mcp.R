@@ -276,6 +276,8 @@ test_that("the MCP tools compare results, give target attainment and the guide",
   expect_match(tools$mvp_guide(), "^---\nname: mvpapp")
   expect_match(tools$mvp_guide(), "# MVPapp with the MCP tools")           # the MCP reference is included
   expect_false(grepl("# MVPapp with R functions", tools$mvp_guide()))      # the R reference is not
+  expect_match(tools$mvp_guide(), paste0("These tools run MVPapp ", MVPapp:::mvp_version(), "\\.$"))  # the version
+  expect_match(tools$mvp_guide@description, MVPapp:::mvp_version(), fixed = TRUE)
   expect_match(tools$mvp_guide(topic = "publications"), "^# Models from publications")
   expect_error(tools$mvp_guide(topic = "nope"), "topic")
   tools$mvp_load_model(template = "1cmt")
