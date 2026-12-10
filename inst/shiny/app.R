@@ -78,6 +78,8 @@ if (!exists("run_single_sim", mode = "function")) {
   for (rda_file in list.files(file.path(pkg_root, "data"), pattern = "\\.rda$", full.names = TRUE)) {
     load(rda_file, envir = environment())
   }
+  # S3 methods are registered only when the package is installed: register the watermark's (#82)
+  registerS3method("drawDetails", "watermark", drawDetails.watermark, envir = asNamespace("grid"))
 
   # App settings: defaults of mvp_app(); prompts.R sits next to this file
   for (arg in setdiff(names(formals(mvp_app)), c("appDir", "..."))) {
