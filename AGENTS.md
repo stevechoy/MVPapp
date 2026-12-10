@@ -41,7 +41,7 @@ Do not write your own simulation code instead.
   `tests/testthat/test-docs-sync.R` checks that the setup instructions
   repeated across the README, the article “Using MVPapp with AI”, the
   plugin README, the skill and this file agree; it reads the source
-  tree, so R CMD check skips it and CI runs it on its own.
+  tree, so R CMD check skips it: run it with `devtools::test()`.
 - **After changing the skill, the MCP tools or the agent-facing docs,**
   rerun the agent scenarios in `llm-eval/agent-scenarios/` (fresh agents
   on plain-language requests; see its README).

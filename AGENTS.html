@@ -57,7 +57,7 @@
 <li>
 <strong>The skill:</strong> <code>inst/ai/</code> is the source. After changing it, run <code>source("claude-plugin/build-skill-zip.R")</code> from the repository root: it copies the skill to <code>claude-plugin/skills/mvpapp/</code> and rebuilds <code>claude-plugin/mvpapp-skill.zip</code> (a test checks the copies match).</li>
 <li>
-<strong>Tests:</strong> testthat 3rd edition, <code>devtools::test()</code>; <code>devtools::check()</code> should give no errors, warnings or notes. Tests that compile models or start R processes use <code>skip_on_cran()</code>. <code>tests/testthat/test-docs-sync.R</code> checks that the setup instructions repeated across the README, the article “Using MVPapp with AI”, the plugin README, the skill and this file agree; it reads the source tree, so R CMD check skips it and CI runs it on its own.</li>
+<strong>Tests:</strong> testthat 3rd edition, <code>devtools::test()</code>; <code>devtools::check()</code> should give no errors, warnings or notes. Tests that compile models or start R processes use <code>skip_on_cran()</code>. <code>tests/testthat/test-docs-sync.R</code> checks that the setup instructions repeated across the README, the article “Using MVPapp with AI”, the plugin README, the skill and this file agree; it reads the source tree, so R CMD check skips it: run it with <code>devtools::test()</code>.</li>
 <li>
 <strong>After changing the skill, the MCP tools or the agent-facing docs,</strong> rerun the agent scenarios in <code>llm-eval/agent-scenarios/</code> (fresh agents on plain-language requests; see its README).</li>
 <li>
