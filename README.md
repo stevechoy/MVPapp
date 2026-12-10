@@ -520,6 +520,11 @@ made listed for you. Setup is simple:
   MVPapp/claude-plugin/skills/mvpapp/SKILL.md and the reference files it points to, and follow them.
   ```
 
+  Or name the GitHub repository in your request (“Use MVPapp from
+  github.com/stevechoy/MVPapp to …”): the assistant then finds these
+  instructions in the repository itself. A link to the MVPapp website or
+  the name alone is not enough.
+
 See the article on [Using MVPapp with
 AI](https://stevechoy.github.io/MVPapp/articles/using-ai.html)
 (`vignette("using-ai", package = "MVPapp")`) for setup details and many
