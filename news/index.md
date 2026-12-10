@@ -23,6 +23,9 @@
   `model_duration` and `model_rate` for infusions set in the model code,
   and `weight_based` for `mvp_sensitivity` and `mvp_batch`
   ([\#92](https://github.com/stevechoy/MVPapp/issues/92)).
+- Static plots now also get their watermark when the app is run without
+  installing MVPapp (`shiny::runGitHub(..., subdir = "inst/shiny")`)
+  ([\#82](https://github.com/stevechoy/MVPapp/issues/82)).
 - For AI agents: the README (and so the website’s `llms.txt`) and a new
   `AGENTS.md` point agents to the skill and its installer, and the MCP
   tool `mvp_guide` reports the MVPapp version it runs.

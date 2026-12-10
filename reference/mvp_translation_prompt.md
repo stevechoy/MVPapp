@@ -90,11 +90,11 @@ p <- mvp_translation_prompt(ctl)
 cat(substr(p$user, 1, 200))
 #> Convert the model described in this file into mrgsolve code.
 #> 
-#> <model_file name="file1ce073292e2c.ctl">
+#> <model_file name="file1d166d3c48f.ctl">
 #> $PROBLEM one compartment
 #> $INPUT ID TIME AMT DV
 #> $SUBROUTINE ADVAN1 TRANS2
 #> $PK
-#> CL = THETA(1)*EXP(ET
+#> CL = THETA(1)*EXP(ETA
 p_rx <- mvp_translation_prompt(ctl, target = "rxode2")   # the app's rxode2 prompts
 ```
