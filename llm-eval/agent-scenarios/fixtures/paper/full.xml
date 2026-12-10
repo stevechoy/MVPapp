@@ -1,0 +1,22 @@
+<!-- Invented for MVPapp agent tests: not a real publication. -->
+<article><front><article-meta><title-group><article-title>Population pharmacokinetics of mabX, a monoclonal antibody, in adults with rheumatoid arthritis</article-title></title-group><abstract><p>A two-compartment model with linear elimination described mabX pharmacokinetics. Body weight affected clearance and volumes.</p></abstract></article-meta></front>
+<body>
+<sec><title>Methods</title>
+<sec><title>Study design</title><p>This phase 2 study enrolled 120 adults with rheumatoid arthritis aged 18 to 75 years (40% women; body weight 50&#x2013;120 kg). Patients received mabX 10 mg/kg as a 1-hour intravenous infusion every 2 weeks for 12 weeks (6 doses).</p>
+<p>Pharmacokinetic samples were collected before dosing and at the end of infusion on days 1, 15, 43 and 71, and at 2, 24, 72, 168 and 336 hours after the start of the first infusion.</p></sec>
+<sec><title>Model development</title><p>Concentrations (&#x00b5;g/mL) were analysed with NONMEM 7.5. Body weight was included allometrically on clearances (exponent 0.75) and volumes (exponent 1), normalised to 70 kg.</p></sec></sec>
+<sec><title>Results</title><p>The final model was a two-compartment model with first-order elimination.</p>
+<table-wrap><caption><p>Table 2. Final population pharmacokinetic parameter estimates</p></caption><table>
+<tr><th>Parameter</th><th>Estimate</th><th>RSE (%)</th></tr>
+<tr><td>CL (L/day)</td><td>0.20</td><td>4</td></tr>
+<tr><td>V1 (L)</td><td>3.0</td><td>3</td></tr>
+<tr><td>Q (L/day)</td><td>0.50</td><td>12</td></tr>
+<tr><td>V2 (L)</td><td>2.5</td><td>9</td></tr>
+<tr><td>Weight exponent on CL and Q</td><td>0.75 (fixed)</td><td>-</td></tr>
+<tr><td>Weight exponent on V1 and V2</td><td>1 (fixed)</td><td>-</td></tr>
+<tr><td>IIV CL (%CV)</td><td>30</td><td>10</td></tr>
+<tr><td>IIV V1 (%CV)</td><td>20</td><td>15</td></tr>
+<tr><td>Proportional residual error (%)</td><td>15</td><td>5</td></tr>
+</table></table-wrap>
+<p>The median maximum concentration after the first dose was approximately 230 &#x00b5;g/mL, and the median trough concentration before the sixth dose was 48 &#x00b5;g/mL.</p></sec>
+</body><back><ref-list><ref>Ref 1.</ref></ref-list></back></article>

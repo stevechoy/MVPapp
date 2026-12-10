@@ -28,6 +28,12 @@ installs R and MVPapp, also where CRAN is blocked). Do not write your own simula
   copies match).
 - **Tests:** testthat 3rd edition, `devtools::test()`; `devtools::check()` should give no errors,
   warnings or notes. Tests that compile models or start R processes use `skip_on_cran()`.
+  `tests/testthat/test-docs-sync.R` checks that the setup instructions repeated across the
+  README, the article "Using MVPapp with AI", the plugin README, the skill and this file agree;
+  it reads the source tree, so R CMD check skips it and CI runs it on its own.
+- **After changing the skill, the MCP tools or the agent-facing docs,** rerun the agent
+  scenarios in `llm-eval/agent-scenarios/` (fresh agents on plain-language requests; see its
+  README).
 - **Style:** new code within 120 characters per line; shell scripts keep LF line endings
   (`.gitattributes`).
 - **Changes users notice** go in `NEWS.md`, under the development version.
