@@ -49,6 +49,17 @@ internal discussions more efficiently.**
 | **The app** | R and MVPapp | Follow the Installation and Getting Started tour below |
 | **R scripts** | R and MVPapp | [Scripting MVPapp](https://stevechoy.github.io/MVPapp/articles/scripting.html) |
 
+**For AI agents:** to run MVP for a user, follow the MVPapp skill:
+[SKILL.md](https://raw.githubusercontent.com/stevechoy/MVPapp/master/claude-plugin/skills/mvpapp/SKILL.md)
+and the reference file it names for your route
+(`references/r-functions.md`, `mcp-tools.md` or `publications.md`, in
+the same folder). If MVPapp’s MCP tools (`mvp_*`) are connected, call
+`mvp_guide` instead. If you can run code but MVPapp is not installed,
+run `git clone --depth 1 https://github.com/stevechoy/MVPapp` and
+`bash MVPapp/claude-plugin/skills/mvpapp/scripts/install_mvpapp.sh`
+(installs R and MVPapp, also where CRAN is blocked). Do not write your
+own simulation code instead.
+
 ## Installation
 
 Install the released version of `MVPapp` from CRAN:

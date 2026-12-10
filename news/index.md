@@ -23,6 +23,9 @@
   `model_duration` and `model_rate` for infusions set in the model code,
   and `weight_based` for `mvp_sensitivity` and `mvp_batch`
   ([\#92](https://github.com/stevechoy/MVPapp/issues/92)).
+- For AI agents: the README (and so the website’s `llms.txt`) and a new
+  `AGENTS.md` point agents to the skill and its installer, and the MCP
+  tool `mvp_guide` reports the MVPapp version it runs.
 - [`mvp_fetch_paper()`](https://stevechoy.github.io/MVPapp/reference/mvp_fetch_paper.md)
   fails within seconds when Europe PMC cannot be reached, and the
   assistant guide then reads an open-access paper with the assistant’s
