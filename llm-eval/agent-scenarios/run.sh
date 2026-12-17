@@ -8,14 +8,20 @@
 # Needs:  the claude CLI (signed in, or ANTHROPIC_API_KEY), R with the MVPapp version to test
 #         installed (mcptools and ellmer too, for the MCP scenarios). A full run costs a few USD.
 set -u
-HERE=$(cd "$(dirname "$0")" && pwd)
-ROOT=$(cd "$HERE/../.." && pwd)
+# In Git Bash on Windows, paths are given to R and to claude as C:/... (cygpath -m), which bash
+# understands too; elsewhere they stay as they are
+winpath() { if command -v cygpath >/dev/null 2>&1; then cygpath -m "$1"; else echo "$1"; fi; }
+HERE=$(winpath "$(cd "$(dirname "$0")" && pwd)")
+ROOT=$(winpath "$(cd "$HERE/../.." && pwd)")
 FX=$HERE/fixtures
-OUT=${MVP_AGENT_OUT:-${TMPDIR:-/tmp}/mvp-agent-runs/$(date +%Y%m%d-%H%M)}
+mkdir -p "${MVP_AGENT_OUT:-${TMPDIR:-/tmp}/mvp-agent-runs}"
+OUT=$(winpath "${MVP_AGENT_OUT:-${TMPDIR:-/tmp}/mvp-agent-runs/$(date +%Y%m%d-%H%M)}")
 ALL="tmdd nonmem paper times compare cpp rxode2 nmctl nm2rx skill repo"
 SCENARIOS=${*:-$ALL}
 
 command -v claude >/dev/null || { echo "The claude CLI is not installed." >&2; exit 1; }
+command -v Rscript >/dev/null || {
+  echo "Rscript is not on the PATH (in Git Bash: export PATH=\"/c/Program Files/R/R-<version>/bin:\$PATH\")." >&2; exit 1; }
 if [ -z "${ANTHROPIC_API_KEY:-}" ] && ! claude auth status >/dev/null 2>&1; then
   echo "The claude CLI is not signed in: run 'claude auth login' or set ANTHROPIC_API_KEY." >&2; exit 1
 fi
