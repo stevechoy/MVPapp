@@ -26,7 +26,8 @@
 - Plots ([\#44](https://github.com/stevechoy/MVPapp/issues/44)): the
   smoother on the Data Exploration page no longer prints
   “`geom_smooth()` using method = …” each time it is drawn (same curve
-  as before); individual plots with a text Y-axis and dose bars no
+  as before; ‘mgcv’, which ggplot2 uses for 1000 points or more, is now
+  in Suggests); individual plots with a text Y-axis and dose bars no
   longer fail with “Discrete value supplied to a continuous scale” (the
   dose bars are left out, with a note), and a dose column with text such
   as “.” no longer warns “NAs introduced by coercion”; in the parameter
