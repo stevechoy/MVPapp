@@ -86,8 +86,9 @@ place on Windows and macOS).</p></dd>
 
 <dt id="arg-test">test<a class="anchor" aria-label="anchor" href="#arg-test"></a></dt>
 <dd><p>If <code>TRUE</code>, start the server as Claude would (same command and
-settings, in a new R process) and check that it answers. Reports success,
-or what R printed, e.g. a missing package. Takes a few seconds.</p></dd>
+settings, in a new R process), check that it answers and that it can
+compile a model. Reports success, or what went wrong, e.g. a missing
+package or no working C++ compiler. Takes up to a minute.</p></dd>
 
 </dl></div>
     <div class="section level2">

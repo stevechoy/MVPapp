@@ -489,8 +489,8 @@ made listed for you. Setup is simple:
   computer (e.g. Claude Code or Codex) only needs the skill; in Claude
   Code, install the MVPapp plugin (marketplace `stevechoy/MVPapp`),
   which includes it. For Claude Desktop chats, install the optional
-  packages (`install.packages(c("mcptools", "ellmer"))`), quit Claude
-  Desktop fully, run
+  packages (`install.packages(c("mcptools", "ellmer", "callr"))`), quit
+  Claude Desktop fully, run
   `MVPapp::mvp_mcp_config(install = TRUE, test = TRUE)` (with MVPapp
   1.1.0, leave out `test = TRUE`) and open it again. Results can be
   opened in the app.

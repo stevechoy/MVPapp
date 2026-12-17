@@ -41,9 +41,9 @@ mvp_mcp_config(
 - test:
 
   If `TRUE`, start the server as Claude would (same command and
-  settings, in a new R process) and check that it answers. Reports
-  success, or what R printed, e.g. a missing package. Takes a few
-  seconds.
+  settings, in a new R process), check that it answers and that it can
+  compile a model. Reports success, or what went wrong, e.g. a missing
+  package or no working C++ compiler. Takes up to a minute.
 
 ## Value
 

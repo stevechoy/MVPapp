@@ -2,6 +2,15 @@
 
 ## MVPapp (development version)
 
+- MCP on Windows: loading a model through the MCP tools hung (or failed
+  with “stderr could not be recovered”), because the server could not
+  start the compiler while it waits for Claude’s messages. On Windows,
+  the server now runs anything that starts another program (compiling
+  models, opening the app, checking rxode2 code) in a helper R session;
+  it needs the ‘callr’ package, now in Suggests. The setup self-test
+  (`mvp_mcp_config(test = TRUE)`) also compiles a model, and a failed
+  compile shows the compiler’s own message
+  ([\#95](https://github.com/stevechoy/MVPapp/issues/95)).
 - MCP setup is more robust
   ([\#93](https://github.com/stevechoy/MVPapp/issues/93)):
   [`mvp_mcp_config()`](https://stevechoy.github.io/MVPapp/reference/mvp_mcp_config.md)

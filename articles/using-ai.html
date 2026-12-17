@@ -246,10 +246,10 @@ your computer, or if you prefer the assistant to be limited to MVPapp’s
 own tools, connect it through the Model Context Protocol (MCP):</p>
 <ol style="list-style-type: decimal">
 <li>
-<p>In R, install the two optional packages the tools need (without
-them the connection fails to start):</p>
+<p>In R, install the optional packages the tools need (without them
+the connection fails to start):</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"mcptools"</span>, <span class="st">"ellmer"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"mcptools"</span>, <span class="st">"ellmer"</span>, <span class="st">"callr"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 </li>
 <li><p><strong>Quit Claude Desktop completely</strong> (from the system
 tray on Windows, or <strong>Claude &gt; Quit</strong> on macOS; closing
@@ -262,9 +262,10 @@ file.</p></li>
 <p>It adds MVPapp to Claude Desktop’s settings, with the full path to
 <code>Rscript</code> and your R package libraries (the previous settings
 file is kept with <code>.bak</code> added to its name). Then it starts
-the server once, as Claude Desktop will, and prints “OK” or what went
-wrong (e.g. a missing package). With MVPapp 1.1.0, leave out
-<code>test = TRUE</code>: the test is new in 1.1.1.</p>
+the server once, as Claude Desktop will, has it compile a model, and
+prints “OK” or what went wrong (e.g. a missing package or no working C++
+compiler). With MVPapp 1.1.0, leave out <code>test = TRUE</code>: the
+test is new in 1.1.1.</p>
 </li>
 <li><p>Open Claude Desktop again, and ask “Use MVP to list the model
 templates”.</p></li>
