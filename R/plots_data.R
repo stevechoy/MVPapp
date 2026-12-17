@@ -200,8 +200,12 @@ do_data_page_plot <- function(nmd,
     # that it does not print "`geom_smooth()` using method = ..." each time the plot is drawn (#44)
     group_cols <- intersect(c(if (has_facet) facet_name, col$color_by), names(nmd))
     n_group <- if (length(group_cols)) max(table(interaction(nmd[group_cols], drop = TRUE))) else nrow(nmd)
+    # (a GAM needs mgcv; without it ggplot2 falls back to a straight line, as here, but with a message)
     a <- a + if (n_group < 1000) {
       ggplot2::stat_smooth(ggplot2::aes(group = NULL), method = "loess", formula = y ~ x, se = FALSE,
+                           linetype = "dashed")
+    } else if (!requireNamespace("mgcv", quietly = TRUE)) {
+      ggplot2::stat_smooth(ggplot2::aes(group = NULL), method = "lm", formula = y ~ x, se = FALSE,
                            linetype = "dashed")
     } else {
       ggplot2::stat_smooth(ggplot2::aes(group = NULL), method = "gam", formula = y ~ s(x, bs = "cs"),
