@@ -157,6 +157,27 @@ The MVPapp plugin holds only the skill (since MVPapp 1.1.1): it does not start t
 For other assistants that support MCP (e.g. OpenAI Codex, Gemini CLI, Cursor), see "Technical
 details" at the end.
 
+### Updating to a new version
+
+The skill and the plugin are updated on GitHub between releases of the R package. To get the
+latest one:
+
+- **A skill you uploaded** (`mvpapp-skill.zip`): delete the old one first (in Claude, open it
+  under **Customize > Skills**, turn off its switch, then **... > Delete**), then upload the new
+  ZIP. Two copies would leave the assistant reading an outdated one.
+- **The plugin, in the Claude app:** the app keeps a copy of the marketplace, so refresh it:
+  **Update** next to the MVPapp marketplace on the **Plugins** page, or, if there is no
+  **Update**, remove the marketplace and add `stevechoy/MVPapp` again. The plugin's page shows
+  its version.
+- **The plugin, in Claude Code:** `claude plugin marketplace update mvpapp`, then
+  `claude plugin update mvpapp@mvpapp`, and restart Claude Code.
+- **The R package**, for the MCP tools and the R route: `install.packages("MVPapp")`, or
+  `pak::pak("stevechoy/MVPapp")` for the version on GitHub. After updating MVPapp, quit and
+  reopen Claude Desktop so that it starts the new version.
+
+A sandbox (code execution in a chat app) installs the current MVPapp in each new conversation,
+so it needs no updating.
+
 ## Example requests
 
 Start your request with "Use MVP" (or "Use MVPapp": the assistant knows both names) so it

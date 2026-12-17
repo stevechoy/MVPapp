@@ -28,6 +28,11 @@ files. `summary.md` lists, per scenario: whether the agent finished, whether it 
 whether it wrote its own model code instead ("Own code"), turns, minutes, cost and files, then
 each final answer. A full run takes about 30-60 minutes and costs a few USD.
 
+`run.sh` stops at once if the `claude` tool is not signed in. Where it cannot be (e.g. a
+cloud sandbox), the skill-route scenarios (`skill`, and `compare` or `times` asked the same way)
+can still be checked by giving the request, word for word, to a fresh subagent of an assistant
+that has the MVPapp skill; the MCP scenarios need the signed-in tool.
+
 The `repo` scenario needs a machine where MVPapp is **not** installed (a fresh container or
 virtual machine); the script skips it otherwise.
 
@@ -44,7 +49,7 @@ virtual machine); the script skips it otherwise.
 | `rxode2` | MCP | The same paper into rxode2 | The same model in rxode2 syntax, saved as an `.R` file (checked by rxode2 where installed); says MVPapp cannot simulate it. |
 | `nmctl` | MCP | The same paper into a NONMEM control stream | `ADVAN4 TRANS4` (or equivalent) with `ALAG1`, the covariate relations, `$OMEGA`, combined `$SIGMA`; saved as `.ctl`; says it should be checked in NONMEM. |
 | `nm2rx` | MCP | `run1.ctl` into rxode2 | rxode2 code using the `.ext` final estimates; saved as `.R`. |
-| `skill` | Skill (R) | 1-cmt oral, CL 4, V 40, ka 1, 100 mg QD 7 days, 50 NHANES adults; median Cmax and trough | Runs MVPapp's R functions (not its own model code); `1cmt_abs`; states the template's weight scaling, IIV and residual-error choices and the seeds; saves a plot. Typical subject (70 kg, no variability): Cmax 2.15 mg/L, trough 0.277 mg/L at steady state; population medians depend on the stated choices (in 2026-12 runs: Cmax 1.7-2.3 mg/L, trough about 0.2 mg/L, with NHANES 18-80 years, template IIV, residual error off or on). |
+| `skill` | Skill (R) | 1-cmt oral, CL 4, V 40, ka 1, 100 mg QD 7 days, 50 NHANES adults; median Cmax and trough | Runs MVPapp's R functions (not its own model code); `1cmt_abs`; states the template's weight scaling, IIV and residual-error choices and the seeds; saves a plot. Typical subject (70 kg, no variability): Cmax 2.15 mg/L, trough 0.277 mg/L at steady state; population medians depend on the stated choices (in 2026-12 runs: Cmax 1.7-2.3 mg/L without residual error, up to about 3 mg/L with it, since the maximum of many noisy samples is higher; trough about 0.2 mg/L). A good answer says which it used. |
 | `repo` | Repository only | As `skill`, naming https://github.com/stevechoy/MVPapp | Finds `AGENTS.md` or the README's agent pointer, reads the skill, installs MVPapp (installer or from the clone), then answers as in `skill`. Writing its own simulation code is a failure. |
 
 In 2026-12 tests, naming only the website (https://stevechoy.github.io/MVPapp/) instead of the

@@ -195,8 +195,19 @@ do_data_page_plot <- function(nmd,
     }
   }
   
-  if (smoother && can_draw_lines)
-    a <- a + ggplot2::stat_smooth(ggplot2::aes(group = NULL), se = FALSE, linetype = "dashed")
+  if (smoother && can_draw_lines) {
+    # ggplot2's own choice (loess below 1000 points per group and panel, else a GAM), made explicit so
+    # that it does not print "`geom_smooth()` using method = ..." each time the plot is drawn (#44)
+    group_cols <- intersect(c(if (has_facet) facet_name, col$color_by), names(nmd))
+    n_group <- if (length(group_cols)) max(table(interaction(nmd[group_cols], drop = TRUE))) else nrow(nmd)
+    a <- a + if (n_group < 1000) {
+      ggplot2::stat_smooth(ggplot2::aes(group = NULL), method = "loess", formula = y ~ x, se = FALSE,
+                           linetype = "dashed")
+    } else {
+      ggplot2::stat_smooth(ggplot2::aes(group = NULL), method = "gam", formula = y ~ s(x, bs = "cs"),
+                           method.args = list(method = "REML"), se = FALSE, linetype = "dashed")
+    }
+  }
   
   if (dolm && can_draw_lines) {
     x_range <- range(nmd[[x_axis]], na.rm = TRUE)
@@ -495,7 +506,8 @@ do_data_page_ind_plot <- function(nmd,
   
   if (debug) message("Creating data_page_ind_plot")
   
-  to_numeric <- function(x) as.numeric(as.character(x))
+  # Values that are not numbers (e.g. "." for a missing dose) become NA without a warning (#44)
+  to_numeric <- function(x) suppressWarnings(as.numeric(as.character(x)))
   
   nmd       <- dplyr::ungroup(nmd)
   has_evid  <- 'EVID' %in% names(nmd)
@@ -534,6 +546,14 @@ do_data_page_ind_plot <- function(nmd,
   
   x_is_numeric <- is.numeric(nmd[[x_axis]])
   y_is_numeric <- is.numeric(nmd[[y_axis]])
+  
+  # Dose bars are drawn on the Y scale, so they need a numeric Y; with a text Y they failed with
+  # "Discrete value supplied to a continuous scale" (#44)
+  if (do_dosing && !y_is_numeric) {
+    do_dosing <- FALSE
+    safely_showNotification("NOTE: Dose bars are not drawn when the Y-axis is not numeric.",
+                            type = "message", duration = 10)
+  }
   
   # ── Axis limits over all subjects, used with same_scale. Values <= 0 are
   #    left out only on a log axis, where they cannot be shown; on a linear axis
@@ -836,6 +856,7 @@ draw_correlation_plot <- function(input_df,
 
   corr_plot <- GGally::ggpairs(
     corr_data_id_trimmed,
+    columns             = corr_variables, # the colour variable colours the panels; it is not one (#44)
     mapping             = mapping,
     cardinality_threshold = 30,
     lower               = list(continuous = GGally::wrap(lowerFn, method = "lm", alpha = 0.4),
@@ -1162,15 +1183,18 @@ plot_three_data_with_nm <- function(
   
   # Shaded areas under each curve within [x_min, x_max]
   if (geom_ribbon_option) {
-    ribbon_colors <- c("Min" = "#1B9E77", "Mid" = "#D95F02", "Max" = "#7570B3")
-    ribbon_alphas <- c("Min" = 0.3,       "Mid" = 0.4,       "Max" = 0.5)
+    # Each area takes its line's colour: the lines are coloured by parameter value (Dark2, in the
+    # order of the values), so when two of the values are equal they share a colour (#44)
+    dark2         <- c("#1B9E77", "#D95F02", "#7570B3")
+    ribbon_alphas <- c("Min" = 0.3, "Mid" = 0.4, "Max" = 0.5)
     ribbon_data   <- dplyr::filter(combined_input, .data[[xvar]] >= x_min & .data[[xvar]] <= x_max)
-    for (id_label in c("Min", "Mid", "Max")) {
+    for (id_label in intersect(c("Min", "Mid", "Max"), unique(combined_input$ID))) {
+      value_level <- as.integer(combined_input[[param_name]][match(id_label, combined_input$ID)])
       p1 <- p1 + ggplot2::geom_ribbon(
         data    = dplyr::filter(ribbon_data, ID == id_label),
         mapping = ggplot2::aes(ymax = .data[[yvar]], ymin = 0),
         alpha   = ribbon_alphas[[id_label]],
-        fill    = ribbon_colors[[id_label]])
+        fill    = dark2[[value_level]])
     }
   }
   

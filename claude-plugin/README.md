@@ -25,6 +25,13 @@ description can make the assistant read an outdated one):
   MVPapp in R on your computer (MVPapp 1.1.0 or later and a C++ compiler,
   Rtools on Windows).
 
+**Updating**: delete an uploaded skill before uploading the new ZIP; for the
+plugin, refresh the marketplace (Update next to it on the Plugins page, or
+remove it and add `stevechoy/MVPapp` again; in Claude Code,
+`claude plugin marketplace update mvpapp`, then
+`claude plugin update mvpapp@mvpapp`). See "Updating to a new version" in the
+article "Using MVPapp with AI".
+
 **Sites the skill needs** (for an organisation's network allowlist): see
 "If your organisation manages the app" in the article "Using MVPapp with AI".
 

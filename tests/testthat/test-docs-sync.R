@@ -43,6 +43,19 @@ test_that("the docs say to install the skill or the plugin, not both", {
   }
 })
 
+test_that("the docs give both ways to upload the skill and say how to update it", {
+  skip_if_not(has_source, "not run from the source tree")
+  for (f in c("README.Rmd", "README.md", "vignettes/using-ai.Rmd", "claude-plugin/README.md")) {
+    expect_mentions(f, "Customize > Skills")
+    expect_mentions(f, "Plugins > Add > Upload plugin")
+    expect_mentions(f, "Updating to a new version")
+  }
+  for (f in c("vignettes/using-ai.Rmd", "claude-plugin/README.md")) {
+    expect_mentions(f, "claude plugin marketplace update mvpapp")
+    expect_mentions(f, "claude plugin update mvpapp@mvpapp")
+  }
+})
+
 test_that("the paste-in paragraph and the no-skill advice are the same everywhere", {
   skip_if_not(has_source, "not run from the source tree")
   files <- c("README.Rmd", "vignettes/using-ai.Rmd", "claude-plugin/README.md")

@@ -16,6 +16,9 @@ ALL="tmdd nonmem paper times compare cpp rxode2 nmctl nm2rx skill repo"
 SCENARIOS=${*:-$ALL}
 
 command -v claude >/dev/null || { echo "The claude CLI is not installed." >&2; exit 1; }
+if [ -z "${ANTHROPIC_API_KEY:-}" ] && ! claude auth status >/dev/null 2>&1; then
+  echo "The claude CLI is not signed in: run 'claude auth login' or set ANTHROPIC_API_KEY." >&2; exit 1
+fi
 mkdir -p "$OUT"
 echo "Runs go to $OUT"
 

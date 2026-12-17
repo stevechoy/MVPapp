@@ -31,7 +31,8 @@ summarise_run <- function(d) {
   own_code <- grepl("mcode\\(|mread\\(|deSolve|\\$ODE", code) && !grepl("mvp_model\\(", code)
   list(
     scenario = sc,
-    outcome = res$subtype %||% "no result",
+    outcome = if (isTRUE(res$is_error)) paste("error:", substr(res$result %||% "", 1, 60))
+              else res$subtype %||% "no result",
     turns = res$num_turns %||% NA,
     minutes = round((res$duration_ms %||% NA) / 60000, 1),
     cost = round(res$total_cost_usd %||% NA, 2),
