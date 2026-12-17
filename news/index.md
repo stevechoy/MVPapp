@@ -9,8 +9,10 @@
   models, opening the app, checking rxode2 code) in a helper R session;
   it needs the ‘callr’ package, now in Suggests. The setup self-test
   (`mvp_mcp_config(test = TRUE)`) also compiles a model, and a failed
-  compile shows the compiler’s own message
-  ([\#95](https://github.com/stevechoy/MVPapp/issues/95)).
+  compile shows the compiler’s own message. The server also no longer
+  presents itself as an RStudio console when started from RStudio’s
+  terminal: on Windows, a plot that printed a warning then never
+  finished ([\#95](https://github.com/stevechoy/MVPapp/issues/95)).
 - MCP setup is more robust
   ([\#93](https://github.com/stevechoy/MVPapp/issues/93)):
   [`mvp_mcp_config()`](https://stevechoy.github.io/MVPapp/reference/mvp_mcp_config.md)
@@ -45,6 +47,8 @@
   longer adds the “Color by” variable as an extra panel.
 - The article “Using MVPapp with AI” explains how to update the skill,
   the plugin and the R package (“Updating to a new version”).
+- The `2cmt_tmdd` template no longer labels the peripheral volume `TVV2`
+  “Not used”: the model uses it.
 - Static plots now also get their watermark when the app is run without
   installing MVPapp (`shiny::runGitHub(..., subdir = "inst/shiny")`)
   ([\#82](https://github.com/stevechoy/MVPapp/issues/82)).
