@@ -150,21 +150,31 @@ compiler_errors <- function(stderr) {
 # mrgsolve::mcode() that reports compiler errors and mrgsolve's warnings (e.g. an
 # unknown block) in its error message / as warnings
 compile_model_code <- function(name, code, quiet = TRUE) {
-  warns <- character(0)
-  res <- withCallingHandlers(
-    tryCatch(mrgsolve::mcode(name, code, quiet = quiet, recover = TRUE), error = function(e) e),
-    warning = function(w) {
-      warns <<- c(warns, conditionMessage(w))
-      invokeRestart("muffleWarning")
-    },
-    message = function(m) if (quiet) invokeRestart("muffleMessage"))
+  # compiled in the MCP server's helper session on Windows (see helper_start()), then loaded here
+  built <- in_helper(function(name, code, quiet, soloc) {
+    warns <- character(0)
+    res <- withCallingHandlers(
+      tryCatch(mrgsolve::mcode(name, code, quiet = quiet, recover = TRUE, soloc = soloc), error = function(e) e),
+      warning = function(w) {
+        warns <<- c(warns, conditionMessage(w))
+        invokeRestart("muffleWarning")
+      },
+      message = function(m) if (quiet) invokeRestart("muffleMessage"))
+    list(res = res, warns = warns)
+  }, list(name = name, code = code, quiet = quiet, soloc = getOption("mrgsolve.soloc", tempdir())))
+  res   <- built$res
+  warns <- built$warns
+  if (!is.null(.mvp_state$helper) && mrgsolve::is.mrgmod(res)) mrgsolve::loadso(res)
   if (inherits(res, "error")) {
     stop(structure(class = c("mvp_compile_error", "error", "condition"),
                    list(message = paste0("The model did not compile: ", conditionMessage(res)),
                         call = NULL, details = conditionMessage(res))))
   }
   if (!mrgsolve::is.mrgmod(res)) {
-    details <- compiler_errors(res$out$stderr)
+    # mrgsolve puts a placeholder in stderr when the build wrote nothing there: then stdout says why
+    stderr  <- res$out$stderr[!grepl("could not be recovered", res$out$stderr, fixed = TRUE)]
+    details <- compiler_errors(c(stderr, if (!length(stderr)) res$out$stdout[!grepl("could not be recovered",
+                                                                                      res$out$stdout, fixed = TRUE)]))
     stop(structure(class = c("mvp_compile_error", "error", "condition"),
                    list(message = paste0("The model did not compile:\n", details), call = NULL, details = details)))
   }
@@ -261,9 +271,12 @@ check_translation <- function(code, target) {
   }))
   if (!length(defs)) return(list(ok = FALSE, errors = "no model function (function() { ini(...); model(...) }) found"))
   fun <- eval(defs[[length(defs)]], envir = new.env(parent = globalenv()))
-  res <- tryCatch(suppressMessages(rxode2::rxode2(fun)), error = function(e) e)
-  if (inherits(res, "error")) {
-    return(list(ok = FALSE, errors = paste("rxode2 did not accept it:", conditionMessage(res))))
+  problem <- in_helper(function(fun) {   # rxode2 compiles the model: in the MCP server's helper on Windows
+    res <- tryCatch(suppressMessages(rxode2::rxode2(fun)), error = function(e) e)
+    if (inherits(res, "error")) conditionMessage(res) else NULL
+  }, list(fun = fun))
+  if (!is.null(problem)) {
+    return(list(ok = FALSE, errors = paste("rxode2 did not accept it:", problem)))
   }
   list(ok = TRUE, checked = "rxode2 read the model without errors")
 }

@@ -10,7 +10,8 @@
 set -u
 # In Git Bash on Windows, paths are given to R and to claude as C:/... (cygpath -m), which bash
 # understands too; elsewhere they stay as they are
-winpath() { if command -v cygpath >/dev/null 2>&1; then cygpath -m "$1"; else echo "$1"; fi; }
+# (long names: Claude Code asks for permission to read paths with 8.3 short names such as STEVEC~1)
+winpath() { if command -v cygpath >/dev/null 2>&1; then cygpath -m -l "$1"; else echo "$1"; fi; }
 HERE=$(winpath "$(cd "$(dirname "$0")" && pwd)")
 ROOT=$(winpath "$(cd "$HERE/../.." && pwd)")
 FX=$HERE/fixtures
@@ -18,6 +19,7 @@ mkdir -p "${MVP_AGENT_OUT:-${TMPDIR:-/tmp}/mvp-agent-runs}"
 OUT=$(winpath "${MVP_AGENT_OUT:-${TMPDIR:-/tmp}/mvp-agent-runs/$(date +%Y%m%d-%H%M)}")
 ALL="tmdd nonmem paper times compare cpp rxode2 nmctl nm2rx skill repo"
 SCENARIOS=${*:-$ALL}
+trap 'echo; echo "Stopped."; exit 130' INT   # one Ctrl+C stops the whole run, not just one scenario
 
 command -v claude >/dev/null || { echo "The claude CLI is not installed." >&2; exit 1; }
 command -v Rscript >/dev/null || {

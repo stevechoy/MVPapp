@@ -1233,13 +1233,48 @@ guide_text <- function(topic = "guide") {
 #' @rdname mvp_mcp_tools
 #' @export
 mvp_mcp_server <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts_path = NULL, max_retries = 3, ...) {
-  rlang::check_installed(c("mcptools", "ellmer"), reason = "to run the MCP server.")
+  rlang::check_installed(c("mcptools", "ellmer", if (.Platform$OS.type == "windows") "callr"),
+                         reason = "to run the MCP server.")
   args <- list(tools = mvp_mcp_tools(output_dir, prompts_path = prompts_path, max_retries = max_retries), ...)
   # serve only MVPapp's tools (older mcptools versions have no `session_tools`)
   if ("session_tools" %in% names(formals(mcptools::mcp_server)) && is.null(args$session_tools)) {
     args$session_tools <- FALSE
   }
+  helper_start()   # before the server starts reading its input (see helper_start())
+  on.exit(helper_stop(), add = TRUE)
   do.call(mcptools::mcp_server, args)
+}
+
+#-------------------------------------------------------------------------------
+# A helper R session for starting other programs (Windows)
+#-------------------------------------------------------------------------------
+# On Windows, a program started from inside the MCP server hangs, or fails without any output: mcptools
+# reads the server's input in a background thread, and while that read is waiting, Windows cannot hand the
+# input on to a new process. Compiling a model starts the compiler, so every model load hung there. The
+# server therefore starts a helper R session before it begins reading, and anything that starts another
+# program (compiling a model, opening the app, checking rxode2 code) runs in that session (#95).
+
+helper_start <- function() {
+  if (.Platform$OS.type != "windows" || !requireNamespace("callr", quietly = TRUE)) return(invisible(FALSE))
+  .mvp_state$helper <- tryCatch(callr::r_session$new(wait = TRUE), error = function(e) NULL)
+  invisible(!is.null(.mvp_state$helper))
+}
+
+helper_stop <- function() {
+  if (!is.null(.mvp_state$helper)) try(.mvp_state$helper$close(), silent = TRUE)
+  .mvp_state$helper <- NULL
+}
+
+# fun(args) in the helper session when there is one, else here. `fun` must be self-contained (callr runs it
+# with the global environment): only base R and pkg::fun() calls.
+in_helper <- function(fun, args = list()) {
+  helper <- .mvp_state$helper
+  if (is.null(helper)) return(do.call(fun, args))
+  if (!helper$is_alive()) {
+    stop("MVPapp's helper R session has stopped, so this tool cannot run. Restart the assistant app.",
+         call. = FALSE)
+  }
+  helper$run(fun, args)
 }
 
 #' Set up MVPapp's MCP server in Claude
@@ -1260,8 +1295,9 @@ mvp_mcp_server <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts
 #' @param config_file Claude Desktop's configuration file (default: its usual
 #'   place on Windows and macOS).
 #' @param test If `TRUE`, start the server as Claude would (same command and
-#'   settings, in a new R process) and check that it answers. Reports success,
-#'   or what R printed, e.g. a missing package. Takes a few seconds.
+#'   settings, in a new R process), check that it answers and that it can
+#'   compile a model. Reports success, or what went wrong, e.g. a missing
+#'   package or no working C++ compiler. Takes up to a minute.
 #'
 #' @details The server is started with `Rscript --no-init-file`, so that
 #'   anything your `.Rprofile` prints cannot break the connection, and with
@@ -1314,7 +1350,8 @@ mvp_mcp_config <- function(output_dir = NULL, install = FALSE, config_file = NUL
   cat("Output folder:\n  ", out_dir, "\n\n", sep = "")
   cat("Claude Desktop (", config_file %||% "claude_desktop_config.json", "):\n", desktop_json, "\n\n", sep = "")
   cat("Claude Code (in a terminal):\n  ", claude_code, "\n", sep = "")
-  missing <- c("mcptools", "ellmer")[!vapply(c("mcptools", "ellmer"), requireNamespace, logical(1), quietly = TRUE)]
+  needed  <- c("mcptools", "ellmer", if (.Platform$OS.type == "windows") "callr")
+  missing <- needed[!vapply(needed, requireNamespace, logical(1), quietly = TRUE)]
   if (length(missing)) {
     cat("\nThe server needs ", paste(missing, collapse = " and "), ": install.packages(c(",
         paste0('"', missing, '"', collapse = ", "), "))\n", sep = "")
@@ -1382,7 +1419,7 @@ server_libs <- function() {
 # standard output: anything else there (e.g. from .Rprofile) breaks the connection.
 # With processx, the server's input stays open until it answers (as with Claude); without
 # it, the messages come from a file, and the server may stop at its end before answering.
-mcp_self_test <- function(rscript, args, env = NULL, timeout = 120) {
+mcp_self_test <- function(rscript, args, env = NULL, timeout = 120, compile = TRUE) {
   cat("\nTesting: starting the server as Claude would...\n")
   msgs <- c(paste0('{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18",',
                    '"capabilities":{},"clientInfo":{"name":"mvp_mcp_config","version":"', mvp_version(), '"}}}'),
@@ -1391,6 +1428,7 @@ mcp_self_test <- function(rscript, args, env = NULL, timeout = 120) {
   err_file <- tempfile()
   on.exit(unlink(err_file), add = TRUE)
   answered <- function(x) any(grepl('"id":1,"result"', x, fixed = TRUE) & grepl("serverInfo", x, fixed = TRUE))
+  compiled <- NA   # not tested (without processx, or when the server did not start)
   start <- Sys.time()
   if (requireNamespace("processx", quietly = TRUE)) {
     # a temporary folder of its own: Rscript leaves files there when the server is stopped (Windows)
@@ -1416,6 +1454,20 @@ mcp_self_test <- function(rscript, args, env = NULL, timeout = 120) {
                difftime(Sys.time(), t2, units = "secs") < 30) {
           p$poll_io(1000)
           out <- c(out, p$read_output_lines())
+        }
+        # and a model: compiling starts the compiler, which hung inside the server on Windows (#95)
+        if (compile && any(grepl('"id":2,', out, fixed = TRUE))) {
+          p$write_input(paste0('{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"mvp_load_model",',
+                               '"arguments":{"template":"1cmt"}}}\n'))
+          t3 <- Sys.time()
+          while (!any(grepl('"id":3,', out, fixed = TRUE)) && p$is_alive() &&
+                 difftime(Sys.time(), t3, units = "secs") < 120) {
+            p$poll_io(1000)
+            out <- c(out, p$read_output_lines())
+          }
+          compiled <- any(grepl('"id":3,', out, fixed = TRUE) & grepl("compiled from template", out, fixed = TRUE))
+          compile_secs <- round(as.numeric(difftime(Sys.time(), t3, units = "secs")), 1)
+          compile_answer <- grep('"id":3,', out, value = TRUE, fixed = TRUE)
         }
       } else if (!p$is_alive()) {
         out <- c(out, p$read_all_output_lines())
@@ -1443,9 +1495,18 @@ mcp_self_test <- function(rscript, args, env = NULL, timeout = 120) {
   ok    <- answered(out)
   noise <- out[!grepl("^\\s*\\{", out) & nzchar(trimws(out))]
   n_tools <- lengths(regmatches(out, gregexpr('"inputSchema"', out, fixed = TRUE)))
-  if (ok && !length(noise)) {
+  if (ok && !length(noise) && isFALSE(compiled)) {
+    cat("PROBLEM: the server started, with ", sum(n_tools), " tools, but could not compile a model",
+        if (length(compile_answer)) ":\n" else paste0(" (no answer after ", compile_secs, " s).\n"), sep = "")
+    if (length(compile_answer)) {
+      txt <- tryCatch(jsonlite::fromJSON(compile_answer[1])$result$content$text, error = function(e) compile_answer[1])
+      cat(paste0("  ", utils::head(strsplit(paste(txt, collapse = "\n"), "\n")[[1]], 12), "\n"), sep = "")
+    }
+    cat("Check that the C++ compiler works (Rtools on Windows): pkgbuild::check_build_tools(debug = TRUE).\n")
+  } else if (ok && !length(noise)) {
     cat("OK: the server started and answered in ", secs, " s",
-        if (sum(n_tools)) paste0(", with ", sum(n_tools), " tools"), ".\n", sep = "")
+        if (sum(n_tools)) paste0(", with ", sum(n_tools), " tools"),
+        if (isTRUE(compiled)) paste0(", and compiled a model in ", compile_secs, " s"), ".\n", sep = "")
   } else if (ok) {
     cat("PROBLEM: the server answered, but R also printed this to standard output, which breaks the connection:\n",
         paste0("  ", utils::head(noise, 10), "\n"), sep = "")
@@ -1456,7 +1517,7 @@ mcp_self_test <- function(rscript, args, env = NULL, timeout = 120) {
       cat("If R printed no error, install the processx package and test again (a more reliable test).\n")
     }
   }
-  invisible(ok && !length(noise))
+  invisible(ok && !length(noise) && !isFALSE(compiled))
 }
 
 claude_desktop_config_path <- function() {

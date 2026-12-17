@@ -1,5 +1,6 @@
 # MVPapp (development version)
 
+* MCP on Windows: loading a model through the MCP tools hung (or failed with "stderr could not be recovered"), because the server could not start the compiler while it waits for Claude's messages. On Windows, the server now runs anything that starts another program (compiling models, opening the app, checking rxode2 code) in a helper R session; it needs the 'callr' package, now in Suggests. The setup self-test (`mvp_mcp_config(test = TRUE)`) also compiles a model, and a failed compile shows the compiler's own message (#95).
 * MCP setup is more robust (#93): `mvp_mcp_config()` starts the server with `--no-init-file` and this session's package libraries, writes full paths (on Windows, `~` is the user folder, not Documents), and `test = TRUE` checks that the server starts as Claude would start it.
 * The Claude plugin now holds only the skill: its MCP server needed settings the Claude app cannot supply, and R on the computer. Set up the MCP server with `mvp_mcp_config(install = TRUE)` (#93, #94).
 * MCP tools: `mvp_population` samples a virtual population and saves it as a CSV without a simulation (#90); `mvp_simulate` takes `sigma` (residual error) and reports the variability used (#91); `model_duration` and `model_rate` for infusions set in the model code, and `weight_based` for `mvp_sensitivity` and `mvp_batch` (#92).

@@ -82,3 +82,33 @@ test_that("the correlation plot's colour variable is not drawn as an extra panel
   expect_equal(p$xAxisLabels, c("WT", "AGE"))
   expect_equal(mvp_corr_plot(d, c("WT", "AGE", "SEX"), color = "SEX")$xAxisLabels, c("WT", "AGE", "SEX"))
 })
+
+# ---- #95: the MCP server's helper session (Windows) ----------------------------------------------
+
+test_that("models compile in the helper session and run here (#95)", {
+  skip_on_cran()
+  skip_if_not_installed("callr")
+  # the server starts the helper only on Windows: start it here to test the same path
+  .mvp_state <- MVPapp:::.mvp_state
+  .mvp_state$helper <- callr::r_session$new(wait = TRUE)
+  on.exit(MVPapp:::helper_stop(), add = TRUE)
+  helper_pid <- .mvp_state$helper$get_pid()
+  mod <- mvp_model(code = paste0("$PARAM CL = 2, V = 20\n$CMT CENT\n$ODE dxdt_CENT = -CL/V*CENT;\n",
+                                 "$TABLE double CP = CENT/V;\n$CAPTURE CP\n"))
+  expect_true(mrgsolve::is.mrgmod(mod))
+  sim <- mvp_simulate(mod, dose = mvp_dose(100, cmt = 1), times = mvp_times(end = 24, every = 1))
+  expect_equal(as.data.frame(sim)$CP[as.data.frame(sim)$TIME == 10][1], 5 * exp(-1), tolerance = 1e-4)
+  # a compile error comes back from the helper with its message
+  bad <- tryCatch(mvp_model(code = "$PARAM CL = 2\n$CMT CENT\n$ODE dxdt_CENT = -CL * NOPE;\n"),
+                  mvp_compile_error = function(e) e)
+  expect_s3_class(bad, "mvp_compile_error")
+  expect_match(bad$details, "NOPE")
+  # the helper did the work, and is still the same session
+  expect_equal(.mvp_state$helper$get_pid(), helper_pid)
+  expect_identical(MVPapp:::in_helper(function() Sys.getpid()), helper_pid)
+})
+
+test_that("with no helper, in_helper() runs the function here (#95)", {
+  expect_null(MVPapp:::.mvp_state$helper)
+  expect_identical(MVPapp:::in_helper(function(x) x + Sys.getpid(), list(x = 1)), 1 + Sys.getpid())
+})

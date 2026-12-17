@@ -199,8 +199,9 @@ mvp_open_in_app <- function(x, x2 = NULL, observed = NULL, target = NULL,
   args_txt <- paste(vapply(names(args), function(nm) paste0(nm, " = ", deparse(args[[nm]], width.cutoff = 500L)),
                            character(1)), collapse = ", ")
   rscript <- file.path(R.home("bin"), if (.Platform$OS.type == "windows") "Rscript.exe" else "Rscript")
-  system2(rscript, c("-e", shQuote(paste0("MVPapp::run_mvp(", args_txt, ")"))), wait = FALSE, stdout = FALSE,
-          stderr = FALSE)
+  in_helper(function(rscript, expr) system2(rscript, c("-e", shQuote(expr)), wait = FALSE, stdout = FALSE,
+                                            stderr = FALSE),
+            list(rscript = rscript, expr = paste0("MVPapp::run_mvp(", args_txt, ")")))
   url <- paste0("http://127.0.0.1:", port)
   message("MVPapp is starting at ", url, " (it opens in your browser).")
   invisible(url)
