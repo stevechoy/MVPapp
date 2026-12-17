@@ -112,3 +112,23 @@ test_that("with no helper, in_helper() runs the function here (#95)", {
   expect_null(MVPapp:::.mvp_state$helper)
   expect_identical(MVPapp:::in_helper(function(x) x + Sys.getpid(), list(x = 1)), 1 + Sys.getpid())
 })
+
+test_that("the MCP server does not present itself as an RStudio console (#95)", {
+  old_env <- Sys.getenv(c("RSTUDIO", "RSTUDIO_SESSION_PID"), unset = NA)
+  old_opt <- options(cli.width = NULL, cli.num_colors = NULL, cli.hyperlink = NULL, cli.dynamic = NULL)
+  on.exit({
+    for (n in names(old_env)) if (is.na(old_env[[n]])) Sys.unsetenv(n) else do.call(Sys.setenv, as.list(old_env[n]))
+    options(old_opt)
+  }, add = TRUE)
+  Sys.setenv(RSTUDIO = "1", RSTUDIO_SESSION_PID = "12345")
+  MVPapp:::mcp_server_session()
+  expect_identical(Sys.getenv("RSTUDIO"), "")
+  expect_identical(Sys.getenv("RSTUDIO_SESSION_PID"), "")
+  expect_false(cli:::rstudio$detect()$type %in% c("rstudio_console", "rstudio_terminal"))
+  expect_identical(cli::console_width(), 80L)                 # from the option: no question about the input
+  # and a warning from a log scale that meets zero is formatted and returned
+  w <- tryCatch(ggplot2::ggplot_build(ggplot2::ggplot(data.frame(x = 0:3, y = 0:3), ggplot2::aes(x, y)) +
+                                         ggplot2::geom_line() + ggplot2::scale_y_log10()),
+                warning = function(w) conditionMessage(w))
+  expect_match(w, "infinite", ignore.case = TRUE)
+})

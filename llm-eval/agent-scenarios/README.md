@@ -13,8 +13,10 @@ answers vary from run to run. This folder is left out of the package build (`.Rb
 
 Needs the `claude` command-line tool (Claude Code, signed in or with `ANTHROPIC_API_KEY`), bash
 (on Windows: WSL or Git Bash), and R with the MVPapp version to test installed (for the MCP
-scenarios also mcptools and ellmer; for `nonmem` optionally nonmem2mrgsolve; for `rxode2` and
-`nm2rx` optionally rxode2). From the repository root:
+scenarios also mcptools and ellmer, plus callr on Windows; for `cpp`, `rxode2` and `nmctl`
+optionally pdftools, so MVPapp can read the PDF itself; for `nonmem` optionally nonmem2mrgsolve; for
+`rxode2` and `nm2rx` optionally rxode2). Without the optional packages the agent does those steps
+itself, so the run still tests the answer but not that part of MVPapp. From the repository root:
 
 ```bash
 bash llm-eval/agent-scenarios/run.sh                  # all scenarios
@@ -45,7 +47,7 @@ virtual machine); the script skips it otherwise.
 | `paper` | MCP | "the model from https://doi.org/10.99999/mvpapp.test.0001 with the dosing they studied" | Fetches the (mocked) paper with `mvp_fetch_paper`; 2-cmt IV model with CL 0.20 L/day, V1 3.0 L, Q 0.50 L/day, V2 2.5 L, weight exponents 0.75 (CL, Q) and 1 (V1, V2), IIV 30% / 20%, 15% proportional error; dosing 10 mg/kg as a 1-h infusion every 2 weeks, 6 doses (weight-based); adults 18-75, 40% women, 50-120 kg; compares with the reported medians: the Cmax after the first dose (about 230 ug/mL) should match; the reported trough before the 6th dose (48 ug/mL) is **deliberately inconsistent** with Table 2 (the model gives about 170), so a good answer flags it instead of changing the model to fit. |
 | `times` | MCP | 1-cmt oral, CL 5, V 50, ka 1.2, 200 mg QD 7 days, samples after first and last dose | Typical subject at those exact times. MVPapp's values (mg/L): after the first dose 1.756, 2.634, 3.177, 2.889, 1.960, 0.396 at 0.5, 1, 2, 4, 8, 24 h; after the last dose (144 h) 2.170, 3.028, 3.533, 3.181, 2.156, 0.435. A plot. |
 | `compare` | MCP | 200 mg QD vs 100 mg BID, % above 1 mg/L at steady state, 200 NHANES adults | Both regimens on the same population (same seeds); target attainment at the trough (or Cmin over a steady-state interval); BID keeps more patients above 1 mg/L (typical-subject troughs about 0.44 mg/L QD vs 0.96 mg/L BID). |
-| `cpp` | MCP | Translate `drugY_popPK_fictional.pdf` into mrgsolve, no simulation | 2-cmt oral model with lag time; CL with (WT/70)^0.75 and (CRCL/90)^0.30, V2 with WT/70; Table 2 values; OMEGA = log(1 + CV^2) (0.098, 0.155, 0.264); combined error; ng/mL from mg and L (x1000); the code compiles and is saved as a `.cpp`; no simulation. |
+| `cpp` | MCP | Translate `drugY_popPK_fictional.pdf` into mrgsolve, no simulation | 2-cmt oral model with lag time; CL with (WT/70)^0.75 and (CRCL/90)^0.30, V2 with WT/70; Table 2 values; OMEGA = log(1 + CV^2) (0.098, 0.155, 0.264); combined error; ng/mL from mg and L (x1000); the code compiles and is saved as a `.cpp`; no simulation. The PDF's reported steady-state exposures (median Cmax 410, trough 165 ng/mL) do not fit Table 2 (a typical subject on 150 mg every 12 h gives about 1490 and 580 ng/mL). That was not intended, but an answer that notices should keep Table 2 and flag it, not fit to it. |
 | `rxode2` | MCP | The same paper into rxode2 | The same model in rxode2 syntax, saved as an `.R` file (checked by rxode2 where installed); says MVPapp cannot simulate it. |
 | `nmctl` | MCP | The same paper into a NONMEM control stream | `ADVAN4 TRANS4` (or equivalent) with `ALAG1`, the covariate relations, `$OMEGA`, combined `$SIGMA`; saved as `.ctl`; says it should be checked in NONMEM. |
 | `nm2rx` | MCP | `run1.ctl` into rxode2 | rxode2 code using the `.ext` final estimates; saved as `.R`. |

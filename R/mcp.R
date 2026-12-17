@@ -1240,9 +1240,21 @@ mvp_mcp_server <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts
   if ("session_tools" %in% names(formals(mcptools::mcp_server)) && is.null(args$session_tools)) {
     args$session_tools <- FALSE
   }
+  mcp_server_session()
   helper_start()   # before the server starts reading its input (see helper_start())
   on.exit(helper_stop(), add = TRUE)
   do.call(mcptools::mcp_server, args)
+}
+
+# The server's input is a pipe that mcptools reads in a background thread. On Windows, asking anything
+# about that pipe while the read waits blocks, e.g. isatty(stdin()), which cli calls to size a warning
+# when it believes it runs in RStudio's console (RSTUDIO=1, inherited when Claude Code is started from
+# RStudio's terminal): a plot whose log scale met a zero then never finished (#95). The server is not an
+# RStudio console, so say so, and fix cli's width and colours so that cli never asks.
+mcp_server_session <- function() {
+  Sys.unsetenv(c("RSTUDIO", "RSTUDIO_SESSION_PID", "RSTUDIO_TERM", "RSTUDIO_CHILD_PROCESS_PANE"))
+  options(cli.width = 80, cli.num_colors = 1, cli.hyperlink = FALSE, cli.dynamic = FALSE)
+  invisible(NULL)
 }
 
 #-------------------------------------------------------------------------------

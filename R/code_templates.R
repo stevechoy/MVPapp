@@ -543,7 +543,7 @@ $PARAM @annotated
 // PK parameters;
 TVV     :   3.5      :  Central Volume (L) 
 TVCL    :   0.07     :  Clearance (L/h)
-TVV2    :   7        :  Peripheral Volume (L) Not used
+TVV2    :   7        :  Peripheral Volume (L)
 TVQ     :   0.01     :  Intercompartmental clearance (L/h)
 TVKA    :   0.01     :  Absorption rate constant (1/h) 
 TVF     :   0.7      :  Fraction Relative Bioavailability
