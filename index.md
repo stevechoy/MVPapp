@@ -478,10 +478,12 @@ made listed for you. Setup is simple:
   skill](https://github.com/stevechoy/MVPapp/raw/master/claude-plugin/mvpapp-skill.zip)
   once (in Claude: Customize \> Skills, or Plugins \> Add \> Upload
   plugin in newer versions); the assistant installs and runs MVP in its
-  own workspace. Install the skill or the plugin, not both. The skill
-  uses the open [Agent Skills](https://agentskills.io) format; it needs
-  an app that can run code with internet access, and has been tested
-  with Claude.
+  own workspace. Install the skill or the plugin, not both; to update,
+  see “Updating to a new version” in [Using MVPapp with
+  AI](https://stevechoy.github.io/MVPapp/articles/using-ai.html). The
+  skill uses the open [Agent Skills](https://agentskills.io) format; it
+  needs an app that can run code with internet access, and has been
+  tested with Claude.
 
 - **R on your computer:** an assistant that runs commands on your
   computer (e.g. Claude Code or Codex) only needs the skill; in Claude

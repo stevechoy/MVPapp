@@ -23,6 +23,18 @@
   `model_duration` and `model_rate` for infusions set in the model code,
   and `weight_based` for `mvp_sensitivity` and `mvp_batch`
   ([\#92](https://github.com/stevechoy/MVPapp/issues/92)).
+- Plots ([\#44](https://github.com/stevechoy/MVPapp/issues/44)): the
+  smoother on the Data Exploration page no longer prints
+  “`geom_smooth()` using method = …” each time it is drawn (same curve
+  as before); individual plots with a text Y-axis and dose bars no
+  longer fail with “Discrete value supplied to a continuous scale” (the
+  dose bars are left out, with a note), and a dose column with text such
+  as “.” no longer warns “NAs introduced by coercion”; in the parameter
+  sensitivity plot, the “Highlight AUC” areas take their line’s colour
+  when two of the min/mid/max values are equal; the correlation plot no
+  longer adds the “Color by” variable as an extra panel.
+- The article “Using MVPapp with AI” explains how to update the skill,
+  the plugin and the R package (“Updating to a new version”).
 - Static plots now also get their watermark when the app is run without
   installing MVPapp (`shiny::runGitHub(..., subdir = "inst/shiny")`)
   ([\#82](https://github.com/stevechoy/MVPapp/issues/82)).
