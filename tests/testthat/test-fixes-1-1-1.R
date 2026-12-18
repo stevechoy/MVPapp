@@ -134,3 +134,64 @@ test_that("the MCP server does not present itself as an RStudio console (#95)", 
                 warning = function(w) conditionMessage(w))
   expect_match(w, "infinite", ignore.case = TRUE)
 })
+
+test_that("mvp_mcp_config() finds Claude Desktop's settings file in newer Windows installations", {
+  root <- tempfile("cfg")
+  local <- file.path(root, "Local")
+  roaming <- file.path(root, "Roaming")
+  old_env <- Sys.getenv(c("LOCALAPPDATA", "APPDATA"), unset = NA)
+  on.exit({
+    for (n in names(old_env)) if (is.na(old_env[[n]])) Sys.unsetenv(n) else do.call(Sys.setenv, as.list(old_env[n]))
+    unlink(root, recursive = TRUE)
+  }, add = TRUE)
+  Sys.setenv(LOCALAPPDATA = local, APPDATA = roaming)
+  find <- function() MVPapp:::claude_desktop_config_path(sys = "Windows")
+  touch <- function(path, time) {
+    dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
+    writeLines("{}", path)
+    Sys.setFileTime(path, time)
+    path
+  }
+  # nothing yet: the classic place, to be created
+  expect_identical(find(), file.path(roaming, "Claude", "claude_desktop_config.json"))
+  touch(file.path(roaming, "Claude", "claude_desktop_config.json"), Sys.time())
+  expect_identical(find(), file.path(roaming, "Claude", "claude_desktop_config.json"))
+  # a Microsoft Store installation's file comes before it
+  store <- touch(file.path(local, "Packages", "AnthropicPBC.Claude_abc", "LocalCache", "Roaming", "Claude",
+                           "claude_desktop_config.json"), Sys.time() - 100)
+  expect_identical(find(), store)
+  # and the newer Claude-Data folder before both; of two account folders, the one changed last
+  touch(file.path(local, "Claude-Data", "claude_old", "claude_desktop_config.json"), Sys.time() - 1000)
+  new <- touch(file.path(local, "Claude-Data", "claude_new", "claude_desktop_config.json"), Sys.time() - 10)
+  expect_identical(find(), new)
+  expect_identical(MVPapp:::claude_desktop_config_path(sys = "Linux"), NULL)
+})
+
+test_that("the app started in the background is waited for, and its output kept (#95)", {
+  # wait_for_app() sees a listening port, and gives up on a closed one
+  port <- MVPapp:::free_port()
+  srv <- serverSocket(port)
+  expect_true(MVPapp:::wait_for_app(port, 2))
+  close(srv)
+  expect_false(MVPapp:::wait_for_app(port, 1))
+  # the last lines of the log, or nothing when it cannot be read
+  log <- tempfile(fileext = ".log")
+  writeLines(c("Loading required package: shiny", "Error: something failed"), log)
+  expect_match(MVPapp:::log_tail(log), "Error: something failed")
+  expect_identical(MVPapp:::log_tail(tempfile()), ".")
+})
+
+test_that("mvp_open_in_app() starts the app with no input and waits until it answers (#95)", {
+  skip_on_cran() # starts an R process with the app
+  skip_if_not_installed("shiny")
+  calls <- list()
+  local_mocked_bindings(in_helper = function(fun, args) { calls <<- c(calls, list(args)); 0L },
+                        wait_for_app = function(port, secs) FALSE)
+  sim <- structure(list(), class = "mvp_sim")
+  local_mocked_bindings(mvp_save_session = function(x, file, ...) invisible(file))
+  expect_warning(url <- mvp_open_in_app(sim, background = TRUE), "did not answer at http://127.0.0.1:")
+  expect_false(attr(url, "started"))
+  expect_identical(calls[[1]]$null_input, if (.Platform$OS.type == "windows") "NUL" else "/dev/null")
+  expect_match(calls[[1]]$expr, "^MVPapp::run_mvp\\(session_file = ")
+  expect_match(calls[[1]]$log, "mvp_app_.*\\.log$")
+})

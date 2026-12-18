@@ -19,6 +19,7 @@ mcp_table <- function(df, max_rows = 40) {
   out
 }
 
+# One tool answer from several lines of text
 mcp_lines <- function(...) paste(c(...), collapse = "\n")
 
 # A new file name inside the output folder (no directories from the caller). An
@@ -84,11 +85,13 @@ mcp_doses <- function(doses) {
   do.call(c, rows)
 }
 
+# Sampling times from the tool arguments: explicit times, else a grid to `end` every `every`
 mcp_times <- function(end, every, times) {
   if (!is.null(times) && length(times) > 0) return(mvp_times(times = as.numeric(mcp_vector(times))))
   mvp_times(end = end %||% 24, every = every %||% 1)
 }
 
+# A population (mvp_population()) from the tool's population object, with the app's defaults
 mcp_population <- function(population) {
   if (is.null(population) || length(population) == 0) return(NULL)
   p <- as.list(population)
@@ -118,12 +121,6 @@ mcp_population <- function(population) {
                  wt = rng("wt_min", "wt_max", c(0, 200)), bmi = rng("bmi_min", "bmi_max", c(0, 70)),
                  prop_male = p$prop_male %||% 0.5, seed = p$seed %||% 1234, covariates = covs,
                  data = data, data_columns = if (!is.null(data)) unlist(p$data_columns))
-}
-
-read_csv_file <- function(path) {
-  path <- path.expand(path)
-  if (!file.exists(path)) stop("File not found: ", path, call. = FALSE)
-  as.data.frame(data.table::fread(path))
 }
 
 # What was simulated, so that the assistant can report its assumptions
@@ -1016,9 +1013,16 @@ mvp_mcp_tools <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts_
                         target_time = target_time, background = TRUE),
         message = function(m) { notes <<- c(notes, trimws(conditionMessage(m))); invokeRestart("muffleMessage") },
         warning = function(w) { notes <<- c(notes, conditionMessage(w)); invokeRestart("muffleWarning") })
-      mcp_lines(paste0("MVPapp is opening in the user's browser at ", url, " with ", result_id,
-                       if (!is.null(x2)) paste0(" as Model 1 and ", result_id_2, " as Model 2") else " loaded",
-                       ". It takes a few seconds to start and to compile the model."), notes)
+      loaded <- paste0(result_id, if (!is.null(x2)) paste0(" as Model 1 and ", result_id_2, " as Model 2") else
+        " loaded")
+      if (isTRUE(attr(url, "started"))) {
+        notes <- notes[!grepl("^MVPapp is running at", notes)]
+        mcp_lines(paste0("MVPapp is running at ", url, " and opens in the user's browser, with ", loaded,
+                         ". Compiling the model takes a few more seconds."), notes)
+      } else {
+        mcp_lines(paste0("PROBLEM: MVPapp did not answer at ", url, " (with ", loaded, "). Tell the user; the ",
+                         "details are below. The R code bundle (mvp_bundle) is another way to continue."), notes)
+      }
     },
     name = "mvp_open_in_app",
     description = paste("Open the MVPapp Shiny app in the user's browser with a result already loaded (model,",
@@ -1272,6 +1276,7 @@ helper_start <- function() {
   invisible(!is.null(.mvp_state$helper))
 }
 
+# Close the helper session (Windows), when the server stops
 helper_stop <- function() {
   if (!is.null(.mvp_state$helper)) try(.mvp_state$helper$close(), silent = TRUE)
   .mvp_state$helper <- NULL
@@ -1305,7 +1310,9 @@ in_helper <- function(fun, args = list()) {
 #'   completely before, and open it again afterwards: while it runs, it can
 #'   overwrite the file. Needs the 'jsonlite' package.
 #' @param config_file Claude Desktop's configuration file (default: its usual
-#'   place on Windows and macOS).
+#'   place on Windows and macOS; on Windows the first that exists of
+#'   `%LOCALAPPDATA%/Claude-Data/*/`, the Microsoft Store package's folder and
+#'   `%APPDATA%/Claude/`).
 #' @param test If `TRUE`, start the server as Claude would (same command and
 #'   settings, in a new R process), check that it answers and that it can
 #'   compile a model. Reports success, or what went wrong, e.g. a missing
@@ -1320,8 +1327,9 @@ in_helper <- function(fun, args = list()) {
 #'   For Claude Desktop chats, quit Claude Desktop completely (from the system
 #'   tray on Windows, Claude > Quit on macOS), run
 #'   `mvp_mcp_config(install = TRUE, test = TRUE)` and open Claude Desktop
-#'   again. If Claude Desktop reads another settings file (its Settings >
-#'   Developer > Edit Config shows it), give that file as `config_file`. For Claude Code,
+#'   again. If Claude Desktop reads another settings file (Edit config in its
+#'   Settings > Desktop app > Extensions, or Settings > Developer in some
+#'   versions, shows it), give that file as `config_file`. For Claude Code,
 #'   run the printed `claude mcp add` command in a terminal. The path to
 #'   `Rscript` can include R's version (on Windows, and with Homebrew on
 #'   macOS): after upgrading R, run this function again.
@@ -1532,13 +1540,30 @@ mcp_self_test <- function(rscript, args, env = NULL, timeout = 120, compile = TR
   invisible(ok && !length(noise) && !isFALSE(compiled))
 }
 
-claude_desktop_config_path <- function() {
-  sys <- Sys.info()[["sysname"]]
+# Claude Desktop's settings file. On Windows newer installations keep it under
+# %LOCALAPPDATA%/Claude-Data/<account folder>/, Microsoft Store installations under
+# %LOCALAPPDATA%/Packages/<Claude package>/LocalCache/Roaming/Claude/, older ones under %APPDATA%/Claude/.
+# The first of these places that has the file wins (the most recently changed one within a place).
+claude_desktop_config_path <- function(sys = Sys.info()[["sysname"]]) {
+  file <- "claude_desktop_config.json"
   if (identical(sys, "Windows")) {
-    appdata <- Sys.getenv("APPDATA")
-    if (nzchar(appdata)) return(file.path(gsub("\\\\", "/", appdata), "Claude", "claude_desktop_config.json"))
+    slash <- function(x) gsub("\\\\", "/", x)
+    local <- slash(Sys.getenv("LOCALAPPDATA"))
+    roaming <- slash(Sys.getenv("APPDATA"))
+    newest <- function(paths) {
+      paths <- paths[file.exists(paths)]
+      if (length(paths)) paths[which.max(file.mtime(paths))] else character()
+    }
+    if (nzchar(local)) {
+      for (pattern in c(file.path(local, "Claude-Data", "*", file),
+                        file.path(local, "Packages", "*Claude*", "LocalCache", "Roaming", "Claude", file))) {
+        found <- newest(Sys.glob(pattern))
+        if (length(found)) return(found)
+      }
+    }
+    if (nzchar(roaming)) return(file.path(roaming, "Claude", file))
   } else if (identical(sys, "Darwin")) {
-    return(path.expand("~/Library/Application Support/Claude/claude_desktop_config.json"))
+    return(path.expand(file.path("~/Library/Application Support/Claude", file)))
   }
   NULL
 }

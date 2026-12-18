@@ -29,11 +29,16 @@ skill     <- "claude-plugin/skills/mvpapp/SKILL.md"
 
 test_that("the Claude Desktop setup command and the 1.1.0 note agree", {
   skip_if_not(has_source, "not run from the source tree")
-  for (f in c("README.Rmd", "README.md", "vignettes/using-ai.Rmd", "inst/ai/references/mcp-tools.md")) {
+  for (f in c("vignettes/using-ai.Rmd", "inst/ai/references/mcp-tools.md")) {
     expect_mentions(f, setup_cmd)
     expect_mentions(f, note_110)
   }
   expect_mentions("R/mcp.R", setup_cmd)                        # the help page of mvp_mcp_config()
+  # the README leads with the skill and sends MCP users to the article
+  for (f in c("README.Rmd", "README.md")) {
+    expect_mentions(f, "Advanced: MCP server")
+    expect_mentions(f, "R and MVPapp on your computer")
+  }
 })
 
 test_that("the docs say to install the skill or the plugin, not both", {

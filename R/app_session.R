@@ -28,6 +28,8 @@ app_regimens <- function(sim) {
 
 app_cov_dist <- c(normal = "Normal", lognormal = "Log-Normal", uniform = "Uniform", binary = "Binary Categorical")
 
+# An app session (as the app's "Save Session" writes it) from one or two scripted simulations:
+# model code and parameters, dosing, sampling, population and variability settings, observed data and targets
 app_session_state <- function(sims, observed = NULL, target = NULL, target_time = NULL) {
   state <- list(version = mvp_version(), saved_at = Sys.time(), model = list(), data = list(), dosing = list(),
                 sim = list(), psa = list(), variability = list(), settings = list(), extras = list())
@@ -176,7 +178,10 @@ app_session_state <- function(sims, observed = NULL, target = NULL, target_time 
 #'   and seed.
 #'
 #' @returns `mvp_save_session()`: invisibly, `file`. `mvp_open_in_app()`: with
-#'   `background = TRUE`, invisibly the app's address; otherwise runs the app.
+#'   `background = TRUE`, invisibly the app's address, with attribute `started`
+#'   (`TRUE` once the app answers; it waits up to 30 seconds, and warns, with
+#'   the app's output where it can be read, if it does not); otherwise runs the
+#'   app.
 #' @seealso [run_mvp()]
 #' @examples
 #' \donttest{
@@ -199,12 +204,46 @@ mvp_open_in_app <- function(x, x2 = NULL, observed = NULL, target = NULL,
   args_txt <- paste(vapply(names(args), function(nm) paste0(nm, " = ", deparse(args[[nm]], width.cutoff = 500L)),
                            character(1)), collapse = ", ")
   rscript <- file.path(R.home("bin"), if (.Platform$OS.type == "windows") "Rscript.exe" else "Rscript")
-  in_helper(function(rscript, expr) system2(rscript, c("-e", shQuote(expr)), wait = FALSE, stdout = FALSE,
-                                            stderr = FALSE),
-            list(rscript = rscript, expr = paste0("MVPapp::run_mvp(", args_txt, ")")))
+  log <- tempfile("mvp_app_", fileext = ".log")
+  # The app's input is connected to nothing: on Windows, an app that inherits the input of the MCP server (or of
+  # its helper session), which another thread is reading, hangs as soon as anything checks that input (#95)
+  null_input <- if (.Platform$OS.type == "windows") "NUL" else "/dev/null"
+  in_helper(function(rscript, expr, log, null_input) {
+    system2(rscript, c("-e", shQuote(expr)), wait = FALSE, stdout = log, stderr = log, stdin = null_input)
+  }, list(rscript = rscript, expr = paste0("MVPapp::run_mvp(", args_txt, ")"), log = log, null_input = null_input))
   url <- paste0("http://127.0.0.1:", port)
-  message("MVPapp is starting at ", url, " (it opens in your browser).")
-  invisible(url)
+  started <- wait_for_app(port, app_start_timeout)
+  if (started) {
+    message("MVPapp is running at ", url, " (it opens in your browser).")
+  } else {
+    warning("MVPapp did not answer at ", url, " within ", app_start_timeout, " seconds. It may still be starting. ",
+            "Its output is logged in ", log, log_tail(log), call. = FALSE)
+  }
+  invisible(structure(url, started = started))
+}
+
+app_start_timeout <- 30
+
+# TRUE once something answers on the local port, FALSE after `secs` seconds
+wait_for_app <- function(port, secs) {
+  end <- Sys.time() + secs
+  repeat {
+    con <- suppressWarnings(tryCatch(socketConnection("127.0.0.1", port, open = "r+", timeout = 1),
+                                     error = function(e) NULL))
+    if (!is.null(con)) {
+      close(con)
+      return(TRUE)
+    }
+    if (Sys.time() >= end) return(FALSE)
+    Sys.sleep(0.5)
+  }
+}
+
+# The last lines of the app's log, if it can be read (Windows locks it while the app's process runs)
+log_tail <- function(log, n = 15) {
+  txt <- tryCatch(readLines(log, warn = FALSE), error = function(e) NULL, warning = function(w) NULL)
+  if (!length(txt)) return(".")
+  paste0(":\n", paste(utils::tail(txt, n), collapse = "\n"))
 }
 
 # A free local port for the app

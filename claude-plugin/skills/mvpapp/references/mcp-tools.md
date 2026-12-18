@@ -29,7 +29,7 @@ model's code with the changed `$SIGMA` block.
 | `mvp_batch` | every parameter at a lower and an upper multiple (tornado/spider) | `exclude: ["WTCL", "WTV"]`, `lower`, `upper`; `gradient: false` for a tornado only (faster) |
 | `mvp_bundle` | zip of model.cpp + standalone R script (+ README) | one `result_id`; after a comparison: `result_ids`, `names` and the comparison's `var`, `start`, `end`, `target`, `at` |
 | `mvp_save_data` | a result's data as CSV | `result_id` |
-| `mvp_open_in_app` | opens the MVPapp app in the user's browser with a result (and a second as Model 2) | `result_id`, `result_id_2`, `data_file`; tell the user it takes a few seconds |
+| `mvp_open_in_app` | opens the MVPapp app in the user's browser with a result (and a second as Model 2) | `result_id`, `result_id_2`, `data_file`; waits until the app answers (up to 30 s); on PROBLEM, pass on the details and offer `mvp_bundle` |
 | `mvp_fetch_paper` | a publication's text and supplementary model files, saved and classified | `source`: DOI, PMC id, PubMed id or link (see `mvp_guide(topic = "publications")`) |
 | `mvp_prepare_data` | a CSV prepared (and filtered) as the app's Data Input page; returns the new file | `data_file`, `filter` |
 | `mvp_data_summary` | summary statistics of a CSV | `columns`, `filter` |

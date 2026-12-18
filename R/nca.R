@@ -524,11 +524,6 @@ nca_prep_pdf <- function(FileName, Paper = "letter", FontFamily = "Courier") {
 }
 
 #' @noRd
-nca_close_pdf <- function() {
-  grDevices::dev.off()
-}
-
-#' @noRd
 nca_add_page <- function(Cex = 0.8, Header1 = "", Header2 = "", Header3 = "",
                          Footer1 = "", Footer2 = "", Footer3 = "",
                          PrintRowNum = FALSE, StartRowNum = 1) {

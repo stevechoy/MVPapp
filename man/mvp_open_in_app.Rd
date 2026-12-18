@@ -46,7 +46,10 @@ this session, like \code{\link[=run_mvp]{run_mvp()}}.}
 }
 \value{
 \code{mvp_save_session()}: invisibly, \code{file}. \code{mvp_open_in_app()}: with
-\code{background = TRUE}, invisibly the app's address; otherwise runs the app.
+\code{background = TRUE}, invisibly the app's address, with attribute \code{started}
+(\code{TRUE} once the app answers; it waits up to 30 seconds, and warns, with
+the app's output where it can be read, if it does not); otherwise runs the
+app.
 }
 \description{
 Opens MVPapp with a scripted simulation already loaded, so you can carry on

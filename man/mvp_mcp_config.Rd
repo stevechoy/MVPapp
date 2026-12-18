@@ -24,7 +24,9 @@ completely before, and open it again afterwards: while it runs, it can
 overwrite the file. Needs the 'jsonlite' package.}
 
 \item{config_file}{Claude Desktop's configuration file (default: its usual
-place on Windows and macOS).}
+place on Windows and macOS; on Windows the first that exists of
+\verb{\%LOCALAPPDATA\%/Claude-Data/*/}, the Microsoft Store package's folder and
+\verb{\%APPDATA\%/Claude/}).}
 
 \item{test}{If \code{TRUE}, start the server as Claude would (same command and
 settings, in a new R process), check that it answers and that it can
@@ -53,8 +55,9 @@ and the 'mcptools' and 'ellmer' packages even where they were set up by
 For Claude Desktop chats, quit Claude Desktop completely (from the system
 tray on Windows, Claude > Quit on macOS), run
 \code{mvp_mcp_config(install = TRUE, test = TRUE)} and open Claude Desktop
-again. If Claude Desktop reads another settings file (its Settings >
-Developer > Edit Config shows it), give that file as \code{config_file}. For Claude Code,
+again. If Claude Desktop reads another settings file (Edit config in its
+Settings > Desktop app > Extensions, or Settings > Developer in some
+versions, shows it), give that file as \code{config_file}. For Claude Code,
 run the printed \verb{claude mcp add} command in a terminal. The path to
 \code{Rscript} can include R's version (on Windows, and with Homebrew on
 macOS): after upgrading R, run this function again.

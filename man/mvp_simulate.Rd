@@ -52,8 +52,9 @@ in its own time units.}
 An object of class \code{mvp_sim}: a list with \code{data} (the simulated
 data frame: \code{USUBJID}, \code{ID}, \code{TIME}, outputs, covariates and \code{TIMEADJ}),
 \code{type} (\code{"typical"} or \code{"population"}), \code{model}, \code{events}, \code{times},
-\code{settings} and \code{population}. Use \code{\link[=mvp_plot]{mvp_plot()}}, \code{\link[=mvp_exposures]{mvp_exposures()}},
-\code{\link[=mvp_bundle]{mvp_bundle()}} or \code{as.data.frame()}.
+\code{settings} and \code{population}. Printing it shows the dosing, parameters,
+sampling, population and variability used. Use \code{\link[=mvp_plot]{mvp_plot()}},
+\code{\link[=mvp_exposures]{mvp_exposures()}}, \code{\link[=mvp_bundle]{mvp_bundle()}} or \code{as.data.frame()}.
 }
 \description{
 Simulates a typical subject (no variability), as on the app's Simulation

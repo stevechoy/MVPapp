@@ -27,8 +27,8 @@ only an AI chat can use MVPapp this way.
    the result a lot and cannot be inferred (e.g. which of two models to use).
 3. **Read a model's parameters before setting any.** Map the user's names to the model's ("Vc"
    or "V1" -> `VC`; "ka" -> `KA`). Names are case-sensitive; never guess one.
-4. **Check before reporting.** Each simulation reports "Dosing used" and "Parameters used":
-   compare them with the request.
+4. **Check before reporting.** Each simulation reports "Dosing used" and "Parameters used" (in R:
+   print it): compare them with the request.
 5. **Report briefly:** what was simulated (model, parameters, doses, sampling, population), the
    assumptions you made (below), the key numbers with units (median and a range across
    subjects), and the files. Never paste raw simulated rows.
@@ -108,6 +108,7 @@ and say that the NONMEM or rxode2 code should be checked in NONMEM or rxode2.
 | "typical patient", "no variability" | no population |
 | "100 subjects" | a population with variability, no covariate database |
 | "100 children 6-12 years" | NHANES, ages 6-12 |
+| "200 adults" | NHANES with its default ages (18-65, as the app); say so |
 | "CrCL normal, mean 100, SD 20"; "30% Japanese" | custom covariates: normal; binary 30% (values 1/0) |
 | "use the covariates of my dataset" | sample covariates from the dataset's columns |
 | "IIV on CL of 30% CV" | OMEGA for CL = log(1 + 0.3^2) = 0.086 (check the OMEGA names) |
@@ -138,7 +139,8 @@ Never make these silently:
 - **Weight effects.** Most PK templates scale clearance and volumes by `(WT/70)^exponent`; in a
   database population each subject's `WT` is used, so children get lower clearance. Offer to
   switch it off (`WTCL = 0`, `WTV = 0`) if fixed values were meant.
-- **Variability.** Populations use the model's OMEGA (between-subject) and SIGMA (residual);
+- **Variability.** Populations use the model's OMEGA (between-subject) and SIGMA (residual), both
+  variances;
   residual error can give tiny negative concentrations after washout. Typical subjects have none.
   Changed OMEGA or SIGMA values apply to that simulation only: give them again in follow-up runs.
 - **Ages** are compared in months: ages 6-12 include children up to exactly 12.0 years.

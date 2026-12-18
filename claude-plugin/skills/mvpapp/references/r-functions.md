@@ -34,13 +34,15 @@ call them in a sandbox or a non-interactive R session (they block).
 library(MVPapp)
 mvp_templates()                                   # ids: 1cmt, 2cmt, 1cmt_abs, 2cmt_abs, ...
 mod <- mvp_model("2cmt", params = list(VC = 10, CL = 3))
-mvp_params(mod)                                   # names, values, units, outputs, OMEGA, SIGMA
+mvp_params(mod)                                   # names, values, units, outputs (CP, DV, ...: they
+                                                  # differ by model), OMEGA and SIGMA (variances)
 pop <- mvp_population(100, db = "NHANES", age = c(6, 12), seed = 1234)
 sim <- mvp_simulate(mod,
   dose       = c(mvp_dose(100), mvp_dose(50, ii = 168, n = 12, start = 168)),
   times      = mvp_times(end = 13 * 168, every = 1),
   population = pop, seed = 1000, time_unit = "weeks")
-sim                                               # short summary; never print sim$data
+sim                                               # summary with "Dosing used" and "Parameters used";
+                                                  # never print sim$data
 mvp_exposures(sim, "CP", start = 12 * 168, end = 13 * 168, summarise = TRUE)
 p <- mvp_plot(sim, "CP")                          # median and 95% interval
 ggplot2::ggsave("cp_children.png", p, width = 8, height = 5)
@@ -65,7 +67,8 @@ loaded model for several simulations. Do not call internal functions (`MVPapp:::
 | covariates from a dataset | `mvp_population(n, data = d, data_columns = c("WT", "CRCL"))` |
 | IIV | `omega = c(ECL = log(1 + 0.3^2))` in `mvp_simulate()` (full matrix for correlations) |
 | residual error | `sigma = c(PROP = 0.2^2)` (20% proportional), `c(ADD = 0.5^2)` (additive SD 0.5) in `mvp_simulate()` |
-| exposures in a window | `mvp_exposures(sim, start = 144, end = 168)` |
+| exposures in a window | `mvp_exposures(sim, "CP", start = 144, end = 168)` (the output: one the model has) |
+| a pre-dose trough | `Clast` of `mvp_exposures(sim, "CP", start = 144, end = 168)`: the value at `end`, the trough when `end` is the next dose's time (here 168 h) |
 | compare | `mvp_compare("50 mg" = s1, "100 mg" = s2)`; `type = "exposure", metric = "Cmin", start, end` or `type = "table"` |
 | target attainment | `mvp_target(list("QD" = s1, "BID" = s2), target = 2, at = c(144, 168))` or `metric = "Cmin", start, end`; `above = FALSE` |
 | observed data | `mvp_plot(sim, observed = d)` or `observed = mvp_observed(d, cmt = 2, color = "DOSE", median = TRUE, median_by = "DOSE", points = FALSE)` |

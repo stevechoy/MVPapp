@@ -238,7 +238,6 @@ bspop_select_time_interval <- "(Optional) Select the desired time intervals to d
 label_batch_table     <- shiny::HTML(paste0("Batch Run Parameters: <i class='fa fa-question-circle' title='(Optional) Tweak any parameter value for batch runs. Changes to reference values will automatically update the corresponding bounds. Edit upper/lower bounds last to avoid values being reset. Note: Changes will be lost when the original model updates from the \"Simulation\" page.' style='margin-left: 3px;'></i>"))
 bspop_batch_table     <- '(Optional) Tweak any parameter value for batch runs. Changes to reference values will automatically update the corresponding bounds. Edit upper/lower bounds last to avoid values being accidentally overwritten. Note: Changes will be lost when the original model updates from the \"Simulation\" page.'
 bspop_trim_tor         <- 'Filter the data to only display the top X number of parameters, sorted in order of impact on metric.'
-#label_trim_tor        <- shiny::HTML(paste0("Param Numbers: <i class='fa fa-question-circle' title='Filter the data to only display the top X number of parameters.' style='margin-left: 3px;'></i>"))
 label_lower_multiplier <- "Lower Multiplier"
 label_upper_multiplier <- "Upper Multiplier"
 label_tor_show_digits  <- 'Display Values Verbatim'
@@ -321,9 +320,6 @@ navbar_bg_color <-   htmltools::tags$head(
     )
   ),
   ## Scroll bar focus workaround from https://stackoverflow.com/questions/60110678/in-shiny-dt-the-focus-is-lost-when-there-is-lot-of-columns-with-scrollx-true
-  ## Method 1 CSS - most are commented out
-  # htmltools::tags$style(type = "text/css", htmltools::HTML(paste0(".datatables                       {position: relative; } "))),
-  # htmltools::tags$style(type = "text/css", htmltools::HTML(paste0(".datatables  [class^='col-']      {position: inherit;} "))),
   htmltools::tags$style(type = "text/css", htmltools::HTML(paste0("
                                                    .datatables .dataTables_wrapper   {
                                                          overflow-x: auto;
@@ -331,16 +327,6 @@ navbar_bg_color <-   htmltools::tags$head(
                                                          padding-top: 35px;
                                                          padding-bottom: 35px;
                                                    }"))),
-  # htmltools::tags$style(type = "text/css", htmltools::HTML(paste0(".datatables .dataTables_length    {position: absolute; margin-top: -35px; left:  0px;}"))),
-  # htmltools::tags$style(type = "text/css", htmltools::HTML(paste0(".datatables .dataTables_filter    {position: absolute; margin-top: -35px; right: 0px;}"))),
-  # htmltools::tags$style(type = "text/css", htmltools::HTML(paste0(".datatables .dataTables_info      {position: absolute; left:  0px;}"))),
-  # htmltools::tags$style(type = "text/css", htmltools::HTML(paste0(".datatables .dataTables_paginate  {position: absolute; right: 0px;}"))),
-  # htmltools::tags$style(type = "text/css", htmltools::HTML(paste0("
-  #                                                  .datatables .dataTables_wrapper .dt-buttons  {
-  #                                                        left: 150px;
-  #                                                        position: absolute;
-  #                                                        top: 0;
-  #                                                  }")))#,
 )
 
 shinydashboard_box_format <- htmltools::tags$style(htmltools::HTML("

@@ -8,6 +8,7 @@ check_number <- function(x, name, what = "a single number", min = -Inf, max = In
   invisible(x)
 }
 
+# Stop when columns are missing from a dataset
 check_columns <- function(data, cols, arg = "data", hint = "") {
   cols <- unique(cols[!is.null(cols) & nzchar(cols)])
   missing <- setdiff(cols, names(data))

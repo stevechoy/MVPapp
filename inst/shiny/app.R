@@ -21,6 +21,27 @@
 #    listed in DESCRIPTION. Settings take the defaults of mvp_app().
 #-------------------------------------------------------------------------------
 
+#-------------------------------------------------------------------------------
+# How this file is organised
+#
+# Section markers ending in "----" give RStudio's document outline (Ctrl+Shift+O):
+#   1. Start-up: loading MVPapp from source if needed, package checks, branding
+#   2. "# UI ----": one "## Page N ..." section per page of the app
+#      (1 Data Input, 2 Simulation, 3 Parameter Sensitivity Analysis, 4 Tables,
+#      5 Variability, 6 About)
+#   3. "# server ----": app settings (LLM defaults), then one "# Page N ..."
+#      section per page, in the same order as the UI
+#
+# Model 1 and Model 2 have parallel code (suffixes _model_1 / _model_2, and
+# "## MODEL 1" / "## MODEL 2" sections): a change to one usually needs the same
+# change to the other.
+#
+# Calculations belong in R/ (e.g. run_single_sim(), exposures_table(), the plot
+# helpers), shared with the scripting API; this file holds the UI and reactive
+# wiring. Settings from mvp_app() exist here only when they are not NULL: give
+# defaults with exists() / %||% before using them. See dev/architecture.md.
+#-------------------------------------------------------------------------------
+
 if (!exists("run_single_sim", mode = "function")) {
 
   pkg_root <- normalizePath(file.path("..", ".."), mustWork = FALSE)
@@ -445,8 +466,7 @@ ui <- shiny::navbarPage(
                                                                  #update_resistant_popover('highlight_var', title = label_highlight, content = bspop_highlight_var, trigger = 'hover', placement = 'left') # overlays the choices, disable for now
                                                           ),
                                                           column(width = 2,
-                                                                 selectizeInput('highlight_var_values', label_highlight_values, NULL, multiple = TRUE)#,
-                                                                 #shinyBS::bsPopover('highlight_var_values',  label_highlight_values, content = bspop_highlight_var, placement = 'top', trigger = 'hover')
+                                                                 selectizeInput('highlight_var_values', label_highlight_values, NULL, multiple = TRUE)
                                                           )
                                                         ), # end of fluidRow
                                                         fluidRow(
@@ -479,12 +499,10 @@ ui <- shiny::navbarPage(
                                                           column(width = 4,
                                                                  textInput('plot_title_ind', plot_title_label, value = NULL, placeholder = plot_title_placeholder)),
                                                           column(width = 2,
-                                                                 selectizeInput('sort_by_ind', label_sort_by_ind, NULL, multiple = TRUE)#,
-                                                                 #shinyBS::bsPopover('sort_by_ind',  label_sort_by_ind, content = bspop_sort_by_ind, placement = 'left', trigger = 'focus')
+                                                                 selectizeInput('sort_by_ind', label_sort_by_ind, NULL, multiple = TRUE)
                                                           ),
                                                           column(width = 2,
-                                                                 selectizeInput('strat_by_ind', label_strat_by_ind, NULL, multiple = FALSE)#,
-                                                                 #shinyBS::bsPopover('strat_by_ind',  label_strat_by_ind, content = bspop_strat_by_ind, placement = 'left', trigger = 'focus')
+                                                                 selectizeInput('strat_by_ind', label_strat_by_ind, NULL, multiple = FALSE)
                                                           ),
                                                           column(width = 2,
                                                                  selectizeInput('outlier_threshold', label_outlier_threshold,
@@ -813,7 +831,6 @@ ui <- shiny::navbarPage(
                                                       )
                                              )                     # end of model 2 fluidRow
                             ),# end of model 2 nav_panel
-                            #if(internal_version) {
                             bslib::nav_panel(title = "More...", id = "nav_panel", icon = icon('lock'),
                                              fluidRow(title = "Additional Options",
                                                       shinydashboard::box(width = 12,
@@ -845,14 +862,6 @@ ui <- shiny::navbarPage(
                                                        shinyBS::bsPopover('solver_atol', 'Absolute tolerance' , content = bspop_solversettings, placement = "right", trigger = "focus"),
                                                        numericInput('solver_rtol',     'rtol: ',     value = 1E-08, min = 1E-50, max = 1E-03, step = 0.00001),
                                                        shinyBS::bsPopover('solver_rtol', 'Relative tolerance' , content = bspop_solversettings, placement = "right", trigger = "focus")
-                                                       # fluidRow(
-                                                       #   column(width = 6,
-                                                       #          checkboxInput('para_checkbox', label_para, value = FALSE),
-                                                       #          shinyBS::bsPopover('para_checkbox', label_para, content = bspop_para, trigger = 'hover', placement = 'right')
-                                                       #          ),
-                                                       #   column(width = 6,
-                                                       #          numericInput('para_n', label_para_n, value = 200, min = 100, step = 100))
-                                                       # )
                                                 )
                             )  # end of box
                           ), # end of fluidRow
@@ -1243,12 +1252,10 @@ ui <- shiny::navbarPage(
                                                column(width = 6,
                                                       selectizeInput('color_data_by', label_color_data_by, character(0), selected = NULL),
                                                       shinyBS::bsPopover('color_data_by',  label_color_data_by, content = bspop_color_data_by, placement = 'left', trigger = 'hover')#,
-                                                      #update_resistant_popover('color_data_by',  label_color_data_by, content = bspop_color_data_by, placement = 'left', trigger = 'hover')
                                                ),
                                                column(width = 6,
                                                       selectizeInput('stat_sum_data_by', label_stat_sum_data_by, character(0), selected = NULL),
                                                       shinyBS::bsPopover('stat_sum_data_by',  label_stat_sum_data_by, content = bspop_stat_sum_data_by, placement = 'left', trigger = 'hover')#,
-                                                      #update_resistant_popover('stat_sum_data_by',  label_stat_sum_data_by, content = bspop_stat_sum_data_by, placement = 'left', trigger = 'hover')
                                                ),
                                              ),    # end of fluidRow
                                              fluidRow(
@@ -1457,7 +1464,6 @@ ui <- shiny::navbarPage(
                                                                   selectInput('param_selector_model_2', label = NULL, choices = character(0)))
                                        ),
                                        shinydashboard::box(width = 12,
-                                                           #title = tags$span(htmltools::HTML("Adjust Parameter Values&nbsp;"), tags$i(class="fa fa-circle-question", id = "adjust_param_popover_model_2")),
                                                            title = tags$span("Adjust Parameter Values", help_popover("Adjust Parameter Values", bspop_adjust_param, placement = "right")),
                                                            status = 'primary', solidHeader = TRUE, collapsible = TRUE,
                                                            column(width = 4,
@@ -1468,7 +1474,6 @@ ui <- shiny::navbarPage(
                                                                   uiOutput('param_widget_output_max_model_2'))
                                        ),
                                        shinydashboard::box(width = 12,
-                                                           #title = tags$span(htmltools::HTML("Metrics by Parameter Range (Original Time Scale)&nbsp;"), tags$i(class="fa fa-circle-question", id = "metrics_by_param_range_model_2")),
                                                            title = tags$span("Metrics by Parameter Range (Original Time Scale)", help_popover("Metrics by Parameter Range (Original Time Scale)", bspop_metrics_by_param_range, placement = "right", trigger = "click")),
                                                            status = 'primary', solidHeader = TRUE, collapsible = TRUE,
                                                            tabsetPanel(
@@ -2502,7 +2507,6 @@ ui <- shiny::navbarPage(
            )
   ),                  # end of tabPanel
   footer = useShinydashboardMVP() # shinydashboard dependencies (box(), infoBox(), ...)
-  #tags$script(src = "https://kit.fontawesome.com/<you>.js"),
 ) # end of ui
 
 # server ----
@@ -3426,8 +3430,6 @@ server <- function(input, output, session) {
                       timeUnit = input$desc_time_unit,
                       concUnit = input$desc_conc_unit,
                       down = input$down_method,
-                      #SS = input$SS_value,
-                      #R2ADJ = input$R2ADJ_value,
                       MW = input$mw_value) %>%
         dplyr::select(where(~any(!is.na(.)))) ## Remove columns with NA's if inputs are non-sensible
     } else {
@@ -3444,7 +3446,6 @@ server <- function(input, output, session) {
     list_of_name_pairs <- c("CMAX"     = paste0("Cmax (", input$desc_conc_unit, ")"),
                             "CMAXD"    = paste0("Cmax,norm (", input$desc_conc_unit, "/", input$desc_dose_unit, ")"),
                             "AUCLST"   = paste0("AUClast (", input$desc_time_unit, "*", input$desc_conc_unit, ")"),
-                            #"AUCIFO"   = paste0("AUCinf,obs (", input$desc_time_unit, "*", input$desc_conc_unit, ")"),
                             "AUCIFP"   = paste0("AUCinf,pred (", input$desc_time_unit, "*", input$desc_conc_unit, ")"),
                             "AUCIFPD"  = paste0("AUCinf,pred_norm (", input$desc_time_unit, "*", input$desc_conc_unit, "/", input$desc_dose_unit, ")"),
                             "AUCPEO"   = paste0("AUC%extrap,obs (%)"),
@@ -3572,8 +3573,6 @@ server <- function(input, output, session) {
                   timeUnit = input$desc_time_unit,
                   concUnit = input$desc_conc_unit,
                   down = input$down_method,
-                  #SS = input$SS_value,
-                  #R2ADJ = input$R2ADJ_value,
                   MW = input$mw_value,
                   watermark = insert_watermark,
                   debug_msg = FALSE,
@@ -3745,9 +3744,6 @@ server <- function(input, output, session) {
                                    sort_by = d_sort_by_ind(),
                                    strat_by = input$strat_by_ind,
                                    type_of_plot = "ind_plot",
-                                   #facet_name = NULL,
-                                   #insert_med_line = FALSE,
-                                   #med_line_by = "",
                                    ind_dose_colname = input$ind_dose_colname,
                                    highlight_var = input$highlight_var,
                                    lloq_colname = input$lloq_colname)
@@ -3766,7 +3762,6 @@ server <- function(input, output, session) {
                                  color_by    = input$color,
                                  boxplot     = input$do_boxplot,
                                  dolm        = input$insert_lm_eqn,
-                                 #facet_name  = input$facet_by,
                                  logy        = input$log_y_axis_data,
                                  logx        = input$log_x_axis_data,
                                  plot_title  = d_plot_title_ind(),
@@ -3865,9 +3860,6 @@ server <- function(input, output, session) {
                                    sort_by = d_sort_by_ind(),
                                    strat_by = input$strat_by_ind,
                                    type_of_plot = "ind_plot",
-                                   #facet_name = NULL,
-                                   #insert_med_line = FALSE,
-                                   #med_line_by = "",
                                    ind_dose_colname = input$ind_dose_colname,
                                    highlight_var = input$highlight_var,
                                    lloq_colname = input$lloq_colname)
@@ -3891,7 +3883,6 @@ server <- function(input, output, session) {
             color_by    = input$color,
             boxplot     = input$do_boxplot,
             dolm        = input$insert_lm_eqn,
-            #facet_name  = input$facet_by,
             logy        = input$log_y_axis_data,
             logx        = input$log_x_axis_data,
             plot_title  = d_plot_title_ind(),
@@ -4127,18 +4118,6 @@ server <- function(input, output, session) {
     llm_model_input(input$llm_model_1, llm_settings_model_1, "_model_1") # blank: provider's default model
   })
   
-  output$api_upload_ui_model_1 <- renderUI({
-    shiny::req(input$llm_model_1) # use the live modal input, not the saved reactive
-    
-    if (input$llm_model_1 %in% dify_services) {
-      # textInput('api_upload_model_1',
-      #           label = "API Upload URL",
-      #           value = llm_settings_model_1$api_upload,
-      #           placeholder = "API Chat URL (internal deployment only)"
-      # )
-    }
-  })
-  
   output$api_chat_ui_model_1 <- renderUI({
     shiny::req(input$llm_model_1) # use the live modal input, not the saved reactive
     
@@ -4246,7 +4225,6 @@ server <- function(input, output, session) {
                              width = "100%",
                              selectize = FALSE),
                  uiOutput("model_name_ui_model_1"),
-                 uiOutput("api_upload_ui_model_1"),
                  uiOutput("api_chat_ui_model_1"),
                  uiOutput("user_id_ui_model_1")
           ),
@@ -4327,7 +4305,6 @@ server <- function(input, output, session) {
     updateCheckboxInput(session, "locally_parse_model_1",           value = default_llm_settings$locally_parse)
     
     # More general modals
-    updateTextInput(session, "api_upload_model_1",                  value = default_llm_settings$api_upload)
     updateTextInput(session, "api_chat_model_1",                    value = default_llm_settings$api_chat)
     updateTextInput(session, "user_id_model_1",                     value = default_llm_settings$user_id)
     updateCheckboxInput(session, "reuse_context_model_1",           value = default_llm_settings$reuse_context)
@@ -4356,7 +4333,6 @@ server <- function(input, output, session) {
     llm_settings_model_1$reuse_context <- input$reuse_context_model_1
     
     # Conditionally visible inputs — only update if the input exists
-    if(!is.null(input$api_upload_model_1))              llm_settings_model_1$api_upload              <- input$api_upload_model_1
     if(!is.null(input$api_chat_model_1))                llm_settings_model_1$api_chat                <- input$api_chat_model_1
     if(!is.null(input$user_id_model_1))                 llm_settings_model_1$user_id                 <- input$user_id_model_1
     if(!is.null(input$model_gemini_model_1))            llm_settings_model_1$model_gemini            <- input$model_gemini_model_1
@@ -4384,7 +4360,6 @@ server <- function(input, output, session) {
       updateCheckboxInput(session, "force_parse_model_1",           value = llm_settings_model_1$force_parse)
     }
     # More general modals
-    #updateTextInput(session, "api_upload_model_1",               selected = llm_settings_model_1$api_upload)
     
     if(llm_settings_model_1$llm_choices == "OpenAI-Compatible") {
       updateTextInput(session, "api_chat_model_1",                    value = llm_settings_model_1$api_chat)
@@ -4427,7 +4402,6 @@ server <- function(input, output, session) {
     user_id                    <- llm_settings_model_1$user_id
     reuse_context              <- llm_settings_model_1$reuse_context
     llm_models                 <- shiny::reactiveValuesToList(llm_settings_model_1) # model_gemini, model_openai, ...
-    #display_info               <- TRUE
     temperature                <- llm_settings_model_1$temperature
     llm_seed                   <- llm_settings_model_1$llm_seed
     model_lang                 <- llm_settings_model_1$model_lang
@@ -4437,7 +4411,6 @@ server <- function(input, output, session) {
     max_retries                <- as.numeric(llm_settings_model_1$max_retries %||% 0)
     use_nonmem2mrgsolve        <- llm_settings_model_1$nonmem2mrgsolve
     use_nonmem2rx              <- llm_settings_model_1$nonmem2rx
-    #internal_version           <- internal_version
     
     # Validate API key first
     if (is.null(api_key) || api_key == "") {
@@ -4548,8 +4521,6 @@ server <- function(input, output, session) {
         message("nonmem2rx dir contents: ", 
                 paste(list.files(ready_path$dir), collapse = ", "))
       }
-      
-      #rxode2_model <- nonmem2rx::nonmem2rx(ready_path$primary_path, save = FALSE)
       
       rxode2_model <- tryCatch(
         nonmem2rx::nonmem2rx(ready_path$primary_path, save = FALSE),
@@ -4729,7 +4700,6 @@ server <- function(input, output, session) {
       shiny::showNotification(llm_max_retries_error, type = "error", duration = 10)
     }
     update_editor(current_code$answer)
-    #shinyjs::click("generate_model")
     
   }) # end of observeEvent
   
@@ -4786,18 +4756,6 @@ server <- function(input, output, session) {
   output$model_name_ui_model_2 <- renderUI({
     shiny::req(input$llm_model_2) # use the live modal input, not the saved reactive
     llm_model_input(input$llm_model_2, llm_settings_model_2, "_model_2") # blank: provider's default model
-  })
-  
-  output$api_upload_ui_model_2 <- renderUI({
-    shiny::req(input$llm_model_2) # use the live modal input, not the saved reactive
-    
-    if (input$llm_model_2 %in% dify_services) {
-      # textInput('api_upload_model_2',
-      #           label = "API Upload URL",
-      #           value = llm_settings_model_2$api_upload,
-      #           placeholder = "API Chat URL (internal deployment only)"
-      # )
-    }
   })
   
   output$api_chat_ui_model_2 <- renderUI({
@@ -4907,7 +4865,6 @@ server <- function(input, output, session) {
                              width = "100%",
                              selectize = FALSE),
                  uiOutput("model_name_ui_model_2"),
-                 uiOutput("api_upload_ui_model_2"),
                  uiOutput("api_chat_ui_model_2"),
                  uiOutput("user_id_ui_model_2")
           ),
@@ -4988,7 +4945,6 @@ server <- function(input, output, session) {
     updateCheckboxInput(session, "locally_parse_model_2",           value = default_llm_settings$locally_parse)
     
     # More general modals
-    updateTextInput(session, "api_upload_model_2",                  value = default_llm_settings$api_upload)
     updateTextInput(session, "api_chat_model_2",                    value = default_llm_settings$api_chat)
     updateTextInput(session, "user_id_model_2",                     value = default_llm_settings$user_id)
     updateCheckboxInput(session, "reuse_context_model_2",           value = default_llm_settings$reuse_context)
@@ -5017,7 +4973,6 @@ server <- function(input, output, session) {
     llm_settings_model_2$reuse_context <- input$reuse_context_model_2
     
     # Conditionally visible inputs — only update if the input exists
-    if(!is.null(input$api_upload_model_2))              llm_settings_model_2$api_upload              <- input$api_upload_model_2
     if(!is.null(input$api_chat_model_2))                llm_settings_model_2$api_chat                <- input$api_chat_model_2
     if(!is.null(input$user_id_model_2))                 llm_settings_model_2$user_id                 <- input$user_id_model_2
     if(!is.null(input$model_gemini_model_2))            llm_settings_model_2$model_gemini            <- input$model_gemini_model_2
@@ -5045,7 +5000,6 @@ server <- function(input, output, session) {
       updateCheckboxInput(session, "force_parse_model_2",           value = llm_settings_model_2$force_parse)
     }
     # More general modals
-    #updateTextInput(session, "api_upload_model_2",               selected = llm_settings_model_2$api_upload)
     
     if(llm_settings_model_2$llm_choices == "OpenAI-Compatible") {
       updateTextInput(session, "api_chat_model_2",                    value = llm_settings_model_2$api_chat)
@@ -5088,7 +5042,6 @@ server <- function(input, output, session) {
     user_id                    <- llm_settings_model_2$user_id
     reuse_context              <- llm_settings_model_2$reuse_context
     llm_models                 <- shiny::reactiveValuesToList(llm_settings_model_2) # model_gemini, model_openai, ...
-    #display_info               <- TRUE
     temperature                <- llm_settings_model_2$temperature
     llm_seed                   <- llm_settings_model_2$llm_seed
     model_lang                 <- llm_settings_model_2$model_lang
@@ -5098,7 +5051,6 @@ server <- function(input, output, session) {
     max_retries                <- as.numeric(llm_settings_model_2$max_retries %||% 0)
     use_nonmem2mrgsolve        <- llm_settings_model_2$nonmem2mrgsolve
     use_nonmem2rx              <- llm_settings_model_2$nonmem2rx
-    #internal_version           <- internal_version
     
     # Validate API key first
     if (is.null(api_key) || api_key == "") {
@@ -5210,8 +5162,6 @@ server <- function(input, output, session) {
         message("nonmem2rx dir contents: ", 
                 paste(list.files(ready_path$dir), collapse = ", "))
       }
-      
-      #rxode2_model <- nonmem2rx::nonmem2rx(ready_path$primary_path, save = FALSE)
       
       rxode2_model <- tryCatch(
         nonmem2rx::nonmem2rx(ready_path$primary_path, save = FALSE),
@@ -5391,7 +5341,6 @@ server <- function(input, output, session) {
       shiny::showNotification(llm_max_retries_error, type = "error", duration = 10)
     }
     update_editor(current_code$answer)
-    #shinyjs::click("generate_model2")
     
   }) # end of observeEvent
   
@@ -6340,7 +6289,6 @@ server <- function(input, output, session) {
                           y_axis = input$nonmem_y_axis,
                           color = input$color_data_by,
                           type_of_plot = "sim_plot",
-                          #facet_name = input$facet_by,
                           insert_med_line = input$stat_sum_data_option,
                           med_line_by = input$stat_sum_data_by)
       
@@ -7250,8 +7198,6 @@ server <- function(input, output, session) {
   d_plot_title_tor_model_1     <- debounce(reactive({ input$plot_title_tor_model_1 }), debounce_timer_slow)
   d_xlab_tor_model_1           <- debounce(reactive({ input$xlab_tor_model_1 }), debounce_timer_slow)
   d_trim_tor_model_1           <- debounce(reactive({ input$trim_tor_model_1 }), debounce_timer_slow)
-  #slowed_lower_model_1         <- throttle(reactive({sanitize_numeric_input(input$tor_lower_model_1, allow_zero = FALSE, return_value = 0.5, display_error = TRUE)}), debounce_timer_fast)
-  #slowed_upper_model_1         <- throttle(reactive({sanitize_numeric_input(input$tor_upper_model_1, allow_zero = FALSE, return_value = 1.5, display_error = TRUE)}), debounce_timer_fast)
   
   observeEvent(inputted_model_1(), {
     updateSelectInput(session,
@@ -7309,7 +7255,6 @@ server <- function(input, output, session) {
     tor_tab_new_model_1(all_params_table) # updating here such that changing reference will not reset whole table
     
     final_table <- rhandsontable::rhandsontable(all_params_table,
-                                                #colTypes = table_col_types, # not used anymore as we handle column types outside
                                                 contextMenu = FALSE) %>%
       rhandsontable::hot_col("Name", readOnly = TRUE,
                              renderer = "function(instance, td, row, col, prop, value, cellProperties) {
@@ -7548,7 +7493,6 @@ server <- function(input, output, session) {
       paste0(today_numeric(), "_batch_run_table_model_1.csv")
     },
     content = function(file) {
-      #write.csv(rhandsontable::hot_to_r(input$tor_table_model_1), file, row.names = FALSE)
       data.table::fwrite(rhandsontable::hot_to_r(input$tor_table_model_1), file, quote = "auto", row.names = FALSE)
     },
     contentType = "text/csv"
@@ -7614,8 +7558,6 @@ server <- function(input, output, session) {
   d_plot_title_tor_model_2     <- debounce(reactive({ input$plot_title_tor_model_2 }), debounce_timer_slow)
   d_xlab_tor_model_2           <- debounce(reactive({ input$xlab_tor_model_2 }), debounce_timer_slow)
   d_trim_tor_model_2           <- debounce(reactive({ input$trim_tor_model_2 }), debounce_timer_slow)
-  #slowed_lower_model_2         <- throttle(reactive({sanitize_numeric_input(input$tor_lower_model_2, allow_zero = FALSE, return_value = 0.5, display_error = TRUE)}), debounce_timer_fast)
-  #slowed_upper_model_2         <- throttle(reactive({sanitize_numeric_input(input$tor_upper_model_2, allow_zero = FALSE, return_value = 1.5, display_error = TRUE)}), debounce_timer_fast)
   
   observeEvent(inputted_model_2(), {
     updateSelectInput(session,
@@ -7673,7 +7615,6 @@ server <- function(input, output, session) {
     tor_tab_new_model_2(all_params_table) # updating here such that changing reference will not reset whole table
     
     final_table <- rhandsontable::rhandsontable(all_params_table,
-                                                #colTypes = table_col_types, # not used anymore as we handle column types outside
                                                 contextMenu = FALSE) %>%
       rhandsontable::hot_col("Name", readOnly = TRUE,
                              renderer = "function(instance, td, row, col, prop, value, cellProperties) {
@@ -7913,7 +7854,6 @@ server <- function(input, output, session) {
       paste0(today_numeric(), "_batch_run_table_model_2.csv")
     },
     content = function(file) {
-      #write.csv(rhandsontable::hot_to_r(input$tor_table_model_2), file, row.names = FALSE)
       data.table::fwrite(rhandsontable::hot_to_r(input$tor_table_model_2), file, quote = "auto", row.names = FALSE)
     },
     contentType = "text/csv"
@@ -8541,8 +8481,7 @@ server <- function(input, output, session) {
     }
     
     return(dbm1_cov) # using bindEvent to prevent sampling pre-maturely based on outdated age ranges and throws an error
-  }) #%>% bindEvent(input$db_model_1, n_subj_model_1_clean(), input$age_db_model_1, input$wt_db_model_1, input$males_db_model_1,
-  #              input$seed_number_model_1, rv_cov_1_model_1$df, rv_cov_2_model_1$df, rv_cov_3_model_1$df)
+  })
   
   output$demog_info_model_1 <- renderUI({
     
@@ -9607,7 +9546,6 @@ server <- function(input, output, session) {
   }, label = 'reset_iiv_model_2')
   
   observeEvent(input$iiv_action_model_2, {
-    #message('sanity check')
     if (iiv_checkpoint_model_2$extract_model_omega && !shinyAce::is.empty(input$omega_model_2)) {
       if(show_debugging_msg) {
         message('omega input fulfilled')

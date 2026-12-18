@@ -199,10 +199,6 @@ smart_x_axis <- function(p1,
 #-------------------------------------------------------------------------------
 
 convert_to_plotly_watermark <- function(ggplot_object,
-                                        # logx        = FALSE,
-                                        # logy        = FALSE,
-                                        # logticks    = c(1,2,3,4,5,6,7,8,9,10),
-                                        # loglabels   = c(1,10),
                                         opacity     = 0.05,
                                         font_name   = "Arial",
                                         format      = "png",
@@ -247,10 +243,9 @@ convert_to_plotly_watermark <- function(ggplot_object,
                                            'drawcircle',
                                            'drawrect',
                                            'eraseshape'),
-                   #modeBarButtonsToRemove = c('lasso2d')) ## For some unknown reason removal of lasso2d breaks the plot
+                   # lasso2d stays: removing it (modeBarButtonsToRemove) broke the plot
                    displayModeBar = TRUE,
-                   displaylogo = FALSE) #,
-  #scrollZoom = TRUE,
+                   displaylogo = FALSE)
   
   if (debug) {
     message("Converting ggplot object to plotly successful.")

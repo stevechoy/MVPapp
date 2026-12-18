@@ -250,6 +250,7 @@ obs_only <- function(sim_out) {
 .mvp_model_counter <- new.env(parent = emptyenv())
 .mvp_model_counter$n <- 0L
 
+# Unique suffix for compiled model names (see the documentation block above)
 new_model_suffix <- function(session = NULL) {
   .mvp_model_counter$n <- .mvp_model_counter$n + 1L
   token <- tryCatch(session$token, error = function(e) NULL)
@@ -279,6 +280,7 @@ model_dll_name <- function(mod) {
   mod@package
 }
 
+# Unload a compiled model's shared library by name, if it is loaded
 unload_model_dll <- function(name) {
   dlls <- getLoadedDLLs()
   if (is.null(name) || !name %in% names(dlls)) return(invisible(FALSE))
@@ -288,6 +290,7 @@ unload_model_dll <- function(name) {
   }, error = function(e) FALSE))
 }
 
+# Record the library of a session's model slot, and unload the one it replaces
 track_model_dll <- function(store, slot, mod) {
   new <- model_dll_name(mod)
   if (is.null(new) || !is.environment(store)) return(invisible(FALSE))
@@ -297,6 +300,7 @@ track_model_dll <- function(store, slot, mod) {
   unload_model_dll(old)
 }
 
+# Unload all libraries recorded for a session (when it ends)
 unload_session_dlls <- function(store) {
   if (!is.environment(store)) return(invisible(FALSE))
   names <- unique(unlist(as.list(store)))

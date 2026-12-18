@@ -1,7 +1,8 @@
 # AGENTS.md
 
 MVPapp (also called MVP, the Model Visualization Platform) is an R package: a Shiny app for
-pharmacometrics built on mrgsolve, with an R scripting API and an MCP server for AI assistants.
+pharmacometrics built on mrgsolve, with an R scripting API, a skill for AI assistants and an MCP
+server.
 
 ## Running MVP for a user
 
@@ -14,6 +15,9 @@ installs R and MVPapp, also where CRAN is blocked). Do not write your own simula
 
 ## Working on the package
 
+- **Read first:** `dev/architecture.md` (how the code fits together, checks, gotchas) and
+  `dev/decisions.md` (behaviour chosen on purpose: do not change it without asking the
+  maintainer). Also `dev/mcp-map.md` for the MCP server and `dev/release.md` for CRAN releases.
 - **Layout:** the app is in `inst/shiny/` and `R/` (simulation, plots, sessions); the scripting
   API in `R/api*.R`, `R/compare.R`, `R/sensitivity.R`, `R/variability.R`; the MCP server in
   `R/mcp.R`; fetching papers in `R/fetch.R`; AI translation in `R/llm.R`, `R/translate.R`.
@@ -27,7 +31,8 @@ installs R and MVPapp, also where CRAN is blocked). Do not write your own simula
   `claude-plugin/skills/mvpapp/` and rebuilds `claude-plugin/mvpapp-skill.zip` (a test checks the
   copies match).
 - **Tests:** testthat 3rd edition, `devtools::test()`; `devtools::check()` should give no errors,
-  warnings or notes. Tests that compile models or start R processes use `skip_on_cran()`.
+  warnings or notes (check with `_R_CHECK_SUGGESTS_ONLY_=true`, as CI does: tests may only call
+  packages listed in DESCRIPTION). Tests that compile models or start R processes use `skip_on_cran()`.
   `tests/testthat/test-docs-sync.R` checks that the setup instructions repeated across the
   README, the article "Using MVPapp with AI", the plugin README, the skill and this file agree;
   it reads the source tree, so R CMD check skips it: run it with `devtools::test()`.

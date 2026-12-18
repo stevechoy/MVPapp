@@ -60,6 +60,7 @@ read_model_file <- function(path) {
   list(kind = "document", text = text, path = path)
 }
 
+# TRUE when NONMEM files can be translated without an AI model
 has_nonmem2mrgsolve <- function() requireNamespace("nonmem2mrgsolve", quietly = TRUE)
 
 # The .ext file next to a NONMEM control stream (same folder and name)
@@ -232,6 +233,7 @@ attachment_task <- function(attachment, target = "mrgsolve") {
 
 # Languages the app's AI translation writes; only mrgsolve runs in MVPapp
 translation_targets <- c(mrgsolve = "mrgsolve", nonmem = "NONMEM", rxode2 = "rxode2")
+# Display name of a translation target
 target_label <- function(target) unname(translation_targets[[target]])
 # File extension for saving translated code
 target_ext <- function(target) switch(target, mrgsolve = "cpp", nonmem = "ctl", rxode2 = "R")
@@ -281,6 +283,8 @@ check_translation <- function(code, target) {
   list(ok = TRUE, checked = "rxode2 read the model without errors")
 }
 
+# The app's AI translation prompts for a target (and mrgsolve's refine prompts), from prompts.R
+# or the user's own prompts file
 load_prompts <- function(prompts_path = NULL, target = "mrgsolve") {
   path <- prompts_path %||% system.file("shiny", "prompts.R", package = "MVPapp")
   if (!file.exists(path)) stop("Prompts file not found: ", path, call. = FALSE)

@@ -288,7 +288,9 @@ describe_differences <- function(sims) {
            if (same_times) "the same for all" else "differ", "."))
 }
 
+# mvp_bundle() for several simulations: one standalone R script that reruns and compares them
 bundle_comparison <- function(x, file, var = NULL, start = NULL, end = NULL, target = NULL, at = NULL) {
+  # Check the simulations and the output to compare
   sims <- as_sim_list(x)
   if (length(sims) < 2) {
     stop("Give at least two simulations for a comparison bundle (or one mvp_sim for a single bundle).", call. = FALSE)
@@ -301,6 +303,7 @@ bundle_comparison <- function(x, file, var = NULL, start = NULL, end = NULL, tar
   }
   if (!is.null(target) && is.null(at)) at <- max(sims[[1]]$times)
 
+  # Each simulation's own standalone bundle, unpacked into a folder named after it
   stage <- tempfile("mvp_compare_bundle")
   dir.create(stage)
   on.exit(unlink(stage, recursive = TRUE), add = TRUE)
@@ -312,6 +315,7 @@ bundle_comparison <- function(x, file, var = NULL, start = NULL, end = NULL, tar
     unlink(zip_i)
   }
 
+  # compare.R: reruns every folder's simulation and redraws the comparison (the generated code is commented)
   divide_by  <- sims[[1]]$settings$divide_by %||% 1
   time_label <- sims[[1]]$settings$time_label %||% "Time"
   script <- c(
@@ -389,6 +393,7 @@ bundle_comparison <- function(x, file, var = NULL, start = NULL, end = NULL, tar
     "}")
   writeLines(script, file.path(stage, "compare.R"))
 
+  # README.txt: what is in the bundle and how the simulations differ
   readme <- c(
     paste0("MVPapp comparison bundle (MVPapp ", mvp_version(), ", ", format(Sys.Date()), ")"),
     "",
@@ -408,6 +413,7 @@ bundle_comparison <- function(x, file, var = NULL, start = NULL, end = NULL, tar
     "Population results match MVPapp to 5 significant digits (MVPapp rounds population output on purpose).")
   writeLines(readme, file.path(stage, "README.txt"))
 
+  # Zip the folder (an existing file is replaced)
   out <- file.path(normalizePath(dirname(file), mustWork = TRUE), basename(file))
   unlink(out)
   zip::zip(out, files = list.files(stage, recursive = TRUE, include.dirs = FALSE), root = stage, mode = "mirror")

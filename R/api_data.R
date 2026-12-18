@@ -64,6 +64,7 @@ mvp_data <- function(data, ..., remove_dosing = FALSE, remove_blq = TRUE, cfb = 
 # or "and" whole). Parsed, never evaluated as R code.
 # column, operator, value(s)
 filter_pattern <- "^([A-Za-z_.][A-Za-z0-9_.]*)\\s*(==|!=|>=|<=|>|<|=|\\bin\\b|\\bnot in\\b)\\s*(.+)$"
+# Filter a dataset with a text filter ("DOSE == 100 & CMT == 2"): parsed, never evaluated
 filter_by_text <- function(d, filter) {
   if (is.null(filter) || !nzchar(trimws(filter))) return(d)
   # quoted values ("B and C", 'x & y') are kept whole: they are set aside while splitting

@@ -24,3 +24,4 @@
 ^\.claude-plugin$
 ^claude-plugin$
 ^\.gitattributes$
+^dev$

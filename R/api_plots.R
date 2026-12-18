@@ -52,6 +52,7 @@ print.mvp_observed <- function(x, ...) {
   invisible(x)
 }
 
+# Observed data as an mvp_observed object (a plain data frame gets the default options)
 as_observed <- function(observed) {
   if (is.null(observed) || inherits(observed, "mvp_observed")) return(observed)
   mvp_observed(observed)
@@ -214,6 +215,7 @@ mvp_plot <- function(x, var = NULL, log_y = FALSE, log_x = FALSE, title = NULL, 
   ))
 }
 
+# mvp_plot() for mvp_sensitivity(): the app's min/mid/max plot for up to three values, else one line per value
 plot_sensitivity <- function(x, data, var, obs, obs_y, log_x, log_y, points, window, xlab, ylab, title,
                              obs_points = !is.null(obs), obs_median = FALSE) {
   param  <- x$settings$param
@@ -262,6 +264,7 @@ plot_sensitivity <- function(x, data, var, obs, obs_y, log_x, log_y, points, win
   add_log_axes(p, logx = log_x, logy = log_y)
 }
 
+# mvp_plot() for mvp_batch(): a tornado or spider plot of one exposure metric
 plot_batch <- function(x, var, type, metric, display, window, top, title) {
   metrics <- c("AUC", "Cmax", "Cmin", "Cavg", "Clast", "Tmax", "Tmin")
   if (!metric %in% metrics) stop("`metric` must be one of ", paste(metrics, collapse = ", "), ".", call. = FALSE)

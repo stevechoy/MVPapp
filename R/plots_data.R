@@ -843,7 +843,7 @@ draw_correlation_plot <- function(input_df,
     cov_columnsf <- c(corr_variables)
   }
 
-  #corr_data_id_trimmed <- corr_data_id[, cov_columnsf] %>% as.data.frame() # strange error
+  # dplyr::select(), as the dataset can be a data.table (`[, cols]` fails on it)
   corr_data_id_trimmed <- dplyr::select(corr_data_id, dplyr::all_of(cov_columnsf))
 
   # Vectorised factor conversion — avoids repeated subsetting in a loop
@@ -952,20 +952,6 @@ print_demog_plots <- function(data) {
     combined_plot <- plots
   }
 
-  # p.sex <-ggplot2::ggplot(data)+
-  #   #add_watermark() +
-  #   ggplot2::geom_bar(ggplot2::aes(x=SEX),colour="white",fill='grey40')+
-  #   ggplot2::labs(x='Sex', y='Frequency')+
-  #   ggplot2::theme_bw(base_size = 14)
-
-  # Plotting EGFR - uncomment if required
-  # p.egfr <- ggplot2::ggplot(data)+
-  #   add_watermark() +
-  #   ggplot2::geom_histogram(ggplot2::aes(x=EGFR),colour="white",fill='grey40',boundary=1)+ # boundary is used to nudge the bars
-  #   ggplot2::labs(x='eGFR (ml/min/1.73 m2)', y='Frequency')+
-  #   ggplot2::theme_bw(base_size = 14) +
-  #   ggplot2::scale_x_continuous(lim=c(0,150),breaks=c(0,15,30,60,90,120,150))
-
   return(combined_plot)
 
 } # End of print_demog_plots function
@@ -998,11 +984,6 @@ print_cov_plot <- function(data, lo_percentile = 0.025, hi_percentile = 0.975) {
     ggplot2::geom_vline(xintercept = data_median, alpha = 0.8) +
     ggplot2::geom_vline(xintercept = data_lo, linetype = "dashed", alpha = 0.5) +
     ggplot2::geom_vline(xintercept = data_hi, linetype = "dashed", alpha = 0.5) +
-    # ggplot2::annotate(x = data_median, y = 0, label = paste0("\n",data_median), geom = "text", lineheight = 0.6, vjust = 1, hjust = 0, size = 3) +
-    # ggplot2::annotate(x = data_lo, y = 0, label = paste0("\n",data_lo), geom = "text", lineheight = 0.6, vjust = 1, hjust = 0, size = 3) +
-    # ggplot2::annotate(x = data_hi, y = 0, label = paste0("\n",data_hi), geom = "text", lineheight = 0.6, vjust = 1, hjust = 0, size = 3) +
-    #ggplot2::geom_histogram(ggplot2::aes(y = ..density..), alpha = 0.4, fill = "black") +
-    #geom_density(alpha = 0.1, fill = "red")
     ggplot2::labs(y = "Count",
                   caption = "solid line = median, dashed line = 95% range") +
     ggplot2::ggtitle(title)
@@ -1478,14 +1459,6 @@ plot_iiv_exp_data <- function(input_dataset,
       ggplot2::geom_text(data = stats_df, ggplot2::aes(x = MODEL, y = median,  label = paste("Median:", median)), vjust = -1) +
       ggplot2::geom_text(data = stats_df, ggplot2::aes(x = MODEL, y = lower05, label = paste("5%:", lower05)), vjust = -1) +
       ggplot2::geom_text(data = stats_df, ggplot2::aes(x = MODEL, y = minimum, label = paste("Min:", minimum)), vjust = 1)
-
-    # p <- p +
-    #   ggrepel::geom_text_repel(data = stats_df, ggplot2::aes(x = MODEL, y = maximum, label = paste("Max:", maximum))) +
-    #   ggrepel::geom_text_repel(data = stats_df, ggplot2::aes(x = MODEL, y = upper95, label = paste("95%:", upper95))) +
-    #   ggrepel::geom_text_repel(data = stats_df, ggplot2::aes(x = MODEL, y = mean,    label = paste("Mean:", mean))) +
-    #   ggrepel::geom_text_repel(data = stats_df, ggplot2::aes(x = MODEL, y = median,  label = paste("Median:", median))) +
-    #   ggrepel::geom_text_repel(data = stats_df, ggplot2::aes(x = MODEL, y = lower05, label = paste("5%:", lower05))) +
-    #   ggrepel::geom_text_repel(data = stats_df, ggplot2::aes(x = MODEL, y = minimum, label = paste("Min:", minimum)))
 
   }
 

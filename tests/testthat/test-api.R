@@ -85,6 +85,8 @@ test_that("mvp_simulate() gives the app's typical-subject simulation", {
   expect_s3_class(sim, "mvp_sim")
   expect_equal(sim$type, "typical")
   expect_output(print(sim), "Typical subject")
+  # what was simulated, to check against the request (as the MCP tools report it)
+  expect_output(print(sim), "Dosing used.*Parameters used")
   # as the app: generate_dosing_regimens() + run_single_sim()
   ev <- MVPapp:::generate_dosing_regimens(list(
     list(amt = 100, delay_time = 0, cmt = "CENT", tinf = 0, total = 1, ii = 0),

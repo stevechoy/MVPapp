@@ -936,6 +936,7 @@ nonmem2rx_file_types <- c(".ctl", ".mod", ".lst", ".ext", ".phi", ".cov", ".cor"
 # Shared by the app's AI translation and the scripting API / MCP tools.
 text_model_exts   <- c(".txt", ".ctl", ".mod", ".cpp", ".lst")
 nonmem_model_exts <- c(".ctl", ".mod", ".lst")
+# A file's extension, lower case, with its dot (".ctl")
 file_ext_dot <- function(name) tolower(paste0(".", tools::file_ext(name)))
 # Interchangeable plain-text extensions count as one (.txt) when combining uploads
 normalize_text_ext <- function(ext) ifelse(ext %in% text_model_exts, ".txt", ext)

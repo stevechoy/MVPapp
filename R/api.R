@@ -38,6 +38,7 @@ template_model_code <- function(id) {
   env$model_code
 }
 
+# A template id (or the app's name of a template) as an id of mvp_template_ids
 resolve_template <- function(template) {
   if (!is.character(template) || length(template) != 1 || is.na(template)) {
     stop("`template` must be a single template id, see mvp_templates().", call. = FALSE)
@@ -158,12 +159,14 @@ mvp_model <- function(template = NULL, code = NULL, file = NULL, params = NULL, 
 template_cache <- new.env(parent = emptyenv())
 
 
+# A loaded model, or a template id loaded as one
 as_mvp_model <- function(model) {
   if (mrgsolve::is.mrgmod(model)) return(model)
   if (is.character(model) && length(model) == 1) return(mvp_model(template = model))
   stop("`model` must be a model from mvp_model() (or an mrgsolve model), or a template id.", call. = FALSE)
 }
 
+# Set named parameter values on a model; unknown names are an error
 set_model_params <- function(mod, params) {
   if (is.null(params) || length(params) == 0) return(mod)
   params <- as.list(params)
@@ -210,6 +213,7 @@ set_model_matrix <- function(mod, values, name_of_matrix) {
   update_variability(mod, updated, name_of_matrix = name_of_matrix, check_validity = FALSE)
 }
 
+# An OMEGA/SIGMA block as a plain matrix, named by its labels where it has them
 matrix_with_labels <- function(m) {
   mat <- as.matrix(m)
   labs <- unlist(labels(m))
@@ -412,6 +416,7 @@ print.mvp_dose_options <- function(x, ...) {
   invisible(x)
 }
 
+# mvp_dose_options() defaults, or the user's (checked) dose options
 as_dose_options <- function(x) {
   if (is.null(x)) return(mvp_dose_options())
   if (!inherits(x, "mvp_dose_options")) stop("`dose_options` must come from mvp_dose_options().", call. = FALSE)
@@ -693,6 +698,7 @@ time_unit_divisor <- function(time_unit) {
        label = paste0("Time (", unit, ")"))
 }
 
+# TRUE for a $PRED model (no ODEs or compartments)
 model_is_pred <- function(mod) {
   code <- tolower(mod@code)
   any(startsWith(code, "$pred") | startsWith(code, "[ pred ]") | startsWith(code, "[pred]"))
@@ -757,6 +763,7 @@ run_sim_or_stop <- function(...) {
   as.data.frame(out)
 }
 
+# The mvp_sim object returned by mvp_simulate(), mvp_sensitivity() and mvp_batch()
 new_mvp_sim <- function(data, type, setup, settings, ...) {
   structure(c(list(data = data, type = type, model = setup$model, events = setup$events,
                    times = setup$times, settings = settings, dose = setup$dose), list(...)),
@@ -798,8 +805,9 @@ new_mvp_sim <- function(data, type, setup, settings, ...) {
 #' @returns An object of class `mvp_sim`: a list with `data` (the simulated
 #'   data frame: `USUBJID`, `ID`, `TIME`, outputs, covariates and `TIMEADJ`),
 #'   `type` (`"typical"` or `"population"`), `model`, `events`, `times`,
-#'   `settings` and `population`. Use [mvp_plot()], [mvp_exposures()],
-#'   [mvp_bundle()] or `as.data.frame()`.
+#'   `settings` and `population`. Printing it shows the dosing, parameters,
+#'   sampling, population and variability used. Use [mvp_plot()],
+#'   [mvp_exposures()], [mvp_bundle()] or `as.data.frame()`.
 #' @seealso [mvp_model()], [mvp_dose()], [mvp_times()], [mvp_population()],
 #'   [mvp_plot()], [mvp_exposures()], [mvp_bundle()]
 #' @examples
@@ -965,6 +973,8 @@ print.mvp_sim <- function(x, ...) {
   if (identical(x$type, "population") && ncol(x$population) > 1) {
     cat("  Covariates:", paste(setdiff(names(x$population), "ID"), collapse = ", "), "\n")
   }
+  # what was simulated, as the MCP tools report it, so that it can be checked against the request
+  if (x$type %in% c("typical", "population")) cat(paste0("  ", mcp_settings_text(x)), sep = "\n")
   cat("  Use mvp_plot(), mvp_exposures(), as.data.frame()",
       if (x$type %in% c("typical", "population")) "or mvp_bundle()", "\n")
   invisible(x)
@@ -974,6 +984,7 @@ print.mvp_sim <- function(x, ...) {
 #' @export
 as.data.frame.mvp_sim <- function(x, ...) x$data
 
+# The output to plot or summarise: `var` if given (checked), else the model's first captured output
 default_output <- function(x, var) {
   if (!is.null(var)) {
     if (!var %in% names(x$data)) stop("`var` '", var, "' is not in the simulated data. Outputs: ",

@@ -33,6 +33,7 @@ meta_content <- function(html, name) {
   if (length(m) == 2) m[2] else NA_character_
 }
 
+# The text at a URL, or NULL when it cannot be downloaded
 fetch_text <- function(url, timeout = 30) {
   f <- tempfile()
   on.exit(unlink(f))
@@ -55,6 +56,7 @@ unescape_xml <- function(x) {
   gsub("&amp;", "&", x, fixed = TRUE)
 }
 
+# Collapse runs of spaces and blank lines in text extracted from a paper
 tidy_text <- function(x) {
   x <- gsub("[ \t]+", " ", x)
   x <- gsub(" *\n *", "\n", x)

@@ -6,7 +6,7 @@ test_that("NCA PDF page helpers work without unexported ncar functions (#26)", {
   MVPapp:::nca_add_page(Header1 = "Header")
   MVPapp:::nca_text1(1, 1, "Title")
   MVPapp:::nca_text_m(c("line 1", "line 2"), StartRow = 2)
-  MVPapp:::nca_close_pdf()
+  grDevices::dev.off()
   expect_identical(getOption("width"), old_width) # page helpers do not change options
   expect_true(file.exists(f))
   expect_gt(file.size(f), 0)

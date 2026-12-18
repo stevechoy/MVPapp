@@ -305,9 +305,21 @@ test_that("the MCP tools compare results, give target attainment and the guide",
   # open in app: a session file is written and the app started in the background (not started here)
   local_mocked_bindings(mvp_open_in_app = function(x, x2 = NULL, ..., background) {
     expect_true(background)
-    "http://127.0.0.1:1234"
+    message("MVPapp is running at http://127.0.0.1:1234 (it opens in your browser).")
+    structure("http://127.0.0.1:1234", started = TRUE)
   })
-  expect_match(tools$mvp_open_in_app(result_id = "s1", result_id_2 = "s2"), "s1 as Model 1 and s2 as Model 2")
+  res <- tools$mvp_open_in_app(result_id = "s1", result_id_2 = "s2")
+  expect_match(res, "MVPapp is running at http://127.0.0.1:1234.*s1 as Model 1 and s2 as Model 2")
+  expect_no_match(res, "PROBLEM")
+  # an app that does not answer is reported, with its output
+  local_mocked_bindings(mvp_open_in_app = function(x, x2 = NULL, ..., background) {
+    warning("MVPapp did not answer at http://127.0.0.1:1234 within 30 seconds. Its output:\nError: no such model",
+            call. = FALSE)
+    structure("http://127.0.0.1:1234", started = FALSE)
+  })
+  res <- tools$mvp_open_in_app(result_id = "s1")
+  expect_match(res, "PROBLEM: MVPapp did not answer")
+  expect_match(res, "no such model")
 })
 
 test_that("the MCP tools prepare and summarise datasets and show populations", {
