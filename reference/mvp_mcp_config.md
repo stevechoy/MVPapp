@@ -36,7 +36,9 @@ mvp_mcp_config(
 - config_file:
 
   Claude Desktop's configuration file (default: its usual place on
-  Windows and macOS).
+  Windows and macOS; on Windows the first that exists of
+  `%LOCALAPPDATA%/Claude-Data/*/`, the Microsoft Store package's folder
+  and `%APPDATA%/Claude/`).
 
 - test:
 
@@ -64,11 +66,12 @@ set to this session's package libraries, so that it finds MVPapp and the
 For Claude Desktop chats, quit Claude Desktop completely (from the
 system tray on Windows, Claude \> Quit on macOS), run
 `mvp_mcp_config(install = TRUE, test = TRUE)` and open Claude Desktop
-again. If Claude Desktop reads another settings file (its Settings \>
-Developer \> Edit Config shows it), give that file as `config_file`. For
-Claude Code, run the printed `claude mcp add` command in a terminal. The
-path to `Rscript` can include R's version (on Windows, and with Homebrew
-on macOS): after upgrading R, run this function again.
+again. If Claude Desktop reads another settings file (Edit config in its
+Settings \> Desktop app \> Extensions, or Settings \> Developer in some
+versions, shows it), give that file as `config_file`. For Claude Code,
+run the printed `claude mcp add` command in a terminal. The path to
+`Rscript` can include R's version (on Windows, and with Homebrew on
+macOS): after upgrading R, run this function again.
 
 Assistants that run R code on your computer (Claude Code, Cowork, Codex)
 do not need the server: the MVPapp skill is enough (see

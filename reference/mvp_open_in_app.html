@@ -118,7 +118,10 @@ this session, like <code><a href="run_mvp.html">run_mvp()</a></code>.</p></dd>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p><code>mvp_save_session()</code>: invisibly, <code>file</code>. <code>mvp_open_in_app()</code>: with
-<code>background = TRUE</code>, invisibly the app's address; otherwise runs the app.</p>
+<code>background = TRUE</code>, invisibly the app's address, with attribute <code>started</code>
+(<code>TRUE</code> once the app answers; it waits up to 30 seconds, and warns, with
+the app's output where it can be read, if it does not); otherwise runs the
+app.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

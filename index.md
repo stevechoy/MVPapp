@@ -41,7 +41,7 @@ internal discussions more efficiently.**
 
 |  | What you need | Start here |
 |----|----|----|
-| **An AI assistant** | An AI chat app that can run code with internet access, no R needed; or R with an assistant that supports MCP (e.g. Claude Code, Codex, Antigravity) | [Using MVPapp with AI](https://stevechoy.github.io/MVPapp/articles/using-ai.html) |
+| **An AI assistant** | The MVPapp skill, in an AI chat app that can run code with internet access (no R needed), or in an assistant that runs commands on your computer (e.g. Claude Code, Codex) | [Using MVPapp with AI](https://stevechoy.github.io/MVPapp/articles/using-ai.html) |
 | **The app** | R and MVPapp | Follow the Installation and Getting Started tour below |
 | **R scripts** | R and MVPapp | [Scripting MVPapp](https://stevechoy.github.io/MVPapp/articles/scripting.html) |
 
@@ -486,21 +486,18 @@ made listed for you. Setup is simple:
   tested with Claude.
 
 - **R on your computer:** an assistant that runs commands on your
-  computer (e.g. Claude Code or Codex) only needs the skill; in Claude
-  Code, install the MVPapp plugin (marketplace `stevechoy/MVPapp`),
-  which includes it. For Claude Desktop chats, install the optional
-  packages (`install.packages(c("mcptools", "ellmer", "callr"))`), quit
-  Claude Desktop fully, run
-  `MVPapp::mvp_mcp_config(install = TRUE, test = TRUE)` (with MVPapp
-  1.1.0, leave out `test = TRUE`) and open it again. Results can be
+  computer (e.g. Claude Code, also in the Claude desktop app, or Codex)
+  only needs the skill; in Claude Code, install the MVPapp plugin
+  (marketplace `stevechoy/MVPapp`), which includes it. Results can be
   opened in the app.
 
-- **Other assistants that support MCP** (e.g. OpenAI Codex, Gemini CLI,
-  Cursor): run
-  [`MVPapp::mvp_mcp_server()`](https://stevechoy.github.io/MVPapp/reference/mvp_mcp_tools.md);
-  [`MVPapp::mvp_mcp_config()`](https://stevechoy.github.io/MVPapp/reference/mvp_mcp_config.md)
-  prints the settings. This needs the optional packages mcptools and
-  ellmer.
+- **Advanced: MCP server.** For assistants that cannot run code but can
+  use MCP tools on your computer (e.g. Claude Desktop chats that should
+  use your own R and files, Gemini CLI, Cursor), MVPapp also has an MCP
+  server: a fixed set of tools, with a more technical setup. See “R and
+  MVPapp on your computer” in [Using MVPapp with
+  AI](https://stevechoy.github.io/MVPapp/articles/using-ai.html). Most
+  users do not need it.
 
 - **No install usage (prompt-only):** in an AI chat that can run code
   with internet access, you can also start a conversation by pasting

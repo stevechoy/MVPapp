@@ -83,7 +83,8 @@ mvp_simulate(
 An object of class `mvp_sim`: a list with `data` (the simulated data
 frame: `USUBJID`, `ID`, `TIME`, outputs, covariates and `TIMEADJ`),
 `type` (`"typical"` or `"population"`), `model`, `events`, `times`,
-`settings` and `population`. Use
+`settings` and `population`. Printing it shows the dosing, parameters,
+sampling, population and variability used. Use
 [`mvp_plot()`](https://stevechoy.github.io/MVPapp/reference/mvp_plot.md),
 [`mvp_exposures()`](https://stevechoy.github.io/MVPapp/reference/mvp_exposures.md),
 [`mvp_bundle()`](https://stevechoy.github.io/MVPapp/reference/mvp_bundle.md)

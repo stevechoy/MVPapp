@@ -2,38 +2,13 @@
 
 ## MVPapp (development version)
 
-- MCP on Windows: loading a model through the MCP tools hung (or failed
-  with “stderr could not be recovered”), because the server could not
-  start the compiler while it waits for Claude’s messages. On Windows,
-  the server now runs anything that starts another program (compiling
-  models, opening the app, checking rxode2 code) in a helper R session;
-  it needs the ‘callr’ package, now in Suggests. The setup self-test
-  (`mvp_mcp_config(test = TRUE)`) also compiles a model, and a failed
-  compile shows the compiler’s own message. The server also no longer
-  presents itself as an RStudio console when started from RStudio’s
-  terminal: on Windows, a plot that printed a warning then never
-  finished ([\#95](https://github.com/stevechoy/MVPapp/issues/95)).
-- MCP setup is more robust
-  ([\#93](https://github.com/stevechoy/MVPapp/issues/93)):
-  [`mvp_mcp_config()`](https://stevechoy.github.io/MVPapp/reference/mvp_mcp_config.md)
-  starts the server with `--no-init-file` and this session’s package
-  libraries, writes full paths (on Windows, `~` is the user folder, not
-  Documents), and `test = TRUE` checks that the server starts as Claude
-  would start it.
-- The Claude plugin now holds only the skill: its MCP server needed
-  settings the Claude app cannot supply, and R on the computer. Set up
-  the MCP server with `mvp_mcp_config(install = TRUE)`
-  ([\#93](https://github.com/stevechoy/MVPapp/issues/93),
-  [\#94](https://github.com/stevechoy/MVPapp/issues/94)).
-- MCP tools: `mvp_population` samples a virtual population and saves it
-  as a CSV without a simulation
-  ([\#90](https://github.com/stevechoy/MVPapp/issues/90));
-  `mvp_simulate` takes `sigma` (residual error) and reports the
-  variability used
-  ([\#91](https://github.com/stevechoy/MVPapp/issues/91));
-  `model_duration` and `model_rate` for infusions set in the model code,
-  and `weight_based` for `mvp_sensitivity` and `mvp_batch`
-  ([\#92](https://github.com/stevechoy/MVPapp/issues/92)).
+### The app and the R functions
+
+- The `2cmt_tmdd` template no longer labels the peripheral volume `TVV2`
+  “Not used”: the model uses it.
+- Static plots now also get their watermark when the app is run without
+  installing MVPapp (`shiny::runGitHub(..., subdir = "inst/shiny")`)
+  ([\#82](https://github.com/stevechoy/MVPapp/issues/82)).
 - Plots ([\#44](https://github.com/stevechoy/MVPapp/issues/44)): the
   smoother on the Data Exploration page no longer prints
   “`geom_smooth()` using method = …” each time it is drawn (same curve
@@ -45,16 +20,59 @@
   sensitivity plot, the “Highlight AUC” areas take their line’s colour
   when two of the min/mid/max values are equal; the correlation plot no
   longer adds the “Color by” variable as an extra panel.
-- The article “Using MVPapp with AI” explains how to update the skill,
-  the plugin and the R package (“Updating to a new version”).
-- The `2cmt_tmdd` template no longer labels the peripheral volume `TVV2`
-  “Not used”: the model uses it.
-- Static plots now also get their watermark when the app is run without
-  installing MVPapp (`shiny::runGitHub(..., subdir = "inst/shiny")`)
-  ([\#82](https://github.com/stevechoy/MVPapp/issues/82)).
-- For AI agents: the README (and so the website’s `llms.txt`) and a new
-  `AGENTS.md` point agents to the skill and its installer, and the MCP
-  tool `mvp_guide` reports the MVPapp version it runs.
+- Printing a simulation shows the dosing, parameters, sampling,
+  population and variability used, as the MCP tools report them, so that
+  they can be checked against the request. The skill gives NHANES’s
+  default ages (18-65) for “adults”, says how to get a pre-dose trough
+  in R, and says that OMEGA and SIGMA are variances.
+
+### AI assistants: the skill and the MCP server
+
+- The Claude plugin now holds only the skill: its MCP server needed
+  settings the Claude app cannot supply, and R on the computer. Set up
+  the MCP server with `mvp_mcp_config(install = TRUE)`
+  ([\#93](https://github.com/stevechoy/MVPapp/issues/93),
+  [\#94](https://github.com/stevechoy/MVPapp/issues/94)).
+- `mvp_open_in_app(background = TRUE)` and the MCP tool
+  `mvp_open_in_app` start the app with its input connected to nothing:
+  on Windows, an app started from the MCP server hung while loading
+  ([\#95](https://github.com/stevechoy/MVPapp/issues/95)). They now wait
+  until the app answers (up to 30 seconds) and report its output if it
+  does not, instead of saying it is opening.
+- MCP on Windows: loading a model through the MCP tools hung (or failed
+  with “stderr could not be recovered”), because the server could not
+  start the compiler while it waits for Claude’s messages. On Windows,
+  the server now runs anything that starts another program (compiling
+  models, opening the app, checking rxode2 code) in a helper R session;
+  it needs the ‘callr’ package, now in Suggests. The setup self-test
+  (`mvp_mcp_config(test = TRUE)`) also compiles a model, and a failed
+  compile shows the compiler’s own message. The server also no longer
+  presents itself as an RStudio console when started from RStudio’s
+  terminal: on Windows, a plot that printed a warning then never
+  finished ([\#95](https://github.com/stevechoy/MVPapp/issues/95)).
+- [`mvp_mcp_config()`](https://stevechoy.github.io/MVPapp/reference/mvp_mcp_config.md)
+  finds Claude Desktop’s settings file where newer Windows versions keep
+  it (`%LOCALAPPDATA%/Claude-Data/...`, or the Microsoft Store package’s
+  folder); before, it wrote to `%APPDATA%/Claude/`, which these versions
+  do not read. The article “Using MVPapp with AI” names the page where
+  Claude Desktop now lists local MCP servers (Settings \> Desktop app \>
+  Extensions).
+- MCP setup is more robust
+  ([\#93](https://github.com/stevechoy/MVPapp/issues/93)):
+  [`mvp_mcp_config()`](https://stevechoy.github.io/MVPapp/reference/mvp_mcp_config.md)
+  starts the server with `--no-init-file` and this session’s package
+  libraries, writes full paths (on Windows, `~` is the user folder, not
+  Documents), and `test = TRUE` checks that the server starts as Claude
+  would start it.
+- MCP tools: `mvp_population` samples a virtual population and saves it
+  as a CSV without a simulation
+  ([\#90](https://github.com/stevechoy/MVPapp/issues/90));
+  `mvp_simulate` takes `sigma` (residual error) and reports the
+  variability used
+  ([\#91](https://github.com/stevechoy/MVPapp/issues/91));
+  `model_duration` and `model_rate` for infusions set in the model code,
+  and `weight_based` for `mvp_sensitivity` and `mvp_batch`
+  ([\#92](https://github.com/stevechoy/MVPapp/issues/92)).
 - [`mvp_fetch_paper()`](https://stevechoy.github.io/MVPapp/reference/mvp_fetch_paper.md)
   fails within seconds when Europe PMC cannot be reached, and the
   assistant guide then reads an open-access paper with the assistant’s
@@ -64,6 +82,16 @@
   [\#92](https://github.com/stevechoy/MVPapp/issues/92)), and the AI
   article lists the sites the skill needs
   ([\#94](https://github.com/stevechoy/MVPapp/issues/94)).
+
+### Documentation
+
+- The README and the article “Using MVPapp with AI” lead with the skill;
+  the MCP server is described as an advanced option.
+- The article “Using MVPapp with AI” explains how to update the skill,
+  the plugin and the R package (“Updating to a new version”).
+- For AI agents: the README (and so the website’s `llms.txt`) and a new
+  `AGENTS.md` point agents to the skill and its installer, and the MCP
+  tool `mvp_guide` reports the MVPapp version it runs.
 
 ## MVPapp 1.1.0
 

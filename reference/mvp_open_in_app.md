@@ -74,8 +74,10 @@ mvp_save_session(
 ## Value
 
 `mvp_save_session()`: invisibly, `file`. `mvp_open_in_app()`: with
-`background = TRUE`, invisibly the app's address; otherwise runs the
-app.
+`background = TRUE`, invisibly the app's address, with attribute
+`started` (`TRUE` once the app answers; it waits up to 30 seconds, and
+warns, with the app's output where it can be read, if it does not);
+otherwise runs the app.
 
 ## Details
 

@@ -262,7 +262,8 @@ added):</p>
 </h2>
 <p>Without a population, <code><a href="../reference/mvp_simulate.html">mvp_simulate()</a></code> simulates a typical
 subject without variability, as on the Simulation page. The result
-prints a short summary; the data are in
+prints a short summary, with the dosing and parameter values used, to
+check against what you meant; the data are in
 <code>as.data.frame(sim)</code>:</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/mvp_simulate.html">mvp_simulate</a></span><span class="op">(</span><span class="va">mod</span>, dose <span class="op">=</span> <span class="va">dose</span>, times <span class="op">=</span> <span class="fu"><a href="../reference/mvp_times.html">mvp_times</a></span><span class="op">(</span>end <span class="op">=</span> <span class="fl">168</span>, every <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span>, time_unit <span class="op">=</span> <span class="st">"days"</span><span class="op">)</span></span>
@@ -271,6 +272,11 @@ prints a short summary; the data are in
 <span><span class="co">#&gt;   Subjects/runs: 1   Rows: 337</span></span>
 <span><span class="co">#&gt;   Time: 0 to 168 (model time units)</span></span>
 <span><span class="co">#&gt;   Outputs: CP, CT</span></span>
+<span><span class="co">#&gt;   Dosing used (time, amount, compartment; addl = additional doses after the first):</span></span>
+<span><span class="co">#&gt;    time amt cmt ii addl tinf rate</span></span>
+<span><span class="co">#&gt;     0 100 ABS 24    6    0    0</span></span>
+<span><span class="co">#&gt;   Parameters used: KA = 1, CL = 3, VC = 10, VP = 2, Q = 1, WT = 70, WTCL = 0.75, WTV = 1, F = 1</span></span>
+<span><span class="co">#&gt;   Sampling: 337 times from 0 to 168 (model time units)</span></span>
 <span><span class="co">#&gt;   Use mvp_plot(), mvp_exposures(), as.data.frame() or mvp_bundle()</span></span>
 <span></span>
 <span><span class="fu"><a href="../reference/mvp_plot.html">mvp_plot</a></span><span class="op">(</span><span class="va">sim</span>, <span class="st">"CP"</span><span class="op">)</span></span></code></pre></div>

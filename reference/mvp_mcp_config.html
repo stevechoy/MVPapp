@@ -81,7 +81,9 @@ overwrite the file. Needs the 'jsonlite' package.</p></dd>
 
 <dt id="arg-config-file">config_file<a class="anchor" aria-label="anchor" href="#arg-config-file"></a></dt>
 <dd><p>Claude Desktop's configuration file (default: its usual
-place on Windows and macOS).</p></dd>
+place on Windows and macOS; on Windows the first that exists of
+<code>%LOCALAPPDATA%/Claude-Data/*/</code>, the Microsoft Store package's folder and
+<code>%APPDATA%/Claude/</code>).</p></dd>
 
 
 <dt id="arg-test">test<a class="anchor" aria-label="anchor" href="#arg-test"></a></dt>
@@ -109,8 +111,9 @@ and the 'mcptools' and 'ellmer' packages even where they were set up by
 <p>For Claude Desktop chats, quit Claude Desktop completely (from the system
 tray on Windows, Claude &gt; Quit on macOS), run
 <code>mvp_mcp_config(install = TRUE, test = TRUE)</code> and open Claude Desktop
-again. If Claude Desktop reads another settings file (its Settings &gt;
-Developer &gt; Edit Config shows it), give that file as <code>config_file</code>. For Claude Code,
+again. If Claude Desktop reads another settings file (Edit config in its
+Settings &gt; Desktop app &gt; Extensions, or Settings &gt; Developer in some
+versions, shows it), give that file as <code>config_file</code>. For Claude Code,
 run the printed <code>claude mcp add</code> command in a terminal. The path to
 <code>Rscript</code> can include R's version (on Windows, and with Homebrew on
 macOS): after upgrading R, run this function again.</p>

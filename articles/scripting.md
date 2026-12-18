@@ -194,7 +194,8 @@ mvp_times(end = 168, every = 0.5)
 Without a population,
 [`mvp_simulate()`](https://stevechoy.github.io/MVPapp/reference/mvp_simulate.md)
 simulates a typical subject without variability, as on the Simulation
-page. The result prints a short summary; the data are in
+page. The result prints a short summary, with the dosing and parameter
+values used, to check against what you meant; the data are in
 `as.data.frame(sim)`:
 
 ``` r
@@ -205,6 +206,11 @@ sim
 #>   Subjects/runs: 1   Rows: 337
 #>   Time: 0 to 168 (model time units)
 #>   Outputs: CP, CT
+#>   Dosing used (time, amount, compartment; addl = additional doses after the first):
+#>    time amt cmt ii addl tinf rate
+#>     0 100 ABS 24    6    0    0
+#>   Parameters used: KA = 1, CL = 3, VC = 10, VP = 2, Q = 1, WT = 70, WTCL = 0.75, WTV = 1, F = 1
+#>   Sampling: 337 times from 0 to 168 (model time units)
 #>   Use mvp_plot(), mvp_exposures(), as.data.frame() or mvp_bundle()
 
 mvp_plot(sim, "CP")

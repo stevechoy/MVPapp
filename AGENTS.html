@@ -41,7 +41,7 @@
 
 <div id="agentsmd" class="section level1">
 
-<p>MVPapp (also called MVP, the Model Visualization Platform) is an R package: a Shiny app for pharmacometrics built on mrgsolve, with an R scripting API and an MCP server for AI assistants.</p>
+<p>MVPapp (also called MVP, the Model Visualization Platform) is an R package: a Shiny app for pharmacometrics built on mrgsolve, with an R scripting API, a skill for AI assistants and an MCP server.</p>
 <div class="section level2">
 <h2 id="running-mvp-for-a-user">Running MVP for a user<a class="anchor" aria-label="anchor" href="#running-mvp-for-a-user"></a></h2>
 <p>Follow the MVPapp skill, not this file: <a href="inst/ai/SKILL.html"><code>inst/ai/SKILL.md</code></a> and the reference file it names for your route (<code>inst/ai/references/r-functions.md</code> if you can run R, <code>mcp-tools.md</code> if MVPapp’s MCP tools <code>mvp_*</code> are connected, <code>publications.md</code> for models from papers). If MVPapp is not installed where you run code, run <code>bash claude-plugin/skills/mvpapp/scripts/install_mvpapp.sh</code> from the repository root (it installs R and MVPapp, also where CRAN is blocked). Do not write your own simulation code instead.</p>
@@ -49,6 +49,8 @@
 <div class="section level2">
 <h2 id="working-on-the-package">Working on the package<a class="anchor" aria-label="anchor" href="#working-on-the-package"></a></h2>
 <ul><li>
+<strong>Read first:</strong> <code>dev/architecture.md</code> (how the code fits together, checks, gotchas) and <code>dev/decisions.md</code> (behaviour chosen on purpose: do not change it without asking the maintainer). Also <code>dev/mcp-map.md</code> for the MCP server and <code>dev/release.md</code> for CRAN releases.</li>
+<li>
 <strong>Layout:</strong> the app is in <code>inst/shiny/</code> and <code>R/</code> (simulation, plots, sessions); the scripting API in <code>R/api*.R</code>, <code>R/compare.R</code>, <code>R/sensitivity.R</code>, <code>R/variability.R</code>; the MCP server in <code>R/mcp.R</code>; fetching papers in <code>R/fetch.R</code>; AI translation in <code>R/llm.R</code>, <code>R/translate.R</code>.</li>
 <li>
 <strong>The API and MCP tools call the app’s own helpers</strong> (e.g. <code>run_single_sim()</code>, <code>exposures_table()</code>, the plot helpers, <code>build_repro_bundle()</code>), so their numbers and plots match the app. Keep it that way: do not reimplement a calculation the app already has.</li>
@@ -57,7 +59,7 @@
 <li>
 <strong>The skill:</strong> <code>inst/ai/</code> is the source. After changing it, run <code>source("claude-plugin/build-skill-zip.R")</code> from the repository root: it copies the skill to <code>claude-plugin/skills/mvpapp/</code> and rebuilds <code>claude-plugin/mvpapp-skill.zip</code> (a test checks the copies match).</li>
 <li>
-<strong>Tests:</strong> testthat 3rd edition, <code>devtools::test()</code>; <code>devtools::check()</code> should give no errors, warnings or notes. Tests that compile models or start R processes use <code>skip_on_cran()</code>. <code>tests/testthat/test-docs-sync.R</code> checks that the setup instructions repeated across the README, the article “Using MVPapp with AI”, the plugin README, the skill and this file agree; it reads the source tree, so R CMD check skips it: run it with <code>devtools::test()</code>.</li>
+<strong>Tests:</strong> testthat 3rd edition, <code>devtools::test()</code>; <code>devtools::check()</code> should give no errors, warnings or notes (check with <code>_R_CHECK_SUGGESTS_ONLY_=true</code>, as CI does: tests may only call packages listed in DESCRIPTION). Tests that compile models or start R processes use <code>skip_on_cran()</code>. <code>tests/testthat/test-docs-sync.R</code> checks that the setup instructions repeated across the README, the article “Using MVPapp with AI”, the plugin README, the skill and this file agree; it reads the source tree, so R CMD check skips it: run it with <code>devtools::test()</code>.</li>
 <li>
 <strong>After changing the skill, the MCP tools or the agent-facing docs,</strong> rerun the agent scenarios in <code>llm-eval/agent-scenarios/</code> (fresh agents on plain-language requests; see its README).</li>
 <li>

@@ -30,7 +30,7 @@ once).
 |----|----|----|
 | An AI chat app that supports skills and can run code (e.g. Claude), no R | The MVPapp skill | 2 minutes |
 | R and MVPapp on your computer, and an assistant that runs commands on it (e.g. Claude Code, OpenAI Codex) | The MVPapp skill (in Claude Code, the MVPapp plugin) | 2 minutes |
-| R and MVPapp on your computer, and Claude Desktop chats or another assistant that supports MCP (e.g. Gemini CLI, Cursor) | MVPapp’s MCP server | 5 minutes |
+| Advanced: R and MVPapp on your computer, and an assistant that cannot run code but supports MCP (e.g. Claude Desktop chats, Gemini CLI, Cursor) | MVPapp’s MCP server (a few R commands; most users do not need it) | 5-10 minutes |
 
 Install the skill or the plugin, not both: two copies of the skill can
 make the assistant read an outdated one. If you added the skill before,
@@ -113,17 +113,21 @@ of MVPapp.
 MVPapp then runs on your own computer: your files stay there, and the
 assistant can open results in the MVPapp app for you.
 
-**If your assistant runs commands on your computer** (e.g. Claude Code
-or OpenAI Codex), the skill is all it needs: it calls MVPapp’s R
-functions directly, with no further setup. In Claude Code, install the
-MVPapp plugin (`claude plugin marketplace add stevechoy/MVPapp`, then
+**If your assistant runs commands on your computer** (e.g. Claude Code,
+also in the Claude desktop app, or OpenAI Codex), the skill is all it
+needs: it calls MVPapp’s R functions directly, with no further setup. In
+Claude Code, install the MVPapp plugin
+(`claude plugin marketplace add stevechoy/MVPapp`, then
 `claude plugin install mvpapp@mvpapp`), which includes the skill. For
 other assistants, copy the skill from the package (see “The skill files”
 in “Technical details”).
 
-**For Claude Desktop chats**, which cannot run code on your computer, or
-if you prefer the assistant to be limited to MVPapp’s own tools, connect
-it through the Model Context Protocol (MCP):
+**Advanced: the MCP server.** Most users do not need this: the skill
+covers the same tasks, in the Claude app’s own workspace or with your R.
+The MCP server is for assistants that cannot run code on your computer
+but should use your R and files (e.g. Claude Desktop chats), and for
+setups where the assistant should be limited to MVPapp’s own tools. It
+connects through the Model Context Protocol (MCP):
 
 1.  In R, install the optional packages the tools need (without them the
     connection fails to start):
@@ -159,14 +163,16 @@ If the assistant has no MVPapp tools:
 
 1.  Run `MVPapp::mvp_mcp_config(test = TRUE)` again and read its message
     (MVPapp 1.1.1 or later).
-2.  In Claude Desktop, **Settings \> Developer** lists **mvpapp** and
-    whether it is running; **Open Logs Folder** there shows its log
-    (`mcp-server-mvpapp.log`).
-3.  **Settings \> Developer \> Edit Config** opens the settings file
-    Claude Desktop reads. If it is not the file
+2.  In Claude Desktop, **Settings \> Desktop app \> Extensions**
+    (**Settings \> Developer** in some versions) lists **mvpapp** under
+    **Local MCP servers**, with whether it is running. Its log is
+    `mcp-server-mvpapp.log`, in Claude Desktop’s `logs` folder.
+3.  **Edit config** on that page opens the settings file Claude Desktop
+    reads.
     [`mvp_mcp_config()`](https://stevechoy.github.io/MVPapp/reference/mvp_mcp_config.md)
-    reported (this can happen with some Windows installations), give
-    that file: `mvp_mcp_config(install = TRUE, config_file = "...")`.
+    looks for it where current Claude Desktop versions keep it (MVPapp
+    1.1.1 or later). If it wrote to another file, give the one Edit
+    config opens: `mvp_mcp_config(install = TRUE, config_file = "...")`.
 4.  After upgrading R, run `mvp_mcp_config(install = TRUE)` again: the
     path to `Rscript` includes R’s version on Windows.
 
