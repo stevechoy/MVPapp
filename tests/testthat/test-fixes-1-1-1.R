@@ -124,8 +124,10 @@ test_that("the MCP server does not present itself as an RStudio console (#95)", 
   MVPapp:::mcp_server_session()
   expect_identical(Sys.getenv("RSTUDIO"), "")
   expect_identical(Sys.getenv("RSTUDIO_SESSION_PID"), "")
-  expect_false(cli:::rstudio$detect()$type %in% c("rstudio_console", "rstudio_terminal"))
-  expect_identical(cli::console_width(), 80L)                 # from the option: no question about the input
+  # cli takes the width from this option instead of asking the console (cli is not called directly
+  # here: it is not in DESCRIPTION)
+  expect_identical(getOption("cli.width"), 80)
+  expect_identical(getOption("cli.dynamic"), FALSE)
   # and a warning from a log scale that meets zero is formatted and returned
   w <- tryCatch(ggplot2::ggplot_build(ggplot2::ggplot(data.frame(x = 0:3, y = 0:3), ggplot2::aes(x, y)) +
                                          ggplot2::geom_line() + ggplot2::scale_y_log10()),
