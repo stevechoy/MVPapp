@@ -78,7 +78,7 @@ All app configuration goes through `mvp_app()` arguments:
   - `test-docs-sync.R` checks that the setup instructions repeated across the docs agree. It
     reads the source tree, so R CMD check skips it; run it with `devtools::test()`.
   - Fixtures are in `tests/testthat/fixtures/`.
-- **`vignettes/`:**
+- **`vignettes/`:** each has a `_Last updated: YYYY-MM-DD_` line: change it whenever the text changes.
   - `scripting.Rmd`: its code is not run on build; the outputs are pasted from real runs and the
     figures are in `vignettes/figures/` (check names before saving: one figure was overwritten once).
   - `using-ai.Rmd`: "Using MVPapp with AI", with non-technical setup first.

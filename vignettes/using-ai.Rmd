@@ -11,7 +11,7 @@ vignette: >
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = FALSE)
 ```
 
-_Last updated: 2026-12-04_
+_Last updated: 2026-12-17_
 
 ## Motivation  
 

@@ -19,7 +19,8 @@ CRAN asks for one to two months between updates.
    - `devtools::check_win_devel()` and `devtools::check_mac_release()`;
    - GitHub Actions green on `master`.
 
-   Fill in the test environments in `cran-comments.md`.
+   Fill in the test environments in `cran-comments.md`, and check that each changed vignette's
+   "Last updated" date is current.
 5. **Test by hand** what CI cannot: the app in a browser, the skill in the Claude app, and the MCP
    server in Claude Desktop (including opening the app).
 6. **Submit.** Fast-forward `master` to `dev`, run `devtools::submit_cran()` and confirm the email
