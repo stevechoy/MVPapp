@@ -1,6 +1,6 @@
 # Scripting MVPapp
 
-*Last updated: 2026-12-02*
+*Last updated: 2026-12-17*
 
 ## Why script MVPapp?
 
