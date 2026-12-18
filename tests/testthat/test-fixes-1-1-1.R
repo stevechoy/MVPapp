@@ -136,7 +136,7 @@ test_that("the MCP server does not present itself as an RStudio console (#95)", 
 })
 
 test_that("mvp_mcp_config() finds Claude Desktop's settings file in newer Windows installations", {
-  root <- tempfile("cfg")
+  root <- gsub("\\\\", "/", tempfile("cfg"))  # forward slashes, as the function returns on Windows
   local <- file.path(root, "Local")
   roaming <- file.path(root, "Roaming")
   old_env <- Sys.getenv(c("LOCALAPPDATA", "APPDATA"), unset = NA)
