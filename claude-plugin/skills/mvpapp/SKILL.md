@@ -101,7 +101,7 @@ and say that the NONMEM or rxode2 code should be checked in NONMEM or rxode2.
 | "50 mg QW for 12 weeks" | 12 doses of 50 mg, 168 h apart |
 | "loading dose of 100 mg, then 50 mg QW" | 100 mg at 0; maintenance from one interval later (168 h) |
 | "infusion over 1 h" | infusion duration 1 h |
-| "mg/kg" | weight-based dosing (dose x `WT`) |
+| "mg/kg" | weight-based dosing (dose x `WT`). Models without `WT` (e.g. TMDD) need a population with weights; for a typical subject, multiply the dose yourself (e.g. by 70 kg) and say so |
 | "dose in mg, model in nmol, MW 150 kDa" | molecular-weight conversion: dose / 150000 x 1e6 |
 | "sampling every hour" | a time grid every 1 h, to the last dose + one interval unless told |
 | "samples at 0.5, 1, 2, 4, 8 and 24 h after the first and last dose" | custom times: those offsets plus each dose's time (time 0 is added) |

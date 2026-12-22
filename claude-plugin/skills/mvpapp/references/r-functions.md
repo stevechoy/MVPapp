@@ -4,7 +4,7 @@ Use these when the `mvp_*` MCP tools are not connected but you can run R code.
 
 ## Installing MVPapp in a code sandbox
 
-If you are in a sandbox (code execution in an AI chat app) and MVPapp 1.1.0 or later is not
+If you are in a sandbox (code execution in an AI chat app) and MVPapp newer than 1.1.0 is not
 installed:
 
 1. Run `bash scripts/install_mvpapp.sh` from this skill's folder. It installs R if needed and
@@ -12,8 +12,8 @@ installed:
    and GitHub). The first run takes 1-3 minutes (mrgsolve is compiled): tell the user once
    ("Setting up MVPapp, about 2 minutes"). A sandbox starts empty in each new conversation, so
    it runs again then: suggest keeping related requests in the same conversation. If it reports
-   a version older than 1.1.0, run it with `MVPAPP_REF=dev`.
-2. Without the script: `install.packages("MVPapp")` if CRAN is reachable and has 1.1.0 or
+   a version that is too old, run it with `MVPAPP_REF=dev`.
+2. Without the script: `install.packages("MVPapp")` if CRAN is reachable and has 1.1.1 or
    later; otherwise apt `r-base-dev` and the `r-cran-*` packages, then `R CMD INSTALL` of
    mrgsolve, shinyAce, shinyWidgets and MVPapp cloned from GitHub (`github.com/cran/<package>`
    has CRAN's releases; MVPapp is `github.com/stevechoy/MVPapp`).

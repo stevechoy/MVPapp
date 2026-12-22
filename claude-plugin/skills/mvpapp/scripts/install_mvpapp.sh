@@ -3,7 +3,7 @@
 # execution environment), where CRAN is often blocked but the Ubuntu/Debian
 # archives and GitHub are reachable.
 #
-# Order: (1) an installed MVPapp >= 1.1.0 is used as is; (2) R from apt if
+# Order: (1) an installed MVPapp >= MIN_VERSION is used as is; (2) R from apt if
 # missing; (3) CRAN-like repositories, if reachable; (4) otherwise R packages
 # from apt ("r-cran-*") plus source builds from GitHub for the few that apt
 # lacks (mrgsolve, shinyAce, shinyWidgets, MVPapp; NonCompart and ncar for NCA).
@@ -14,7 +14,7 @@
 # Takes a few minutes the first time (compiles mrgsolve). Exit status 0 = ready.
 
 set -u
-MIN_VERSION="1.1.0"
+MIN_VERSION="1.1.0.9000"   # the skill needs 1.1.1; until it is on CRAN, the development version (see dev/release.md)
 MVPAPP_REF="${MVPAPP_REF:-master}"
 WITH_NCA="${WITH_NCA:-1}"
 JOBS="$(nproc 2>/dev/null || echo 2)"

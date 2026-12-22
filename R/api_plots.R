@@ -11,6 +11,7 @@
 #'
 #' @param data A NONMEM-style data frame (columns `ID`, `TIME` in model time
 #'   units, and `y`), or the path of a `.csv` file (read with [mvp_data()]).
+#'   `TIME` and `y` are read as numbers (`.` is a missing value).
 #' @param y Column to plot.
 #' @param cmt Only show rows with these `CMT` values (e.g. the plasma
 #'   compartment), as the app's "Filter CMT".
@@ -33,6 +34,9 @@ mvp_observed <- function(data, y = "DV", cmt = NULL, color = NULL, median = FALS
   data <- as.data.frame(data)
   check_columns(data, c("ID", "TIME", y, if (!is.null(cmt)) "CMT", color, median_by),
                 hint = " mvp_data() prepares a dataset as the app does (e.g. upper-case names, ID and TIME columns).")
+  data <- numeric_columns(data, c("TIME", y))
+  text <- c("TIME", y)[!vapply(data[c("TIME", y)], is.numeric, logical(1))]
+  if (length(text)) stop("The observed data's ", paste(text, collapse = " and "), " must be numbers.", call. = FALSE)
   if (!is.null(cmt) && !any(data$CMT %in% cmt)) {
     stop("The observed data have no rows with CMT ", paste(cmt, collapse = ", "), ".", call. = FALSE)
   }
@@ -325,6 +329,7 @@ mvp_data_plot <- function(data, x, y, color = NULL, facet = NULL, median_line = 
                           cmt = NULL, title = NULL, label_size = 3) {
   data <- read_dataset(data)
   check_columns(data, c("ID", x, y, color, facet, median_by, if (!is.null(cmt)) "CMT"))
+  data <- numeric_columns(data)
   do_data_page_plot(nmd = data, filter_cmt = if (is.null(cmt)) "NULL" else cmt, x_axis = x, y_axis = y,
                     color_by = color %||% "", med_line = median_line, med_line_by = median_by %||% "",
                     boxplot = boxplot, num_quantiles = quantize, dolm = lm, smoother = smoother,
@@ -365,6 +370,7 @@ mvp_ind_plot <- function(data, x, y, page = 1, nrow = 4, ncol = 4, ids = NULL, s
                          title = NULL, label_size = 3, file = NULL, width = 16, height = 9) {
   data <- read_dataset(data)
   check_columns(data, c("ID", x, y, color, sort_by, dose, lloq, highlight, if (!is.null(cmt)) "CMT"))
+  data <- numeric_columns(data)
   trimmed <- trim_columns(data = data, x_axis = x, y_axis = y, color = color %||% "", sort_by = sort_by,
                           type_of_plot = "ind_plot", ind_dose_colname = dose %||% "",
                           highlight_var = highlight %||% "", lloq_colname = lloq %||% "")
@@ -443,6 +449,7 @@ mvp_nca <- function(data, subject = "ID", time = "TIME", conc = "DV", dose = "AM
   all_data <- read_dataset(data)
   dose_is_col <- is.character(dose) && length(dose) == 1
   check_columns(all_data, c(subject, time, conc, keys, if (dose_is_col) dose))
+  all_data <- numeric_columns(all_data, c(time, conc, if (dose_is_col) dose))
   obs <- all_data
   if ("EVID" %in% names(obs)) obs <- obs[obs$EVID == 0, , drop = FALSE]
   if ("CMT" %in% names(obs) && length(unique(obs$CMT)) > 1) {

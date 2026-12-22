@@ -17,6 +17,26 @@ read_dataset <- function(data) {
   as.data.frame(out)
 }
 
+# TIME and DV as numbers, as the app makes them for its plots: with "." for a missing value (as in NONMEM
+# datasets) they are read as text, and ggplot2 would place each value as a category. A column without any
+# number (a categorical DV, dates) stays as it is; other text that is lost is reported.
+numeric_columns <- function(d, columns = c("TIME", "DV")) {
+  for (nm in intersect(columns, names(d))) {
+    x <- d[[nm]]
+    if (is.numeric(x)) next
+    txt <- trimws(as.character(x))
+    num <- suppressWarnings(as.numeric(txt))
+    if (all(is.na(num))) next
+    lost <- unique(txt[is.na(num) & !is.na(txt) & !txt %in% c("", ".", "NA", "NaN")])
+    if (length(lost)) {
+      message(nm, ": values that are not numbers are treated as missing (",
+              paste(utils::head(lost, 5), collapse = ", "), if (length(lost) > 5) ", ...", ").")
+    }
+    d[[nm]] <- num
+  }
+  d
+}
+
 #' Prepare a dataset as the app's Data Input page
 #'
 #' Reads a NONMEM-style dataset and applies the Data Input page's options, so
@@ -24,7 +44,8 @@ read_dataset <- function(data) {
 #' in upper case and without `#`/`@`, `CMT`, `ID` and `TIME` columns created
 #' when missing (from e.g. `USUBJID` or `TAFD`), BLQ rows removed, change from
 #' baseline columns (`DV_CFB`, `DV_CFBPCT`) added, and optional filters (the
-#' app's code editor).
+#' app's code editor). `TIME` and `DV` are read as numbers, also when missing
+#' values are written as `.`, as in NONMEM datasets.
 #'
 #' @param data A data frame, or the path of a `.csv` (or tab-delimited
 #'   `.txt`) file.
@@ -50,6 +71,7 @@ mvp_data <- function(data, ..., remove_dosing = FALSE, remove_blq = TRUE, cfb = 
   d <- apply_data_options(read_dataset(data), evid_filter = isTRUE(remove_dosing), blq_filter = isTRUE(remove_blq),
                           all_numeric = isTRUE(numeric))
   attr(d, "renamed_duplicates") <- NULL
+  d <- numeric_columns(d)
   if (...length()) d <- dplyr::filter(d, ...)
   if (isTRUE(one_per_subject) && "ID" %in% names(d)) d <- dplyr::distinct(d, ID, .keep_all = TRUE)
   if (isTRUE(cfb)) {

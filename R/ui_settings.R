@@ -176,9 +176,9 @@ label_MW_checkbox     <- 'Molecular Weight'
 bspop_MW_checkbox     <- 'When checked, Dose Amount will be divided by MW and then multiplied by the Multiplication Factor.'
 
 label_wt_based_dosing_checkbox <- "Weight-Based Dosing"
-bspop_wt_based_dosing_checkbox <- 'When checked, Dose Amount will be multiplied by the Weight parameter as defined in $PARAM.'
+bspop_wt_based_dosing_checkbox <- 'When checked, Dose Amount will be multiplied by the Weight parameter in $PARAM (on the Variability page, by the weight of each subject, if any).'
 label_wt_based_dosing_name     <- "Name of Weight Parameter"
-bspop_wt_based_dosing_name     <- "Name provided here must match what is defined in $PARAM."
+bspop_wt_based_dosing_name     <- "Name provided here must match what is defined in $PARAM, or a covariate of the virtual population."
 
 model_dur_checkbox    <- 'Model Duration (Auto)'
 label_filter_cmt      <- 'Filter CMT:'

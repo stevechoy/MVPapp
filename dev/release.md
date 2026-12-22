@@ -42,5 +42,9 @@ Release by hand instead. Below, `X.Y.Z` is the version and `<sha>` is the `SHA:`
    (`git push origin master:dev`).
 4. **Start the next version:** `usethis::use_dev_version()` (`X.Y.Z.9000` and a new development
    heading in NEWS).
-5. **Watch the results.** Keep an eye on CRAN's check results for the new version for a couple of
+5. **Raise the skill's minimum version:** `MIN_VERSION` in
+   `claude-plugin/skills/mvpapp/scripts/install_mvpapp.sh`, when the skill relies on the new
+   version (now `1.1.0.9000`: set it to `1.1.1` once that is on CRAN). Then run
+   `source("claude-plugin/build-skill-zip.R")`.
+6. **Watch the results.** Keep an eye on CRAN's check results for the new version for a couple of
    weeks.

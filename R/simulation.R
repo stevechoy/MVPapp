@@ -133,6 +133,12 @@ run_single_sim <- function(input_model_object,
   # Population run whenever a covariate database is given (even for a single
   # subject, which keeps variability and the sampled covariates)
   use_db <- !is.null(ext_db) && nrow(ext_db) > 0
+
+  no_weight <- missing_weight(input_model_object, wt_based_dosing, wt_name, c(as.list(as.data.frame(ev_df)), ext_db))
+  if (!is.null(no_weight)) {
+    safely_showNotification(no_weight, type = "error", duration = 15, id = "missing_weight")
+    return(NULL)
+  }
   
   if (use_db) {
     # One copy of the dosing per subject, with that subject's covariates
@@ -650,6 +656,16 @@ handle_blanks <- function(df, column_name) {
   return(df)
 }
 
+# Weight-based dosing needs a weight: from the population's covariates or a model parameter. Returns why
+# the doses cannot be scaled, or NULL. (Doses used to be left unscaled without a word.)
+missing_weight <- function(mod, wt_based_dosing, wt_name, covariates = NULL) {
+  if (!isTRUE(wt_based_dosing) || wt_name %in% c(names(covariates), names(mrgsolve::param(mod)))) return(NULL)
+  paste0("Weight-based dosing needs a weight, but '", wt_name, "' is neither a parameter of the model nor a ",
+         "covariate of the population, so the doses cannot be multiplied by it. Add '", wt_name, "' to $PARAM, ",
+         "use the name of the model's weight parameter, simulate a population with weights (e.g. NHANES), or ",
+         "give the doses already multiplied by the weight.")
+}
+
 #-------------------------------------------------------------------------------
 #' @name transform_ev_df
 #'
@@ -675,12 +691,14 @@ handle_blanks <- function(df, column_name) {
 transform_ev_df <- function(mod, ev_df, model_dur, model_rate, pred_model, debug = FALSE,
                             wt_based_dosing = FALSE, wt_name = "WT") {
 
-  if (wt_based_dosing && wt_name %in% names(mrgsolve::param(mod))) {
+  if (wt_based_dosing) {
     ev_df <- as.data.frame(ev_df)
     # Each subject's own weight when the events carry it (covariate database),
-    # otherwise the model's parameter value
+    # otherwise the model's parameter value (one of them exists: see missing_weight())
     wt <- if (wt_name %in% names(ev_df)) ev_df[[wt_name]] else mrgsolve::param(mod)[[wt_name]]
     ev_df$amt <- ev_df$amt * wt
+    # an infusion keeps its duration: its rate scales with the amount (-1 and -2 are codes)
+    if ("rate" %in% names(ev_df)) ev_df$rate <- ifelse(ev_df$rate > 0, ev_df$rate * wt, ev_df$rate)
     ev_df <- mrgsolve::as.ev(ev_df)
   }
 
@@ -744,6 +762,11 @@ iterate_batch_runs <- function(batch_run_df,
                                gradient           = FALSE) {
   
   if (nrow(batch_run_df) == 0) return(NULL)
+  no_weight <- missing_weight(input_model_object, wt_based_dosing, wt_name, as.list(as.data.frame(ev_df)))
+  if (!is.null(no_weight)) { # said once, not for every run
+    safely_showNotification(no_weight, type = "error", duration = 15, id = "missing_weight")
+    return(NULL)
+  }
   
   batch_run_df <- dplyr::mutate(batch_run_df, dplyr::across(-Name, as.numeric))
   

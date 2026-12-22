@@ -408,7 +408,7 @@ test_that("MCP: a population on its own as a CSV, SIGMA and dosing options (#90,
   # weight-based dosing in sensitivity analyses, reported in "Dosing used" (#92)
   per_kg <- tools$mvp_sensitivity(model_id = "m1", param = "CL", values = list(1, 2), doses = list(amt = list(1)),
                                   end = 24, weight_based = TRUE)
-  expect_match(per_kg, "amounts per kg (multiplied by each subject's WT)", fixed = TRUE)
+  expect_match(per_kg, "amounts per kg (multiplied by WT = 70)", fixed = TRUE)
   expect_type(tools$mvp_batch(model_id = "m1", doses = list(amt = list(1)), end = 24, weight_based = TRUE,
                               include = list("CL"), gradient = FALSE), "character")
 })

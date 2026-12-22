@@ -50,6 +50,9 @@ test_that("individual plots with a text Y or a text dose column neither fail nor
   text_y <- d
   text_y$DV <- as.character(text_y$DV)
   text_y$DV[3] <- "BLQ"
+  expect_message(p <- mvp_ind_plot(text_y, x = "TIME", y = "DV", dose = "AMT"), "not numbers.*\\(BLQ\\)")
+  expect_no_error(ggplot2::ggplot_build(p))
+  text_y$DV <- rep(c("low", "high"), 4)                 # no numbers at all: nothing to scale the bars to
   expect_message(p <- mvp_ind_plot(text_y, x = "TIME", y = "DV", dose = "AMT"), "Dose bars are not drawn")
   expect_no_error(ggplot2::ggplot_build(p))
   text_dose <- d
@@ -194,4 +197,180 @@ test_that("mvp_open_in_app() starts the app with no input and waits until it ans
   expect_identical(calls[[1]]$null_input, if (.Platform$OS.type == "windows") "NUL" else "/dev/null")
   expect_match(calls[[1]]$expr, "^MVPapp::run_mvp\\(session_file = ")
   expect_match(calls[[1]]$log, "mvp_app_.*\\.log$")
+})
+
+# Review of 2026-12-21 ---------------------------------------------------------
+
+no_wt_model <- function(name) {
+  mrgsolve::mcode(name, "$PARAM CL = 5, V = 50\n$CMT CENT\n$PKMODEL ncmt = 1\n$TABLE double CP = CENT/V;\n$CAPTURE CP",
+                  quiet = TRUE)
+}
+
+test_that("mg/kg doses use the population's weights, and are refused without a weight", {
+  skip_on_cran() # compiles a model
+  mod  <- no_wt_model("no_wt")
+  opts <- mvp_dose_options(weight_based = TRUE)
+  pop  <- mvp_population(3, "NHANES")
+  sim  <- mvp_simulate(mod, mvp_dose(10), mvp_times(4), population = pop, dose_options = opts)
+  expect_equal(as.data.frame(sim$events_post)$amt, 10 * pop$WT)
+  expect_output(print(sim), "multiplied by each subject's WT")
+  # no weight anywhere: an error that says so, not an unscaled dose
+  expect_error(mvp_simulate(mod, mvp_dose(10), mvp_times(4), dose_options = opts), "needs a weight")
+  expect_error(mvp_simulate(mod, mvp_dose(10), mvp_times(4), population = 3, dose_options = opts), "needs a weight")
+  expect_error(mvp_sensitivity(mod, "CL", 5, mvp_dose(10), mvp_times(4), dose_options = opts), "needs a weight")
+  expect_error(mvp_batch(mod, mvp_dose(10), mvp_times(4), dose_options = opts), "needs a weight")
+  # in the app: one notification, no simulation
+  expect_message(out <- MVPapp:::run_single_sim(mod, ev_df = mrgsolve::ev(amt = 10), wt_based_dosing = TRUE,
+                                                sampling_times = 0:4), "\\[ERROR\\] Weight-based dosing needs a weight")
+  expect_null(out)
+  # the bundle's script gives the same doses
+  zip_file <- tempfile(fileext = ".zip")
+  dir <- tempfile("bundle"); dir.create(dir)
+  on.exit(unlink(c(zip_file, dir), recursive = TRUE), add = TRUE)
+  mvp_bundle(sim, zip_file)
+  zip::unzip(zip_file, exdir = dir)
+  env <- new.env()
+  old <- setwd(dir); on.exit(setwd(old), add = TRUE)
+  grDevices::pdf(NULL); on.exit(grDevices::dev.off(), add = TRUE)
+  utils::capture.output(suppressMessages(source("simulation.R", local = env)))
+  expect_equal(env$event_data$amt, 10 * pop$WT)
+})
+
+test_that("weight-based and MW-converted infusions given with a rate keep their duration", {
+  skip_on_cran()
+  mod <- mrgsolve::param(mvp_model("1cmt"), WT = 70)
+  ev  <- mrgsolve::ev(amt = 100, rate = 100)
+  sim <- mvp_simulate(mod, ev, mvp_times(4), dose_options = mvp_dose_options(weight_based = TRUE))
+  post <- as.data.frame(sim$events_post)
+  expect_equal(post$amt / post$rate, 1)
+  expect_equal(post$amt, 7000)
+  # codes for a modelled rate or duration are not scaled
+  coded <- MVPapp:::transform_ev_df(mod, mrgsolve::ev(amt = 100, rate = -2), FALSE, FALSE, FALSE,
+                                    wt_based_dosing = TRUE)
+  expect_equal(as.data.frame(coded)$rate, -2)
+  # the bundle's script too, with both conversions
+  sim <- mvp_simulate(mod, ev, mvp_times(4),
+                      dose_options = mvp_dose_options(weight_based = TRUE, mw = 500, mw_factor = 1000))
+  zip_file <- tempfile(fileext = ".zip")
+  dir <- tempfile("bundle"); dir.create(dir)
+  on.exit(unlink(c(zip_file, dir), recursive = TRUE), add = TRUE)
+  mvp_bundle(sim, zip_file)
+  zip::unzip(zip_file, exdir = dir)
+  env <- new.env()
+  old <- setwd(dir); on.exit(setwd(old), add = TRUE)
+  grDevices::pdf(NULL); on.exit(grDevices::dev.off(), add = TRUE)
+  utils::capture.output(suppressMessages(source("simulation.R", local = env)))
+  expect_equal(env$event_data$amt, 14000)
+  expect_equal(env$event_data$rate, 14000)
+  obs <- env$solved_output[env$solved_output$evid == 0, ]
+  expect_equal(obs$CENT, sim$data$CENT)
+})
+
+nonmem_style <- function() {
+  data.frame(ID = rep(1:3, each = 4), TIME = rep(c(0, 1, 2, 8), 3), EVID = rep(c(1, 0, 0, 0), 3),
+             AMT = rep(c("100", ".", ".", "."), 3), CMT = 1,
+             DV = c(".", "1.9", "1.5", "0.8", ".", "12.5", "1.5", "0.8", ".", "1.9", "100.1", "0.8"))
+}
+
+test_that("observed data with '.' for missing DV are plotted at their values", {
+  skip_on_cran()
+  f <- tempfile(fileext = ".csv")
+  on.exit(unlink(f), add = TRUE)
+  utils::write.csv(nonmem_style(), f, row.names = FALSE, quote = FALSE)
+  expect_no_message(d <- mvp_data(f))
+  expect_type(d$DV, "double")
+  expect_equal(sum(is.na(d$DV)), 3)
+  expect_equal(nrow(mvp_data(f, DV > 10)), 2)      # filters compare numbers
+  sim <- mvp_simulate("1cmt", mvp_dose(100), mvp_times(24))
+  true_dv <- c(1.9, 1.5, 0.8, 12.5, 1.5, 0.8, 1.9, 100.1, 0.8)
+  heights <- function(p) {
+    layers <- suppressWarnings(ggplot2::ggplot_build(p))$data   # log axis: the model's 0 at time 0
+    layers[[which(vapply(layers, nrow, 0L) == 9)[1]]]$y
+  }
+  for (obs in list(f, nonmem_style(), mvp_observed(f))) {
+    expect_equal(sort(as.numeric(heights(mvp_plot(sim, observed = obs)))), sort(true_dv))
+  }
+  expect_equal(sort(heights(mvp_plot(sim, observed = f, log_y = TRUE))), sort(log10(true_dv)))
+  expect_equal(sort(as.numeric(heights(mvp_compare(sim, sim2 = sim, observed = f)))), sort(true_dv))
+})
+
+test_that("text that is not a number is reported, and columns without numbers are kept", {
+  d <- nonmem_style()
+  d$DV[2] <- "<0.1"
+  expect_message(out <- mvp_data(d), "DV: values that are not numbers are treated as missing \\(<0.1\\)")
+  expect_true(is.na(out$DV[2]))
+  d$DV <- rep(c("yes", "no"), 6)
+  expect_no_message(out <- mvp_data(d))
+  expect_type(out$DV, "character")
+  expect_error(mvp_observed(d), "DV must be numbers")
+})
+
+test_that("NCA reads concentrations and doses with '.' for missing values", {
+  skip_if_not_installed("ncar")
+  skip_if_not_installed("NonCompart")
+  res <- mvp_nca(nonmem_style())
+  expect_equal(res$CMAX, c(1.9, 12.5, 100.1))
+  expect_equal(res$CMAXD, res$CMAX / 100)          # the dose was read too
+})
+
+test_that("covariates cannot have the names of dosing items", {
+  uni <- mvp_covariate("uniform", min = 1, max = 2)
+  for (nm in c("ADDL", "time", "Rate", "CMT")) {
+    expect_error(mvp_population(3, covariates = stats::setNames(list(uni), nm)), "reads these names as dosing")
+  }
+  expect_error(MVPapp:::as_population(data.frame(ID = 1:2, SS = 1)), "reads these names as dosing")
+  expect_no_error(mvp_population(3, covariates = list(CRCL = uni)))
+  # the app renames them
+  app_name <- function(x) {
+    out <- NULL
+    shiny::testServer(function(input, output, session) {}, out <<- MVPapp:::check_cov_name(x, "COV1"))
+    out
+  }
+  expect_equal(vapply(c("ADDL", "addl", "WT", "CRCL"), app_name, "", USE.NAMES = FALSE),
+               c("COV1", "COV1", "COV1", "CRCL"))
+})
+
+test_that("printed settings do not show a model parameter that each subject's covariate replaces", {
+  skip_on_cran()
+  mod <- mvp_model("1cmt")
+  sim <- mvp_simulate(mod, mvp_dose(100), mvp_times(4), population = mvp_population(3, "NHANES"))
+  expect_output(print(sim), "WT = each subject's own")
+  expect_output(print(sim), "CL = [0-9]")
+  per_kg <- mvp_simulate(mod, mvp_dose(1), mvp_times(4), dose_options = mvp_dose_options(weight_based = TRUE))
+  expect_output(print(per_kg), "multiplied by WT = 70\\).*WT = 70")
+})
+
+test_that("mvp_mcp_config() handles new, empty and broken settings files, and keeps every backup", {
+  skip_if_not_installed("jsonlite")
+  root <- gsub("\\\\", "/", tempfile("cfg"))
+  old_env <- Sys.getenv(c("LOCALAPPDATA", "APPDATA"), unset = NA)
+  on.exit({
+    for (n in names(old_env)) if (is.na(old_env[[n]])) Sys.unsetenv(n) else do.call(Sys.setenv, as.list(old_env[n]))
+    unlink(root, recursive = TRUE)
+  }, add = TRUE)
+  Sys.setenv(LOCALAPPDATA = file.path(root, "Local"), APPDATA = file.path(root, "Roaming"))
+  # the newer folder exists, but Claude Desktop has not written its file yet
+  dir.create(file.path(root, "Local", "Claude-Data", "claude_x"), recursive = TRUE)
+  expect_identical(MVPapp:::claude_desktop_config_path("Windows"),
+                   file.path(root, "Local", "Claude-Data", "claude_x", "claude_desktop_config.json"))
+  # ... but a file in the other place goes before an empty folder
+  store <- file.path(root, "Local", "Packages", "Claude_1", "LocalCache", "Roaming", "Claude")
+  dir.create(store, recursive = TRUE)
+  file.create(file.path(store, "claude_desktop_config.json"))
+  expect_identical(MVPapp:::claude_desktop_config_path("Windows"), file.path(store, "claude_desktop_config.json"))
+
+  f <- file.path(root, "settings.json")
+  install <- function() utils::capture.output(mvp_mcp_config("/tmp/out", install = TRUE, config_file = f))
+  file.create(f)
+  install()
+  expect_named(jsonlite::read_json(f)$mcpServers, "mvpapp")
+  writeLines("{ broken", f)
+  expect_error(install(), "not valid JSON, so nothing was changed")
+  expect_identical(readLines(f), "{ broken")
+  # the user's original stays in a backup however often this is run
+  unlink(list.files(root, pattern = "[.]bak", full.names = TRUE))
+  writeLines('{"mine": 1}', f)
+  install(); install(); install()
+  expect_identical(readLines(paste0(f, ".bak")), '{"mine": 1}')
+  expect_true(all(file.exists(paste0(f, c(".bak2", ".bak3")))))
 })

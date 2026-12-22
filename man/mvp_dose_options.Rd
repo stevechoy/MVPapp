@@ -15,9 +15,11 @@ mvp_dose_options(
 }
 \arguments{
 \item{weight_based}{If \code{TRUE}, doses are per kg: each dose is multiplied by
-the subject's weight (\code{wt_name}).}
+the subject's weight (\code{wt_name}): the population's covariate if there is
+one, else the model's parameter. Without either, the simulation stops with
+an error.}
 
-\item{wt_name}{Name of the weight parameter or covariate.}
+\item{wt_name}{Name of the weight covariate or parameter.}
 
 \item{mw}{Molecular weight (g/mol) to convert doses: each dose is divided
 by \code{mw} and multiplied by \code{mw_factor}. \code{NULL} (default): doses are used as

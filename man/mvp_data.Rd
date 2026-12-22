@@ -40,7 +40,8 @@ that plots, NCA and overlays see the same data as in the app: column names
 in upper case and without \verb{#}/\code{@}, \code{CMT}, \code{ID} and \code{TIME} columns created
 when missing (from e.g. \code{USUBJID} or \code{TAFD}), BLQ rows removed, change from
 baseline columns (\code{DV_CFB}, \code{DV_CFBPCT}) added, and optional filters (the
-app's code editor).
+app's code editor). \code{TIME} and \code{DV} are read as numbers, also when missing
+values are written as \code{.}, as in NONMEM datasets.
 }
 \examples{
 d <- data.frame(id = rep(1:2, each = 3), time = rep(c(0, 1, 2), 2),

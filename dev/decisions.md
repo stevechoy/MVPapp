@@ -49,7 +49,9 @@ IDs refer to the pre-CRAN adversarial reviews (H, M, L, P numbers) and to GitHub
   preferred over the paper's text. Dosing, patients, duration and sampling come from the study
   design, each with its source. Papers come through Europe PMC's API, not PMC or publisher pages
   (bot checks).
-- **Datasets are read as on the Data Input page** everywhere: upper-case names, `ID`/`TIME`/`CMT`
+- **Weight-based doses need a weight** (2026-12-21): the population's covariate, else the model's
+  parameter; without either, the simulation is refused. It must never run with unscaled doses.
+- **Datasets are read as on the Data Input page** everywhere: `TIME` and `DV` as numbers, upper-case names, `ID`/`TIME`/`CMT`
   created, BLQ rows removed by default, change-from-baseline columns added. MCP filters are text,
   parsed and never evaluated.
 - **Open in app:** the app uses one seed for sampling and variability, so its random effects
@@ -62,6 +64,14 @@ IDs refer to the pre-CRAN adversarial reviews (H, M, L, P numbers) and to GitHub
 
 - **Observations only** (`evid == 0`) in every plot, value box, percentile, NCA or exposure metric
   and sensitivity result. Downloads keep all records, with dose records only at sampled times.
+- **An observation at the time of a dose is the pre-dose value**, for the first dose and for every
+  repeated dose (`addl`), in all plots, metrics and bundles (#47; confirmed 2026-12-21). This
+  matches a NONMEM dataset laid out in the usual way, with the pre-dose sample listed before the
+  dose: NONMEM and mrgsolve follow the order of the records. mrgsolve's own default differs for
+  `addl` doses (post-dose), so `realize_dose_records()` writes them out as records.
+  Consequence, not a bug: after an IV bolus the peak at the dose time is not sampled, so Cmax and
+  AUC from a coarse grid are lower than the exact values (hourly samples of a drug with a 7 h
+  half-life: Cmax -10%, AUC -5%).
 - **Time-weighted averages (M16):** Cavg and Mean % CFB over a window are AUC / Δt.
 - **Window bounds are not interpolated (L35):** only sampled rows inside the window count; a
   bound without a sample gives a warning.

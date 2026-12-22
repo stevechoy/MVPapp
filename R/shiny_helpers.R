@@ -366,6 +366,9 @@ general_warning_modal <- function(title = "Warning", text_description = "Test") 
   ))
 }
 
+# Names that mrgsolve reads as dosing or time records, so no covariate can have them
+reserved_dosing_names <- c("TIME", "AMT", "RATE", "CMT", "EVID", "II", "ADDL", "SS", "TINF")
+
 #-------------------------------------------------------------------------------
 #' @name check_cov_name
 #'
@@ -380,9 +383,11 @@ general_warning_modal <- function(title = "Warning", text_description = "Test") 
 #' @noRd
 #-------------------------------------------------------------------------------
 
-check_cov_name <- function(orig_name, replaced_name = "DUMMY", list_of_reserved_strings = c("AGE", "AGEMO", "SEX", "WT", "BMI", "BSA", "ID", "USUBJID")) {
+check_cov_name <- function(orig_name, replaced_name = "DUMMY",
+                           list_of_reserved_strings = c("AGE", "AGEMO", "SEX", "WT", "BMI", "BSA", "ID", "USUBJID")) {
 
-  if (orig_name %in% list_of_reserved_strings) {
+  # mrgsolve also reads dosing names in lower case
+  if (orig_name %in% list_of_reserved_strings || toupper(orig_name) %in% reserved_dosing_names) {
     new_name <- replaced_name
     shiny::showNotification(paste0("WARNING: Covariate name is reserved. Will show up as ", replaced_name, " instead."), type = "warning", duration = 10)
   } else {

@@ -16,7 +16,8 @@ mvp_observed(
 }
 \arguments{
 \item{data}{A NONMEM-style data frame (columns \code{ID}, \code{TIME} in model time
-units, and \code{y}), or the path of a \code{.csv} file (read with \code{\link[=mvp_data]{mvp_data()}}).}
+units, and \code{y}), or the path of a \code{.csv} file (read with \code{\link[=mvp_data]{mvp_data()}}).
+\code{TIME} and \code{y} are read as numbers (\code{.} is a missing value).}
 
 \item{y}{Column to plot.}
 

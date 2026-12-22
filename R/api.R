@@ -371,8 +371,10 @@ mw_conversion_factor <- function(mw, mw_factor) if (is.null(mw)) 1 else mw_facto
 #' [mvp_sensitivity()] and [mvp_batch()].
 #'
 #' @param weight_based If `TRUE`, doses are per kg: each dose is multiplied by
-#'   the subject's weight (`wt_name`).
-#' @param wt_name Name of the weight parameter or covariate.
+#'   the subject's weight (`wt_name`): the population's covariate if there is
+#'   one, else the model's parameter. Without either, the simulation stops with
+#'   an error.
+#' @param wt_name Name of the weight covariate or parameter.
 #' @param mw Molecular weight (g/mol) to convert doses: each dose is divided
 #'   by `mw` and multiplied by `mw_factor`. `NULL` (default): doses are used as
 #'   given.
@@ -597,6 +599,15 @@ print.mvp_covariate <- function(x, ...) {
 
 reserved_covariates <- c("AGE", "AGEMO", "SEX", "WT", "HT", "BMI", "BSA", "ID", "USUBJID")
 
+# Names that mrgsolve reads as dosing or time: a covariate called ADDL would add doses
+check_dosing_names <- function(names) {
+  bad <- names[toupper(names) %in% reserved_dosing_names]
+  if (length(bad)) {
+    stop("Covariates cannot be named ", paste(bad, collapse = ", "), ": mrgsolve reads these names as dosing ",
+         "or time. Use another name.", call. = FALSE)
+  }
+}
+
 # The app's custom covariates (seed + 10000 * i, values rounded to 2 decimals)
 add_custom_covariates <- function(pop, covariates, seed) {
   if (!is.list(covariates) || is.null(names(covariates)) || any(!nzchar(names(covariates))) ||
@@ -606,6 +617,7 @@ add_custom_covariates <- function(pop, covariates, seed) {
   }
   nms <- names(covariates)
   if (anyDuplicated(nms)) stop("Covariate names must be different from each other.", call. = FALSE)
+  check_dosing_names(nms)
   bad <- intersect(toupper(nms), reserved_covariates)
   if (length(bad)) {
     stop("Covariate names ", paste(bad, collapse = ", "), " are reserved (they come from the databases). ",
@@ -661,6 +673,7 @@ as_population <- function(population) {
   }
   how <- attr(population, "mvp_population")
   population <- as.data.frame(population)
+  check_dosing_names(names(population))
   if (!"ID" %in% names(population) || !identical(as.numeric(population$ID), as.numeric(seq_len(nrow(population))))) {
     if ("ID" %in% names(population)) message("`population`: IDs renumbered 1 to ", nrow(population), ".")
     population$ID <- seq_len(nrow(population))
@@ -947,6 +960,9 @@ mvp_batch <- function(model, dose = NULL, times = mvp_times(), params = NULL, in
     table$Upper[i] <- ranges$Upper
     if ("Reference" %in% names(ranges)) table$Reference[i] <- ranges$Reference
   }
+  no_weight <- missing_weight(setup$model, setup$settings$wt_based_dosing, setup$settings$wt_name,
+                              as.list(as.data.frame(setup$events)))
+  if (!is.null(no_weight)) stop(no_weight, call. = FALSE)
   data <- with_preserved_seed(do.call(iterate_batch_runs, c(run_args(setup), list(batch_run_df = table,
                                                                                 show_progress = FALSE,
                                                                                 gradient = gradient))))

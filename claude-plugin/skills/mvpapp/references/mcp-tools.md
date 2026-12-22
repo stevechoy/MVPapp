@@ -54,7 +54,8 @@ model's code with the changed `$SIGMA` block.
   `covariates: [{name: "CRCL", dist: "normal", mean: 100, sd: 20},
   {name: "JAP", dist: "binary", percent: 30}]` (also `lognormal` with `gmean`, `gsd`; `uniform`
   with `min`, `max`).
-- **Dosing options** (`mvp_simulate`, `mvp_sensitivity`, `mvp_batch`): `weight_based: true`
+- **Dosing options** (`mvp_simulate`, `mvp_sensitivity`, `mvp_batch`; per-kg doses need a weight, from
+  the population or a `WT` parameter, else the tool returns an error): `weight_based: true`
   (dose x `WT`); `mw: 150000` (dose / MW x 1e6, mg to nmol; `mw_factor` to change 1e6);
   `model_duration` / `model_rate` for an infusion duration or rate set in the model code (`D_`,
   `R_`; on by default when the code sets them).

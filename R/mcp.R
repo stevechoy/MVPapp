@@ -130,17 +130,25 @@ mcp_settings_text <- function(sim) {
   # a single dose has no interval
   if ("addl" %in% names(ev)) ev$ii[ev$addl == 0] <- 0 else ev$ii <- NULL
   p   <- unlist(as.list(mrgsolve::param(sim$model)))
+  # a covariate of the population replaces the parameter of the same name, subject by subject
+  shown   <- as.character(signif(p, 4))
+  by_subj <- names(p) %in% setdiff(names(sim$population), "ID")
+  shown[by_subj] <- "each subject's own"
   t   <- sim$times
   mw  <- sim$settings$mw
   out <- c(paste0("Dosing used (time, amount, compartment; addl = additional doses after the first)",
                   if (!is.null(mw$mw)) paste0(", amounts after dividing by MW ", mw$mw, " and multiplying by ",
                                               mw$mw_factor),
-                  if (isTRUE(sim$settings$wt_based_dosing)) paste0(", amounts per kg (multiplied by each subject's ",
-                                                                   sim$settings$wt_name, ")"),
+                  if (isTRUE(sim$settings$wt_based_dosing)) {
+                    wt <- sim$settings$wt_name
+                    paste0(", amounts per kg (multiplied by ",
+                           if (wt %in% names(sim$population)) paste0("each subject's ", wt) else
+                             paste0(wt, " = ", signif(p[wt], 4)), ")")
+                  },
                   if (isTRUE(sim$settings$model_dur)) ", infusion duration from the model code (D_)",
                   if (isTRUE(sim$settings$model_rate)) ", infusion rate from the model code (R_)", ":"),
            mcp_table(ev),
-           paste0("Parameters used: ", paste(names(p), signif(p, 4), sep = " = ", collapse = ", "),
+           paste0("Parameters used: ", paste(names(p), shown, sep = " = ", collapse = ", "),
                   if (identical(sim$type, "sensitivity")) paste0(" (", sim$settings$param, " varied as listed)")),
            paste0("Sampling: ", length(t), " times from ", min(t), " to ", max(t), " (model time units)"))
   if (!is.null(sim$population) && ncol(sim$population) > 1) {
@@ -1334,6 +1342,10 @@ in_helper <- function(fun, args = list()) {
 #'   `Rscript` can include R's version (on Windows, and with Homebrew on
 #'   macOS): after upgrading R, run this function again.
 #'
+#'   With `install = TRUE`, the settings file is first copied to a new backup
+#'   next to it (`.bak`, then `.bak2`, ...). A file that is not valid JSON is
+#'   left as it is, with an error.
+#'
 #'   Assistants that run R code on your computer (Claude Code, Cowork, Codex)
 #'   do not need the server: the MVPapp skill is enough (see
 #'   `vignette("using-ai")`).
@@ -1384,10 +1396,16 @@ mvp_mcp_config <- function(output_dir = NULL, install = FALSE, config_file = NUL
     if (is.null(config_file)) {
       stop("Give `config_file`: Claude Desktop's configuration file was not found.", call. = FALSE)
     }
-    cfg <- if (file.exists(config_file)) jsonlite::read_json(config_file, simplifyVector = FALSE) else list()
+    cfg <- read_desktop_config(config_file)
     if (file.exists(config_file)) {
+      # an earlier backup is kept: .bak, .bak2, .bak3, ...
       backup <- paste0(config_file, ".bak")
-      file.copy(config_file, backup, overwrite = TRUE)
+      i <- 1
+      while (file.exists(backup)) {
+        i <- i + 1
+        backup <- paste0(config_file, ".bak", i)
+      }
+      file.copy(config_file, backup)
       cat("\nBacked up the configuration to ", backup, "\n", sep = "")
     }
     cfg$mcpServers$mvpapp <- c(list(command = rscript, args = as.list(args)), if (length(env)) list(env = env))
@@ -1403,6 +1421,20 @@ mvp_mcp_config <- function(output_dir = NULL, install = FALSE, config_file = NUL
               config_file = config_file)
   if (isTRUE(test)) res$test <- mcp_self_test(rscript, args, env)
   invisible(res)
+}
+
+# Claude Desktop's settings as a list; an empty file counts as no settings, and a file that is not valid
+# JSON is left alone, with an error that says so
+read_desktop_config <- function(config_file) {
+  if (!file.exists(config_file)) return(list())
+  if (!any(nzchar(trimws(readLines(config_file, warn = FALSE))))) return(list())
+  cfg <- tryCatch(jsonlite::read_json(config_file, simplifyVector = FALSE), error = function(e) e)
+  if (inherits(cfg, "error") || !is.list(cfg)) {
+    stop("Claude Desktop's settings file is not valid JSON, so nothing was changed: ", config_file, ". Correct it (or ",
+         "delete it, if you do not need its settings), then run this again.",
+         if (inherits(cfg, "error")) paste0("\n", conditionMessage(cfg)), call. = FALSE)
+  }
+  cfg
 }
 
 # Rscript of this R. Not resolved through links on macOS/Linux, so that the framework's
@@ -1543,7 +1575,8 @@ mcp_self_test <- function(rscript, args, env = NULL, timeout = 120, compile = TR
 # Claude Desktop's settings file. On Windows newer installations keep it under
 # %LOCALAPPDATA%/Claude-Data/<account folder>/, Microsoft Store installations under
 # %LOCALAPPDATA%/Packages/<Claude package>/LocalCache/Roaming/Claude/, older ones under %APPDATA%/Claude/.
-# The first of these places that has the file wins (the most recently changed one within a place).
+# The first of these places that has the file wins (the most recently changed one within a place). If neither
+# of the newer places has it, but one has the folder (a new installation), the file belongs in that folder.
 claude_desktop_config_path <- function(sys = Sys.info()[["sysname"]]) {
   file <- "claude_desktop_config.json"
   if (identical(sys, "Windows")) {
@@ -1555,10 +1588,15 @@ claude_desktop_config_path <- function(sys = Sys.info()[["sysname"]]) {
       if (length(paths)) paths[which.max(file.mtime(paths))] else character()
     }
     if (nzchar(local)) {
-      for (pattern in c(file.path(local, "Claude-Data", "*", file),
-                        file.path(local, "Packages", "*Claude*", "LocalCache", "Roaming", "Claude", file))) {
-        found <- newest(Sys.glob(pattern))
+      folders <- c(file.path(local, "Claude-Data", "*"),
+                   file.path(local, "Packages", "*Claude*", "LocalCache", "Roaming", "Claude"))
+      for (folder in folders) {
+        found <- newest(Sys.glob(file.path(folder, file)))
         if (length(found)) return(found)
+      }
+      for (folder in folders) {
+        found <- newest(Filter(dir.exists, Sys.glob(folder)))
+        if (length(found)) return(file.path(found, file))
       }
     }
     if (nzchar(roaming)) return(file.path(roaming, "Claude", file))
