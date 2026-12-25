@@ -511,8 +511,7 @@ mvp_population <- function(n = 20, db = c("None", "NHANES", "CDC", "WHO"), age =
     v
   }
   if (db != "None") {
-    db_data   <- mvp_dataset(switch(db, NHANES = "nhanes.filtered", CDC = "cdc.expand", WHO = "who.expand"))
-    limits_mo <- range(db_data$AGEMO, na.rm = TRUE)
+    limits_mo <- db_age_limits(db)
     if (is.null(age)) age <- if (db == "NHANES") c(18, 65) else limits_mo / 12
     age <- range2(age, "age")
     if (age[1] * 12 < limits_mo[1] || age[2] * 12 > limits_mo[2]) {
@@ -535,6 +534,12 @@ mvp_population <- function(n = 20, db = c("None", "NHANES", "CDC", "WHO"), age =
                                       seed = seed, covariates = covariates,
                                       data_columns = if (!is.null(data)) data_columns)
   pop
+}
+
+# Youngest and oldest age (months) in a database of virtual subjects
+db_age_limits <- function(db) {
+  db_data <- mvp_dataset(switch(db, NHANES = "nhanes.filtered", CDC = "cdc.expand", WHO = "who.expand"))
+  range(db_data$AGEMO, na.rm = TRUE)
 }
 
 #' A covariate distribution
@@ -1020,7 +1025,8 @@ default_output <- function(x, var) {
 #'
 #' Cmin, Cmax, Cavg, Clast, AUC (linear trapezoidal), Tmax and Tmin per subject
 #' (or per run) in a time window, from observation records, as in the app's
-#' exposure tables.
+#' exposure tables. If simulated values are missing (`NA`), AUC and Cavg are
+#' too small, and a warning says so.
 #'
 #' @param x An `mvp_sim` object from [mvp_simulate()], [mvp_sensitivity()] or
 #'   [mvp_batch()].

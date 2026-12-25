@@ -6,6 +6,8 @@
 * Weight-based infusions given with a rate keep their duration: the rate is now multiplied by the weight too (100 mg over 1 h became 7000 mg over 70 h). In the reproducible bundle's script, the same applies to the molecular-weight conversion (#98).
 * **Observed data with `.` for missing values** (as in NONMEM datasets) were read as text by `mvp_data()`, so plots placed the points as categories, not at their values, and `mvp_nca()` failed. `TIME`, `DV` and the NCA columns are now read as numbers; other text that is lost is reported. The app was not affected (#97).
 * Covariates can no longer be given the name of a dosing item (`TIME`, `AMT`, `RATE`, `CMT`, `EVID`, `II`, `ADDL`, `SS`, `TINF`): a covariate called `ADDL` repeated the dose (#102).
+* Exposure metrics warn when simulated values are missing (`NA`), because AUC and Cavg are then too small. The calculation is unchanged (#104).
+* `mvp_target()` refuses a `metric` that is not an exposure metric, such as `"ID"`; `"Tmax"` and `"Tmin"` are documented (#106).
 * The `2cmt_tmdd` template no longer labels the peripheral volume `TVV2` "Not used": the model uses it.
 * Static plots now also get their watermark when the app is run without installing MVPapp (`shiny::runGitHub(..., subdir = "inst/shiny")`) (#82).
 * Plots (#44): the smoother on the Data Exploration page no longer prints "`geom_smooth()` using method = ..." each time it is drawn (same curve as before; 'mgcv', which ggplot2 uses for 1000 points or more, is now in Suggests); individual plots with a text Y-axis and dose bars no longer fail with "Discrete value supplied to a continuous scale" (the dose bars are left out, with a note), and a dose column with text such as "." no longer warns "NAs introduced by coercion"; in the parameter sensitivity plot, the "Highlight AUC" areas take their line's colour when two of the min/mid/max values are equal; the correlation plot no longer adds the "Color by" variable as an extra panel.
@@ -21,6 +23,9 @@
 * The skill's installer replaces MVPapp 1.1.0 with the newer version from GitHub, which the skill's instructions describe (#103).
 * MCP setup is more robust (#93): `mvp_mcp_config()` starts the server with `--no-init-file` and this session's package libraries, writes full paths (on Windows, `~` is the user folder, not Documents), and `test = TRUE` checks that the server starts as Claude would start it.
 * MCP tools: `mvp_population` samples a virtual population and saves it as a CSV without a simulation (#90); `mvp_simulate` takes `sigma` (residual error) and reports the variability used (#91); `model_duration` and `model_rate` for infusions set in the model code, and `weight_based` for `mvp_sensitivity` and `mvp_batch` (#92).
+* The MCP tools pass on the warnings of exposure metrics, e.g. missing values or a time window without a sample at its start or end (#104).
+* `mvp_fetch_paper()` recognises bioRxiv and medRxiv links (with their version, e.g. `v1.full`) and Europe PMC links to PubMed articles (#105).
+* MCP: a population can have only a minimum or only a maximum age, e.g. adults over 65; the other limit is the database's own (#107).
 * `mvp_fetch_paper()` fails within seconds when Europe PMC cannot be reached, and the assistant guide then reads an open-access paper with the assistant's own web tools (#94). The guide also covers residual error, log scales, data and NCA options (#91, #92), and the AI article lists the sites the skill needs (#94).
 
 ## Documentation

@@ -77,17 +77,16 @@ mvp_compare <- function(..., var = NULL, type = c("profile", "exposure", "table"
   sims <- as_sim_list(...)
   vars <- if (is.null(var)) rep(list(NULL), length(sims)) else rep_len(as.list(var), length(sims))
   vars <- Map(default_output, sims, vars)
-  metrics <- c("AUC", "Cmax", "Cmin", "Cavg", "Clast", "Tmax", "Tmin")
 
   if (type %in% c("exposure", "table")) {
     ex <- do.call(rbind, Map(function(x, v, nm) {
       e <- mvp_exposures(x, v, start = start, end = end)
-      data.frame(MODEL = nm, e[c("ID", metrics)], stringsAsFactors = FALSE)
+      data.frame(MODEL = nm, e[c("ID", exposure_metrics)], stringsAsFactors = FALSE)
     }, sims, vars, names(sims)))
     if (type == "table") {
       return(do.call(rbind, lapply(names(sims), function(nm) {
         d <- ex[ex$MODEL == nm, , drop = FALSE]
-        do.call(rbind, lapply(metrics, function(m) {
+        do.call(rbind, lapply(exposure_metrics, function(m) {
           v <- d[[m]]
           data.frame(simulation = nm, metric = m, median = stats::median(v, na.rm = TRUE), mean = mean(v, na.rm = TRUE),
                      p05 = unname(stats::quantile(v, 0.05, na.rm = TRUE)),
@@ -95,7 +94,7 @@ mvp_compare <- function(..., var = NULL, type = c("profile", "exposure", "table"
         }))
       })))
     }
-    if (!metric %in% metrics) stop("`metric` must be one of ", paste(metrics, collapse = ", "), ".", call. = FALSE)
+    check_metric(metric)
     cols <- stats::setNames(compare_colors(length(sims)), names(sims))
     # the app's exposure box plot (two models); more simulations get their own colours
     p <- plot_iiv_exp_data(input_dataset = ex, yvar = metric, ylab = ylab %||% metric,
@@ -175,7 +174,8 @@ mvp_compare <- function(..., var = NULL, type = c("profile", "exposure", "table"
 #' @param at Times (model time units) at which to count subjects above the
 #'   target. They must be sampling times.
 #' @param metric Instead of `at`: an exposure metric (`"Cmin"`, `"Cmax"`,
-#'   `"Cavg"`, `"AUC"`, `"Clast"`) computed in `[start, end]`.
+#'   `"Cavg"`, `"AUC"`, `"Clast"`, `"Tmax"`, `"Tmin"`) computed in
+#'   `[start, end]`.
 #' @param start,end Time window for `metric` (default: the whole simulation).
 #' @param above `TRUE` (default) counts values above the target (as the app,
 #'   strictly greater); `FALSE` counts values below it.
@@ -199,12 +199,12 @@ mvp_target <- function(x, target, var = NULL, at = NULL, metric = NULL, start = 
   check_number(target, "target")
   for (s in sims) default_output(s, var) # an unknown `var` is reported first
   if (is.null(at) == is.null(metric)) stop("Give either `at` (times) or `metric`.", call. = FALSE)
+  if (!is.null(metric)) check_metric(metric)
   rows <- lapply(names(sims), function(nm) {
     s <- sims[[nm]]
     v <- default_output(s, var)
     if (!is.null(metric)) {
       ex <- mvp_exposures(s, v, start = start, end = end)
-      if (!metric %in% names(ex)) stop("`metric` must be one of Cmin, Cmax, Cavg, AUC, Clast.", call. = FALSE)
       hit <- if (above) ex[[metric]] > target else ex[[metric]] < target
       window <- paste0("[", start %||% min(s$data$TIME), ", ", end %||% max(s$data$TIME), "]")
       return(data.frame(simulation = nm, output = v, metric = metric, window = window, target = target,

@@ -110,6 +110,13 @@ parse_paper_source <- function(source) {
                      regexec("^(?:PMID:?\\s*)?([0-9]{6,9})$|pubmed\\.ncbi\\.nlm\\.nih\\.gov/([0-9]{6,9})", s,
                              perl = TRUE))[[1]]
   if (length(pmid) && any(nzchar(pmid[-1]))) return(list(type = "pmid", id = pmid[-1][nzchar(pmid[-1])][1]))
+  # Europe PMC's page of a PubMed article
+  epmc <- regmatches(s, regexec("europepmc\\.org/(?:article|abstract)/med/([0-9]+)", s, ignore.case = TRUE,
+                                perl = TRUE))[[1]]
+  if (length(epmc)) return(list(type = "pmid", id = epmc[2]))
+  # bioRxiv and medRxiv links end with a version, which is not part of the DOI (10.1101/2023.05.01.538912v1.full)
+  preprint <- regmatches(s, regexec("(10\\.(?:1101|64898)/[0-9.]+)v[0-9]+", s, perl = TRUE))[[1]]
+  if (length(preprint)) return(list(type = "doi", id = preprint[2]))
   if (grepl("^https?://", s, ignore.case = TRUE)) {
     path <- sub("[?#].*$", "", s)
     if (grepl("\\.(ctl|mod|lst|ext|txt|cpp|pdf|zip|docx|csv|r)$", path, ignore.case = TRUE)) {
@@ -206,8 +213,9 @@ classify_paper_files <- function(dir) {
 #' (PDF, Word, text) and data.
 #'
 #' @param source A DOI (`"10.1002/psp4.70023"` or a `doi.org` link), a PubMed
-#'   Central id (`"PMC1234567"`), a PubMed id, a link to the article page, or a
-#'   link to a file (`.ctl`, `.mod`, `.txt`, `.cpp`, `.pdf`, `.docx`, `.zip`).
+#'   Central id (`"PMC1234567"`), a PubMed id, a link to the article page
+#'   (also on bioRxiv, medRxiv or Europe PMC), or a link to a file (`.ctl`,
+#'   `.mod`, `.txt`, `.cpp`, `.pdf`, `.docx`, `.zip`).
 #' @param dir Folder to save the files in (default: a new temporary folder). If
 #'   it already holds files, a new subfolder of it is used, so that only this
 #'   paper's files are listed.

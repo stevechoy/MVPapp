@@ -374,3 +374,71 @@ test_that("mvp_mcp_config() handles new, empty and broken settings files, and ke
   expect_identical(readLines(paste0(f, ".bak")), '{"mine": 1}')
   expect_true(all(file.exists(paste0(f, c(".bak2", ".bak3")))))
 })
+
+test_that("missing simulated values give a warning with the exposure metrics", {
+  # AUC of a constant 1 over [0, 4] is 4; the NA at time 2 leaves out the two intervals next to it
+  d <- data.frame(ID = 1, USUBJID = "1", TIME = 0:4, evid = 0, CP = c(1, 1, NA, 1, 1))
+  expect_warning(ex <- MVPapp:::exposures_table(d, "CP", -Inf, Inf), "1 of 5 simulated values of CP are missing")
+  expect_equal(ex$AUC, 2)
+  expect_warning(MVPapp:::pknca_table(d, "CP", 0, 4), "AUC and Cavg leave out the intervals")
+  expect_no_warning(MVPapp:::exposures_table(d, "CP", 3, 4))   # none missing in this window
+  d$CP[3] <- 1
+  expect_no_warning(ex <- MVPapp:::exposures_table(d, "CP", -Inf, Inf))
+  expect_equal(ex$AUC, 4)
+})
+
+test_that("the MCP tools pass the warnings of exposure metrics on", {
+  skip_on_cran() # compiles a model
+  skip_if_not_installed("ellmer")
+  skip_if_not_installed("mcptools")
+  tools <- mvp_mcp_tools(output_dir = tempfile("mcp-out"))
+  names(tools) <- vapply(tools, function(t) t@name, character(1))
+  code <- paste0("$PARAM CL = 5, V = 50\n$CMT CENT\n$PKMODEL ncmt = 1\n",
+                 "$TABLE double CP = CENT/V; if(TIME > 9 && TIME < 12) CP = sqrt(-1.0);\n$CAPTURE CP")
+  tools$mvp_load_model(code = code)
+  out <- tools$mvp_simulate(model_id = "m1", doses = list(amt = 100), end = 24, every = 1)
+  expect_match(out, "Warning (tell the user): 2 of 25 simulated values of CP are missing", fixed = TRUE)
+  expect_match(tools$mvp_exposures(result_id = "s1"), "2 of 25 simulated values", fixed = TRUE)
+  expect_match(tools$mvp_exposures(result_id = "s1", start = 0.5, end = 8), "start of the time window", fixed = TRUE)
+  expect_no_match(tools$mvp_exposures(result_id = "s1", start = 0, end = 8), "Warning")
+  expect_match(tools$mvp_compare(result_ids = list("s1", "s1"), names = list("a", "b"), type = "table"),
+               "2 of 25 simulated values", fixed = TRUE)
+  expect_match(tools$mvp_target(result_ids = list("s1"), target = 1, metric = "AUC"), "2 of 25", fixed = TRUE)
+})
+
+test_that("mvp_target() accepts only exposure metrics", {
+  skip_on_cran()
+  sim <- mvp_simulate("1cmt", mvp_dose(100), mvp_times(24))
+  for (bad in list("ID", "USUBJID", ".varname", "auc", c("AUC", "Cmax"), 1)) {
+    expect_error(mvp_target(sim, target = 1, metric = bad), "`metric` must be one of AUC, Cmax")
+  }
+  expect_equal(mvp_target(sim, target = 0, metric = "AUC")$n_above, 1)
+  expect_error(mvp_compare(sim, sim, type = "exposure", metric = "ID"), "`metric` must be one of")
+})
+
+test_that("an MCP population with one age limit uses the database's own limit for the other", {
+  pop <- function(...) MVPapp:::mcp_population(list(n = 40, ...))
+  expect_true(all(pop(db = "NHANES", age_min = 65)$AGE >= 65))
+  expect_equal(attr(pop(db = "NHANES", age_min = 65), "mvp_population")$age, c(65, 85))
+  expect_equal(attr(pop(db = "NHANES", age_max = 12), "mvp_population")$age, c(2, 12))
+  expect_equal(attr(pop(db = "NHANES"), "mvp_population")$age, c(18, 65))    # the default is unchanged
+  expect_no_error(pop(db = "CDC", age_min = 6))
+  expect_no_error(pop(db = "WHO", age_max = 2))
+  expect_no_error(pop(age_min = 65))                                         # no database: ages are not used
+  expect_error(pop(db = "NHANES", age_min = 65, age_max = 100), "covers ages")
+})
+
+test_that("bioRxiv, medRxiv and Europe PMC links are recognised", {
+  id <- function(x) unlist(MVPapp:::parse_paper_source(x), use.names = FALSE)
+  doi <- c("doi", "10.1101/2023.05.01.538912")
+  for (end in c("v1", "v2.full", "v1.full.pdf", "v12.abstract", "v1.full-text", "v1.supplementary-material",
+                "v1?rss=1", "")) {
+    expect_equal(id(paste0("https://www.biorxiv.org/content/10.1101/2023.05.01.538912", end)), doi)
+  }
+  expect_equal(id("https://www.medrxiv.org/content/10.64898/2026.01.02.26343210v1.full"),
+               c("doi", "10.64898/2026.01.02.26343210"))
+  expect_equal(id("10.1101/gr.123456.111"), c("doi", "10.1101/gr.123456.111"))   # a journal with the same prefix
+  expect_equal(id("https://europepmc.org/article/MED/38123456"), c("pmid", "38123456"))
+  expect_equal(id("https://europepmc.org/abstract/med/38123456"), c("pmid", "38123456"))
+  expect_equal(id("https://europepmc.org/article/PMC/PMC7654321"), c("pmcid", "PMC7654321"))
+})

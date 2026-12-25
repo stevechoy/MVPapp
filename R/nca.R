@@ -333,6 +333,7 @@ pknca_table <- function(input_simulated_table,
   y  <- df[[output_conc]]
   baseline <- y[1] # % change from baseline is always relative to the first time point overall
 
+  warn_missing_output(df, output_conc)
   full <- conc_metrics(df$TIME, y, baseline)
   win  <- window_rows(df, start_time, end_time)
   rng  <- conc_metrics(win$TIME, win[[output_conc]], baseline)
@@ -746,8 +747,11 @@ exposures_table <- function(input_simulated_table,
   df <- obs_only(input_simulated_table)
   df$YVARNAME <- df[[output_conc]]
 
+  win <- window_rows(df, start_time, end_time)
+  warn_missing_output(win, output_conc)
+
   # One row per subject; carry_out columns keep each subject's first value in the window
-  window_rows(df, start_time, end_time) %>%
+  win %>%
     dplyr::group_by(USUBJID) %>%
     dplyr::mutate(Cmin  = min(YVARNAME, na.rm = TRUE),
                   Cmax  = max(YVARNAME, na.rm = TRUE),
@@ -888,8 +892,47 @@ warn_window_bounds <- function(times, start_time, end_time) {
                 "] ", if (sum(missing_bounds) > 1) "have" else "has",
                 " no sampled value. Metrics (AUC, Cmax, Cavg, ...) use only the samples inside the window ",
                 "without interpolation, so the window actually used is shorter.")
+  warn_metrics(msg, id = "window_bounds_warning")
+}
+
+#-------------------------------------------------------------------------------
+#' @name warn_missing_output
+#'
+#' @title Warn when simulated values used for metrics are missing
+#'
+#' @description
+#' `trapezoid_auc()` counts the intervals next to a missing value as 0, while
+#' Cavg divides by the whole time span, so both are too small.
+#'
+#' @param df           simulated output (observation rows)
+#' @param output_conc  name of the output
+#'
+#' @returns `NULL`, invisibly
+#' @noRd
+#-------------------------------------------------------------------------------
+warn_missing_output <- function(df, output_conc) {
+  n_missing <- sum(is.na(df[[output_conc]]))
+  if (n_missing == 0) return(invisible(NULL))
+  warn_metrics(paste0(n_missing, " of ", nrow(df), " simulated values of ", output_conc, " are missing (NA). AUC and ",
+                      "Cavg leave out the intervals next to them, so they are too small, and Cmax or Cmin may be ",
+                      "missed. Check the model code for this output (e.g. a division by zero)."),
+               id = "missing_output_warning")
+}
+
+#-------------------------------------------------------------------------------
+#' @name warn_metrics
+#'
+#' @title Say that exposure metrics need care: a notification in the app, else a warning
+#'
+#' @param msg  the message
+#' @param id   notification id: a recalculation replaces the notification
+#'
+#' @returns `NULL`, invisibly
+#' @noRd
+#-------------------------------------------------------------------------------
+warn_metrics <- function(msg, id) {
   if (!is.null(shiny::getDefaultReactiveDomain())) {
-    safely_showNotification(msg, type = "warning", duration = 10, id = "window_bounds_warning")
+    safely_showNotification(msg, type = "warning", duration = 10, id = id)
   } else {
     warning(msg, call. = FALSE)
   }

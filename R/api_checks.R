@@ -37,3 +37,12 @@ check_file_path <- function(file, what = "the .zip file to write", ext = "zip") 
   }
   invisible(file)
 }
+
+# The metrics of mvp_exposures(), and the check of a metric's name
+exposure_metrics <- c("AUC", "Cmax", "Cmin", "Cavg", "Clast", "Tmax", "Tmin")
+
+check_metric <- function(metric) {
+  if (!is.character(metric) || length(metric) != 1 || !metric %in% exposure_metrics) {
+    stop("`metric` must be one of ", paste(exposure_metrics, collapse = ", "), ".", call. = FALSE)
+  }
+}

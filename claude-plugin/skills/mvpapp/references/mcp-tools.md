@@ -50,6 +50,7 @@ model's code with the changed `$SIGMA` block.
   to that simulation only.
 - **Population:** `population: {n: 200, db: "NHANES", age_min: 18, age_max: 65, wt_min, wt_max,
   bmi_min, bmi_max, prop_male: 0.6, seed: 1234, covariates: [...], data_file, data_columns}`.
+  With only `age_min` or `age_max`, the other limit is the database's own (NHANES: 2-85 years).
   `db: "None"` (default) gives variability without covariates. Custom covariates:
   `covariates: [{name: "CRCL", dist: "normal", mean: 100, sd: 20},
   {name: "JAP", dist: "binary", percent: 30}]` (also `lognormal` with `gmean`, `gsd`; `uniform`

@@ -24,7 +24,8 @@ A data frame. Times (\code{Tmax}, \code{Tmin}) are in model time units.
 \description{
 Cmin, Cmax, Cavg, Clast, AUC (linear trapezoidal), Tmax and Tmin per subject
 (or per run) in a time window, from observation records, as in the app's
-exposure tables.
+exposure tables. If simulated values are missing (\code{NA}), AUC and Cavg are
+too small, and a warning says so.
 }
 \examples{
 \donttest{

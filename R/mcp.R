@@ -22,6 +22,17 @@ mcp_table <- function(df, max_rows = 40) {
 # One tool answer from several lines of text
 mcp_lines <- function(...) paste(c(...), collapse = "\n")
 
+# The value of an R call and its warnings, which an MCP answer would otherwise lose:
+# list(value, notes), with the notes as lines for mcp_lines()
+with_warnings <- function(expr) {
+  notes <- character()
+  value <- withCallingHandlers(expr, warning = function(w) {
+    notes <<- c(notes, paste0("Warning (tell the user): ", conditionMessage(w)))
+    invokeRestart("muffleWarning")
+  })
+  list(value = value, notes = unique(notes))
+}
+
 # A new file name inside the output folder (no directories from the caller). An
 # existing file is never replaced: result ids start again at each server start and
 # the output folder may be kept between sessions, so "-2", "-3", ... is added.
@@ -116,8 +127,11 @@ mcp_population <- function(population) {
     names(covs) <- vapply(rows, function(r) as.character(r$name %||% ""), character(1))
   }
   data <- if (!is.null(p$data_file) && nzchar(p$data_file)) mvp_data(p$data_file)
-  mvp_population(n = p$n %||% 20, db = db,
-                 age = if (is.null(p$age_min) && is.null(p$age_max)) NULL else c(p$age_min %||% 0, p$age_max %||% 120),
+  # with one age limit only, the database's own limit is the other; without any, mvp_population()'s default
+  age <- if (db != "None" && !(is.null(p$age_min) && is.null(p$age_max))) {
+    rng("age_min", "age_max", db_age_limits(db) / 12)
+  }
+  mvp_population(n = p$n %||% 20, db = db, age = age,
                  wt = rng("wt_min", "wt_max", c(0, 200)), bmi = rng("bmi_min", "bmi_max", c(0, 70)),
                  prop_male = p$prop_male %||% 0.5, seed = p$seed %||% 1234, covariates = covs,
                  data = data, data_columns = if (!is.null(data)) unlist(p$data_columns))
@@ -377,8 +391,9 @@ mvp_mcp_tools <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts_
     n = n("Number of subjects"),
     db = ellmer::type_enum(c("None", "NHANES", "CDC", "WHO"),
                            "Virtual patient database (default None: no covariates)", required = FALSE),
-    age_min = opt_n("Minimum age in years"),
-    age_max = opt_n("Maximum age in years (inclusive, compared in months)"),
+    age_min = opt_n("Minimum age in years (if only age_max is given: the database's youngest)"),
+    age_max = opt_n(paste("Maximum age in years (inclusive, compared in months; if only age_min is given: the",
+                          "database's oldest)")),
     wt_min = opt_n("Minimum weight (kg)"), wt_max = opt_n("Maximum weight (kg)"),
     bmi_min = opt_n("Minimum BMI"), bmi_max = opt_n("Maximum BMI"),
     prop_male = opt_n("Proportion of males, 0-1 (default 0.5)"),
@@ -637,10 +652,12 @@ mvp_mcp_tools <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts_
                           seed         = seed %||% 1000,
                           time_unit    = time_unit %||% "hours")
       id <- keep_result(sim)
-      ex <- mvp_exposures(sim, var, summarise = identical(sim$type, "population"))
+      res <- with_warnings(mvp_exposures(sim, var, summarise = identical(sim$type, "population")))
+      ex  <- res$value
       mcp_lines(paste0("Result ", id, ": ", utils::capture.output(print(sim))[1]),
                 paste0(length(unique(sim$data$ID)), " subjects/runs, ", nrow(sim$data), " rows."),
                 mcp_settings_text(sim),
+                res$notes,
                 paste0("Exposure metrics of ", ex$.varname[1], " over the whole simulation",
                        if (identical(sim$type, "population")) " (across subjects)" else "", ":"),
                 mcp_table(ex[setdiff(names(ex), c(".varname", "USUBJID"))]),
@@ -675,9 +692,11 @@ mvp_mcp_tools <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts_
                            dose_options = dose_options(mw, mw_factor, weight_based, model_duration, model_rate),
                            time_unit    = time_unit %||% "hours")
       id <- keep_result(s)
-      ex <- mvp_exposures(s, var)
+      res <- with_warnings(mvp_exposures(s, var))
+      ex  <- res$value
       mcp_lines(paste0("Result ", id, ": ", param, " = ", paste(signif(s$settings$values, 4), collapse = ", ")),
                 mcp_settings_text(s),
+                res$notes,
                 paste0("Exposure metrics of ", ex$.varname[1], " per value:"),
                 mcp_table(ex[setdiff(names(ex), c(".varname", "USUBJID", "ID", ".param"))]))
     },
@@ -705,13 +724,15 @@ mvp_mcp_tools <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts_
                       dose_options = dose_options(mw, mw_factor, weight_based, model_duration, model_rate),
                       time_unit    = time_unit %||% "hours")
       id <- keep_result(bt)
-      ex <- mvp_exposures(bt, var)
+      res <- with_warnings(mvp_exposures(bt, var))
+      ex  <- res$value
       ref <- ex[ex$.cat == "Reference", metric][1]
       tab <- ex[ex$.cat %in% c("Lower", "Upper"), c(".paramname", ".cat", metric)]
       tab$pct_change <- round(100 * (tab[[metric]] - ref) / ref, 1)
       mcp_lines(paste0("Result ", id, ": batch runs (each parameter x ", lower, " and x ", upper, ")."),
                 paste0("Reference ", metric, " of ", ex$.varname[1], ": ", signif(ref, 4)),
                 mcp_table(tab[order(-abs(tab$pct_change)), ]),
+                res$notes,
                 "Plot with mvp_plot (type 'tornado' or 'spider').")
     },
     name = "mvp_batch",
@@ -731,7 +752,8 @@ mvp_mcp_tools <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts_
   tools$exposures <- ellmer::tool(
     function(result_id, var = NULL, start = NULL, end = NULL, summarise = TRUE) {
       x  <- get_result(result_id)
-      ex <- mvp_exposures(x, var, start = start, end = end, summarise = isTRUE(summarise))
+      res <- with_warnings(mvp_exposures(x, var, start = start, end = end, summarise = isTRUE(summarise)))
+      ex  <- res$value
       # one row per subject: add the subjects' covariates (weight, age, ...) to relate exposure to them
       pop <- x$population
       if (!isTRUE(summarise) && is.data.frame(pop) && ncol(pop) > 1 && "ID" %in% names(ex)) {
@@ -740,7 +762,7 @@ mvp_mcp_tools <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts_
       }
       mcp_lines(paste0("Exposure metrics of ", ex$.varname[1], " in [", start %||% "start", ", ", end %||% "end",
                        "] (times in model time units):"),
-                mcp_table(ex[setdiff(names(ex), ".varname")]))
+                mcp_table(ex[setdiff(names(ex), ".varname")]), res$notes)
     },
     name = "mvp_exposures",
     description = paste("Exposure metrics (Cmin, Cmax, Cavg, Clast, AUC, Tmax, Tmin) of a result in a time window,",
@@ -946,9 +968,9 @@ mvp_mcp_tools <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts_
              data_y = "DV", data_filter = NULL, data_cmt = NULL, data_median = FALSE, title = NULL, file_name = NULL) {
       sims <- get_results(result_ids, names)
       if (identical(type, "table")) {
-        tab <- mvp_compare(sims, var = mcp_vector(var), type = "table", start = start, end = end)
+        res <- with_warnings(mvp_compare(sims, var = mcp_vector(var), type = "table", start = start, end = end))
         return(mcp_lines(paste0("Exposure metrics in [", start %||% "start", ", ", end %||% "end", "]:"),
-                         mcp_table(tab, 60)))
+                         mcp_table(res$value, 60), res$notes))
       }
       window <- if (!is.null(window_start) || !is.null(window_end)) {
         c(window_start %||% 0, window_end %||% max(sims[[1]]$data$TIME))
@@ -992,10 +1014,11 @@ mvp_mcp_tools <- function(output_dir = file.path(tempdir(), "mvp-mcp"), prompts_
   tools$target <- ellmer::tool(
     function(result_ids, target, var = NULL, at = NULL, metric = NULL, start = NULL, end = NULL, above = TRUE) {
       sims <- get_results(result_ids)
-      tab <- mvp_target(sims, target = target, var = var, at = if (length(at)) as.numeric(mcp_vector(at)),
-                        metric = metric, start = start, end = end, above = !isFALSE(above))
+      res <- with_warnings(
+        mvp_target(sims, target = target, var = var, at = if (length(at)) as.numeric(mcp_vector(at)),
+                   metric = metric, start = start, end = end, above = !isFALSE(above)))
       mcp_lines(paste0("Subjects ", if (isFALSE(above)) "below" else "above", " the target of ", target, ":"),
-                mcp_table(tab, 60))
+                mcp_table(res$value, 60), res$notes)
     },
     name = "mvp_target",
     description = paste("Target attainment, as the app's Threshold Calculations: the % of subjects above (or below) a",

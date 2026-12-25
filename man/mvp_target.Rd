@@ -27,7 +27,8 @@ compare, as a named list.}
 target. They must be sampling times.}
 
 \item{metric}{Instead of \code{at}: an exposure metric (\code{"Cmin"}, \code{"Cmax"},
-\code{"Cavg"}, \code{"AUC"}, \code{"Clast"}) computed in \verb{[start, end]}.}
+\code{"Cavg"}, \code{"AUC"}, \code{"Clast"}, \code{"Tmax"}, \code{"Tmin"}) computed in
+\verb{[start, end]}.}
 
 \item{start, end}{Time window for \code{metric} (default: the whole simulation).}
 
