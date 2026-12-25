@@ -94,6 +94,11 @@ build_repro_bundle <- function(zip_path,
   
   ## Model source --------------------------------------------------------------
   mrgsolve::mwrite_cpp(input_model_object, file = file.path(build_dir, "model.cpp"), update = FALSE)
+  # Every bundle's model is called "model", so each one needs a build folder of its own: mrgsolve
+  # compiles into soloc/<model name>/ and make decides by timestamp, so a second bundle compiled in
+  # the same R session within the same tick can reuse the first one's compiled model (the doses are
+  # then right and the equations another model's). The model's own checksum keeps the folders apart.
+  model_build <- paste0("mvp-model-", substr(tools::md5sum(file.path(build_dir, "model.cpp")), 1, 8))
   
   if (!is.null(covariate_db)) {
     saveRDS(covariate_db, file.path(build_dir, "covariate_db.rds"))
@@ -206,7 +211,8 @@ build_repro_bundle <- function(zip_path,
     "Description of files",
     "---------------------",
     "model.cpp          mrgsolve model source, written with mrgsolve::mwrite_cpp().",
-    "                   Rebuilt with mrgsolve::mread('model.cpp') in simulation.R.",
+    "                   Rebuilt with mrgsolve::mread('model.cpp') in simulation.R, in a build",
+    "                   folder of this model's own (two bundles would otherwise share one).",
     "",
     "orig_settings.rds  A record of the ORIGINAL settings MVP used for this run, plus:",
     "                     'dosing',          the pre-transformed dosing table from MVP",
@@ -271,7 +277,8 @@ build_repro_bundle <- function(zip_path,
     "",
     "## Setup -----------------------------------------------------------------------",
     "",
-    "mod            <- mrgsolve::mread('model.cpp')",
+    paste0("build_folder   <- file.path(tempdir(), '", model_build, "')  # this model's own build folder"),
+    "mod            <- mrgsolve::mread('model.cpp', soloc = build_folder)",
     "covariate_db   <- if (file.exists('covariate_db.rds')) readRDS('covariate_db.rds') else NULL",
     "orig_settings  <- if (file.exists('orig_settings.rds')) readRDS('orig_settings.rds') else NULL # Reference only - not required",
     "",

@@ -442,3 +442,30 @@ test_that("bioRxiv, medRxiv and Europe PMC links are recognised", {
   expect_equal(id("https://europepmc.org/abstract/med/38123456"), c("pmid", "38123456"))
   expect_equal(id("https://europepmc.org/article/PMC/PMC7654321"), c("pmcid", "PMC7654321"))
 })
+
+test_that("two bundles in one R session do not share a build folder", {
+  skip_on_cran() # compiles two models
+  # Every bundle's model is called "model", and mrgsolve compiles into soloc/<model name>/, where
+  # make decides by timestamp: two bundles built in the same session could reuse each other's
+  # compiled model, giving the right doses with another model's equations (seen on macOS CI).
+  run_bundle <- function(sim) {
+    zip_file <- tempfile(fileext = ".zip")
+    dir <- tempfile("bundle"); dir.create(dir)
+    mvp_bundle(sim, zip_file)
+    zip::unzip(zip_file, exdir = dir)
+    env <- new.env()
+    old <- setwd(dir); on.exit(setwd(old), add = TRUE)
+    grDevices::pdf(NULL); on.exit(grDevices::dev.off(), add = TRUE)
+    utils::capture.output(suppressMessages(source("simulation.R", local = env)))
+    env$script_build <- grep("^build_folder", readLines("simulation.R"), value = TRUE)
+    env
+  }
+  s1 <- mvp_simulate(no_wt_model("two_a"), mvp_dose(100), mvp_times(4))
+  s2 <- mvp_simulate(mrgsolve::param(mvp_model("1cmt"), CL = 9), mvp_dose(100), mvp_times(4))
+  e1 <- run_bundle(s1)
+  e2 <- run_bundle(s2)
+  expect_match(e1$script_build, "mvp-model-[0-9a-f]{8}")
+  expect_false(identical(e1$script_build, e2$script_build))   # a build folder of each model's own
+  expect_equal(e1$solved_output$CENT[e1$solved_output$evid == 0], s1$data$CENT)
+  expect_equal(e2$solved_output$CENT[e2$solved_output$evid == 0], s2$data$CENT)
+})
