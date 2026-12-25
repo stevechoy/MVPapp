@@ -64,6 +64,8 @@ mvp_population(
   Distributions" tab: a named list of
   [`mvp_covariate()`](https://stevechoy.github.io/MVPapp/reference/mvp_covariate.md),
   e.g. `list(CRCL = mvp_covariate("normal", mean = 110, sd = 20))`.
+  Names that mrgsolve reads as dosing or time (`TIME`, `AMT`, `RATE`,
+  `CMT`, `EVID`, `II`, `ADDL`, `SS`, `TINF`) are not allowed.
 
 - data, data_columns:
 

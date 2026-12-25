@@ -1,6 +1,6 @@
 # Using MVPapp with AI
 
-*Last updated: 2026-12-17*
+*Last updated: 2026-12-25*
 
 ## Motivation
 
@@ -150,11 +150,11 @@ connects through the Model Context Protocol (MCP):
 
     It adds MVPapp to Claude Desktop’s settings, with the full path to
     `Rscript` and your R package libraries (the previous settings file
-    is kept with `.bak` added to its name). Then it starts the server
-    once, as Claude Desktop will, has it compile a model, and prints
-    “OK” or what went wrong (e.g. a missing package or no working C++
-    compiler). With MVPapp 1.1.0, leave out `test = TRUE`: the test is
-    new in 1.1.1.
+    is kept with `.bak`, `.bak2`, … added to its name). Then it starts
+    the server once, as Claude Desktop will, has it compile a model, and
+    prints “OK” or what went wrong (e.g. a missing package or no working
+    C++ compiler). With MVPapp 1.1.0, leave out `test = TRUE`: the test
+    is new in 1.1.1.
 
 4.  Open Claude Desktop again, and ask “Use MVP to list the model
     templates”.

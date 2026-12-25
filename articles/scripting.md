@@ -1,6 +1,6 @@
 # Scripting MVPapp
 
-*Last updated: 2026-12-17*
+*Last updated: 2026-12-25*
 
 ## Why script MVPapp?
 
@@ -122,11 +122,12 @@ source (parameters, compartments, units) before using it.
 **A model from a publication.**
 [`mvp_fetch_paper()`](https://stevechoy.github.io/MVPapp/reference/mvp_fetch_paper.md)
 downloads a paper and its supplementary files from a DOI, a PubMed
-Central id or a link: open-access papers from Europe PMC, other papers
-from the publisher if your computer has access. Supplementary ZIP files
-are unpacked, and the model files found are listed (NONMEM control
-streams with their `.ext`, mrgsolve code, Word and PDF documents). The
-paper’s text is saved too, for its dosing and sampling schedule:
+Central id or a link (also a bioRxiv or medRxiv link): open-access
+papers from Europe PMC, other papers from the publisher if your computer
+has access. Supplementary ZIP files are unpacked, and the model files
+found are listed (NONMEM control streams with their `.ext`, mrgsolve
+code, Word and PDF documents). The paper’s text is saved too, for its
+dosing and sampling schedule:
 
 ``` r
 
@@ -181,6 +182,12 @@ mvp_simulate(mod_nmol, dose = mvp_dose(10, ii = 336, n = 6),
              dose_options = mvp_dose_options(mw = 150000))
 ```
 
+Doses per kg need a weight: each subject’s own `WT` in a population from
+a database, otherwise the model’s `WT` parameter. If there is neither
+(many templates have no `WT`, e.g. the TMDD models), the simulation
+stops with an error: use a population with weights, or multiply the dose
+by the weight yourself. For a weight with another name, use `wt_name`.
+
 `mvp_times(end, every)` gives the sampling times, as the app’s “Max
 Sampling Time” and “Sampling Frequency” options (with time 0 added):
 
@@ -230,6 +237,11 @@ mvp_exposures(sim, "CP", start = 144, end = 168)
 #>   USUBJID ID    Cmin  Cmax Cavg   Clast   AUC  Tmax Tmin .varname
 #> 1    m1-1  1 0.03918 5.577 1.38 0.03918 33.13 145.5  144       CP
 ```
+
+The metrics use the sampled times only. A sample at the time of a dose
+is the value before that dose, as in a NONMEM dataset that lists the
+sample first. If simulated values are missing (`NA`), AUC and Cavg are
+too small, and a warning says so.
 
 `mvp_bundle(sim, "scenario.zip")` writes the app’s reproducible bundle:
 the model code and a standalone mrgsolve script with every setting.
@@ -290,7 +302,8 @@ simulations small.
 The app’s “Covariate Distributions” are
 [`mvp_covariate()`](https://stevechoy.github.io/MVPapp/reference/mvp_covariate.md):
 give each extra covariate a name (as in the model) and a distribution.
-They are added to the database covariates:
+They are added to the database covariates. Names that mrgsolve reads as
+dosing or time, such as `TIME`, `AMT` or `ADDL`, are not allowed:
 
 ``` r
 
@@ -336,7 +349,8 @@ weight. `mvp_corr_plot(pop2, c("AGE", "WT", "CRCL"))` shows this (see
 ### Observed data and targets
 
 `observed` overlays a NONMEM-style dataset (columns `ID`, `TIME` and
-`DV`) on the plot, and `target` draws a dashed line.
+`DV`; `.` is a missing value) on the plot, and `target` draws a dashed
+line.
 [`mvp_target()`](https://stevechoy.github.io/MVPapp/reference/mvp_target.md)
 is the app’s “Threshold Calculations”: the percentage of subjects above
 a target at given times, or for an exposure metric in a time window:

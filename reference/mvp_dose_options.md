@@ -25,11 +25,13 @@ mvp_dose_options(
 - weight_based:
 
   If `TRUE`, doses are per kg: each dose is multiplied by the subject's
-  weight (`wt_name`).
+  weight (`wt_name`): the population's covariate if there is one, else
+  the model's parameter. Without either, the simulation stops with an
+  error.
 
 - wt_name:
 
-  Name of the weight parameter or covariate.
+  Name of the weight covariate or parameter.
 
 - mw:
 

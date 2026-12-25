@@ -68,11 +68,13 @@ page ("Transform Dose" and the infusion settings), for <code><a href="mvp_simula
 
 <dl><dt id="arg-weight-based">weight_based<a class="anchor" aria-label="anchor" href="#arg-weight-based"></a></dt>
 <dd><p>If <code>TRUE</code>, doses are per kg: each dose is multiplied by
-the subject's weight (<code>wt_name</code>).</p></dd>
+the subject's weight (<code>wt_name</code>): the population's covariate if there is
+one, else the model's parameter. Without either, the simulation stops with
+an error.</p></dd>
 
 
 <dt id="arg-wt-name">wt_name<a class="anchor" aria-label="anchor" href="#arg-wt-name"></a></dt>
-<dd><p>Name of the weight parameter or covariate.</p></dd>
+<dd><p>Name of the weight covariate or parameter.</p></dd>
 
 
 <dt id="arg-mw">mw<a class="anchor" aria-label="anchor" href="#arg-mw"></a></dt>

@@ -2,7 +2,8 @@
 
 Cmin, Cmax, Cavg, Clast, AUC (linear trapezoidal), Tmax and Tmin per
 subject (or per run) in a time window, from observation records, as in
-the app's exposure tables.
+the app's exposure tables. If simulated values are missing (`NA`), AUC
+and Cavg are too small, and a warning says so.
 
 ## Usage
 

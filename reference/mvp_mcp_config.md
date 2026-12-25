@@ -73,6 +73,10 @@ run the printed `claude mcp add` command in a terminal. The path to
 `Rscript` can include R's version (on Windows, and with Homebrew on
 macOS): after upgrading R, run this function again.
 
+With `install = TRUE`, the settings file is first copied to a new backup
+next to it (`.bak`, then `.bak2`, ...). A file that is not valid JSON is
+left as it is, with an error.
+
 Assistants that run R code on your computer (Claude Code, Cowork, Codex)
 do not need the server: the MVPapp skill is enough (see
 [`vignette("using-ai")`](https://stevechoy.github.io/MVPapp/articles/using-ai.md)).

@@ -4,12 +4,14 @@ that plots, NCA and overlays see the same data as in the app: column names
 in upper case and without #/@, CMT, ID and TIME columns created
 when missing (from e.g. USUBJID or TAFD), BLQ rows removed, change from
 baseline columns (DV_CFB, DV_CFBPCT) added, and optional filters (the
-app's code editor)."><meta property="og:description" content="Reads a NONMEM-style dataset and applies the Data Input page's options, so
+app's code editor). TIME and DV are read as numbers, also when missing
+values are written as ., as in NONMEM datasets."><meta property="og:description" content="Reads a NONMEM-style dataset and applies the Data Input page's options, so
 that plots, NCA and overlays see the same data as in the app: column names
 in upper case and without #/@, CMT, ID and TIME columns created
 when missing (from e.g. USUBJID or TAFD), BLQ rows removed, change from
 baseline columns (DV_CFB, DV_CFBPCT) added, and optional filters (the
-app's code editor)."><meta property="og:image" content="https://stevechoy.github.io/MVPapp/logo.svg"></head><body>
+app's code editor). TIME and DV are read as numbers, also when missing
+values are written as ., as in NONMEM datasets."><meta property="og:image" content="https://stevechoy.github.io/MVPapp/logo.svg"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -56,7 +58,8 @@ that plots, NCA and overlays see the same data as in the app: column names
 in upper case and without <code>#</code>/<code>@</code>, <code>CMT</code>, <code>ID</code> and <code>TIME</code> columns created
 when missing (from e.g. <code>USUBJID</code> or <code>TAFD</code>), BLQ rows removed, change from
 baseline columns (<code>DV_CFB</code>, <code>DV_CFBPCT</code>) added, and optional filters (the
-app's code editor).</p>
+app's code editor). <code>TIME</code> and <code>DV</code> are read as numbers, also when missing
+values are written as <code>.</code>, as in NONMEM datasets.</p>
     </div>
 
     <div class="section level2">

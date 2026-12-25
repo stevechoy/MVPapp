@@ -105,7 +105,9 @@ session is left unchanged.</p></dd>
 <dt id="arg-covariates">covariates<a class="anchor" aria-label="anchor" href="#arg-covariates"></a></dt>
 <dd><p>Extra covariates drawn from distributions, as the app's
 "Covariate Distributions" tab: a named list of <code><a href="mvp_covariate.html">mvp_covariate()</a></code>, e.g.
-<code>list(CRCL = mvp_covariate("normal", mean = 110, sd = 20))</code>.</p></dd>
+<code>list(CRCL = mvp_covariate("normal", mean = 110, sd = 20))</code>. Names that
+mrgsolve reads as dosing or time (<code>TIME</code>, <code>AMT</code>, <code>RATE</code>, <code>CMT</code>, <code>EVID</code>,
+<code>II</code>, <code>ADDL</code>, <code>SS</code>, <code>TINF</code>) are not allowed.</p></dd>
 
 
 <dt id="arg-data-data-columns">data, data_columns<a class="anchor" aria-label="anchor" href="#arg-data-data-columns"></a></dt>

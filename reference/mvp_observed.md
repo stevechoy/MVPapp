@@ -28,6 +28,7 @@ mvp_observed(
   A NONMEM-style data frame (columns `ID`, `TIME` in model time units,
   and `y`), or the path of a `.csv` file (read with
   [`mvp_data()`](https://stevechoy.github.io/MVPapp/reference/mvp_data.md)).
+  `TIME` and `y` are read as numbers (`.` is a missing value).
 
 - y:
 

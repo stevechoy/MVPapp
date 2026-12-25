@@ -5,7 +5,8 @@ so that plots, NCA and overlays see the same data as in the app: column
 names in upper case and without `#`/`@`, `CMT`, `ID` and `TIME` columns
 created when missing (from e.g. `USUBJID` or `TAFD`), BLQ rows removed,
 change from baseline columns (`DV_CFB`, `DV_CFBPCT`) added, and optional
-filters (the app's code editor).
+filters (the app's code editor). `TIME` and `DV` are read as numbers,
+also when missing values are written as `.`, as in NONMEM datasets.
 
 ## Usage
 

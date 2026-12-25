@@ -67,7 +67,7 @@
 
     
     
-<p><em>Last updated: 2026-12-17</em></p>
+<p><em>Last updated: 2026-12-25</em></p>
 <div class="section level2">
 <h2 id="motivation">Motivation<a class="anchor" aria-label="anchor" href="#motivation"></a>
 </h2>
@@ -266,11 +266,11 @@ file.</p></li>
 <code class="sourceCode R"><span><span class="fu">MVPapp</span><span class="fu">::</span><span class="fu"><a href="../reference/mvp_mcp_config.html">mvp_mcp_config</a></span><span class="op">(</span>install <span class="op">=</span> <span class="cn">TRUE</span>, test <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
 <p>It adds MVPapp to Claude Desktop’s settings, with the full path to
 <code>Rscript</code> and your R package libraries (the previous settings
-file is kept with <code>.bak</code> added to its name). Then it starts
-the server once, as Claude Desktop will, has it compile a model, and
-prints “OK” or what went wrong (e.g. a missing package or no working C++
-compiler). With MVPapp 1.1.0, leave out <code>test = TRUE</code>: the
-test is new in 1.1.1.</p>
+file is kept with <code>.bak</code>, <code>.bak2</code>, … added to its
+name). Then it starts the server once, as Claude Desktop will, has it
+compile a model, and prints “OK” or what went wrong (e.g. a missing
+package or no working C++ compiler). With MVPapp 1.1.0, leave out
+<code>test = TRUE</code>: the test is new in 1.1.1.</p>
 </li>
 <li><p>Open Claude Desktop again, and ask “Use MVP to list the model
 templates”.</p></li>

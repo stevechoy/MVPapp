@@ -4,6 +4,47 @@
 
 ### The app and the R functions
 
+- **Weight-based doses (mg/kg) are never left unscaled.** With a model
+  without the weight parameter (14 of the 20 templates, e.g. TMDD), the
+  dose was not multiplied by the weight, without a message, even when
+  the population had weights. The population’s weights are now used, and
+  without any weight the simulation is refused with an explanation. This
+  also applies to the script of the reproducible bundle
+  ([\#96](https://github.com/stevechoy/MVPapp/issues/96)).
+- Weight-based infusions given with a rate keep their duration: the rate
+  is now multiplied by the weight too (100 mg over 1 h became 7000 mg
+  over 70 h). In the reproducible bundle’s script, the same applies to
+  the molecular-weight conversion
+  ([\#98](https://github.com/stevechoy/MVPapp/issues/98)).
+- **Observed data with `.` for missing values** (as in NONMEM datasets)
+  were read as text by
+  [`mvp_data()`](https://stevechoy.github.io/MVPapp/reference/mvp_data.md),
+  so plots placed the points as categories, not at their values, and
+  [`mvp_nca()`](https://stevechoy.github.io/MVPapp/reference/mvp_nca.md)
+  failed. `TIME`, `DV` and the NCA columns are now read as numbers;
+  other text that is lost is reported. The app was not affected
+  ([\#97](https://github.com/stevechoy/MVPapp/issues/97)).
+- Covariates can no longer be given the name of a dosing item (`TIME`,
+  `AMT`, `RATE`, `CMT`, `EVID`, `II`, `ADDL`, `SS`, `TINF`): a covariate
+  called `ADDL` repeated the dose
+  ([\#102](https://github.com/stevechoy/MVPapp/issues/102)).
+- **Reproducible bundles: each one now compiles its model in a build
+  folder of its own.** Every bundle’s model is called “model”, and
+  mrgsolve compiles into a folder named after the model, where `make`
+  decides by timestamp, so two bundles whose scripts were run in the
+  same R session could reuse each other’s compiled model: the doses were
+  right and the equations another model’s. Seen on macOS. A comparison
+  bundle of two different models (`compare.R`) could be affected too;
+  write bundles made with earlier versions again, or run each
+  `simulation.R` in a new R session
+  ([\#108](https://github.com/stevechoy/MVPapp/issues/108)).
+- Exposure metrics warn when simulated values are missing (`NA`),
+  because AUC and Cavg are then too small. The calculation is unchanged
+  ([\#104](https://github.com/stevechoy/MVPapp/issues/104)).
+- [`mvp_target()`](https://stevechoy.github.io/MVPapp/reference/mvp_target.md)
+  refuses a `metric` that is not an exposure metric, such as `"ID"`;
+  `"Tmax"` and `"Tmin"` are documented
+  ([\#106](https://github.com/stevechoy/MVPapp/issues/106)).
 - The `2cmt_tmdd` template no longer labels the peripheral volume `TVV2`
   “Not used”: the model uses it.
 - Static plots now also get their watermark when the app is run without
@@ -22,9 +63,12 @@
   longer adds the “Color by” variable as an extra panel.
 - Printing a simulation shows the dosing, parameters, sampling,
   population and variability used, as the MCP tools report them, so that
-  they can be checked against the request. The skill gives NHANES’s
-  default ages (18-65) for “adults”, says how to get a pre-dose trough
-  in R, and says that OMEGA and SIGMA are variances.
+  they can be checked against the request. Parameters that the
+  population’s covariates replace are shown as “each subject’s own”, not
+  with the model’s value
+  ([\#99](https://github.com/stevechoy/MVPapp/issues/99)). The skill
+  gives NHANES’s default ages (18-65) for “adults”, says how to get a
+  pre-dose trough in R, and says that OMEGA and SIGMA are variances.
 
 ### AI assistants: the skill and the MCP server
 
@@ -54,9 +98,18 @@
   finds Claude Desktop’s settings file where newer Windows versions keep
   it (`%LOCALAPPDATA%/Claude-Data/...`, or the Microsoft Store package’s
   folder); before, it wrote to `%APPDATA%/Claude/`, which these versions
-  do not read. The article “Using MVPapp with AI” names the page where
-  Claude Desktop now lists local MCP servers (Settings \> Desktop app \>
-  Extensions).
+  do not read. A new installation without a settings file yet gets it in
+  the right folder
+  ([\#100](https://github.com/stevechoy/MVPapp/issues/100)). The article
+  “Using MVPapp with AI” names the page where Claude Desktop now lists
+  local MCP servers (Settings \> Desktop app \> Extensions).
+- `mvp_mcp_config(install = TRUE)` accepts an empty settings file,
+  explains a file that is not valid JSON (and leaves it as it is), and
+  keeps every earlier backup instead of overwriting it
+  ([\#101](https://github.com/stevechoy/MVPapp/issues/101)).
+- The skill’s installer replaces MVPapp 1.1.0 with the newer version
+  from GitHub, which the skill’s instructions describe
+  ([\#103](https://github.com/stevechoy/MVPapp/issues/103)).
 - MCP setup is more robust
   ([\#93](https://github.com/stevechoy/MVPapp/issues/93)):
   [`mvp_mcp_config()`](https://stevechoy.github.io/MVPapp/reference/mvp_mcp_config.md)
@@ -73,6 +126,16 @@
   `model_duration` and `model_rate` for infusions set in the model code,
   and `weight_based` for `mvp_sensitivity` and `mvp_batch`
   ([\#92](https://github.com/stevechoy/MVPapp/issues/92)).
+- The MCP tools pass on the warnings of exposure metrics, e.g. missing
+  values or a time window without a sample at its start or end
+  ([\#104](https://github.com/stevechoy/MVPapp/issues/104)).
+- [`mvp_fetch_paper()`](https://stevechoy.github.io/MVPapp/reference/mvp_fetch_paper.md)
+  recognises bioRxiv and medRxiv links (with their version,
+  e.g. `v1.full`) and Europe PMC links to PubMed articles
+  ([\#105](https://github.com/stevechoy/MVPapp/issues/105)).
+- MCP: a population can have only a minimum or only a maximum age,
+  e.g. adults over 65; the other limit is the database’s own
+  ([\#107](https://github.com/stevechoy/MVPapp/issues/107)).
 - [`mvp_fetch_paper()`](https://stevechoy.github.io/MVPapp/reference/mvp_fetch_paper.md)
   fails within seconds when Europe PMC cannot be reached, and the
   assistant guide then reads an open-access paper with the assistant’s

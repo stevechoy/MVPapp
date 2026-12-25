@@ -67,7 +67,7 @@
 
     
     
-<p><em>Last updated: 2026-12-17</em></p>
+<p><em>Last updated: 2026-12-25</em></p>
 <div class="section level2">
 <h2 id="why-script-mvpapp">Why script MVPapp?<a class="anchor" aria-label="anchor" href="#why-script-mvpapp"></a>
 </h2>
@@ -205,12 +205,12 @@ translated model against its source (parameters, compartments, units)
 before using it.</p>
 <p><strong>A model from a publication.</strong>
 <code><a href="../reference/mvp_fetch_paper.html">mvp_fetch_paper()</a></code> downloads a paper and its supplementary
-files from a DOI, a PubMed Central id or a link: open-access papers from
-Europe PMC, other papers from the publisher if your computer has access.
-Supplementary ZIP files are unpacked, and the model files found are
-listed (NONMEM control streams with their <code>.ext</code>, mrgsolve
-code, Word and PDF documents). The paper’s text is saved too, for its
-dosing and sampling schedule:</p>
+files from a DOI, a PubMed Central id or a link (also a bioRxiv or
+medRxiv link): open-access papers from Europe PMC, other papers from the
+publisher if your computer has access. Supplementary ZIP files are
+unpacked, and the model files found are listed (NONMEM control streams
+with their <code>.ext</code>, mrgsolve code, Word and PDF documents).
+The paper’s text is saved too, for its dosing and sampling schedule:</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">paper</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/mvp_fetch_paper.html">mvp_fetch_paper</a></span><span class="op">(</span><span class="st">"10.1002/psp4.12345"</span><span class="op">)</span></span>
 <span><span class="va">paper</span><span class="op">$</span><span class="va">files</span>                                     <span class="co"># e.g. supplementary/run7.ctl "NONMEM model"</span></span>
@@ -251,6 +251,12 @@ nmol (each dose is divided by <code>mw</code> and multiplied by
 <code class="sourceCode R"><span><span class="co"># mod_nmol: a model with amounts in nmol; 10 mg Q2W of a 150 kDa antibody</span></span>
 <span><span class="fu"><a href="../reference/mvp_simulate.html">mvp_simulate</a></span><span class="op">(</span><span class="va">mod_nmol</span>, dose <span class="op">=</span> <span class="fu"><a href="../reference/mvp_dose.html">mvp_dose</a></span><span class="op">(</span><span class="fl">10</span>, ii <span class="op">=</span> <span class="fl">336</span>, n <span class="op">=</span> <span class="fl">6</span><span class="op">)</span>,</span>
 <span>             dose_options <span class="op">=</span> <span class="fu"><a href="../reference/mvp_dose_options.html">mvp_dose_options</a></span><span class="op">(</span>mw <span class="op">=</span> <span class="fl">150000</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<p>Doses per kg need a weight: each subject’s own <code>WT</code> in a
+population from a database, otherwise the model’s <code>WT</code>
+parameter. If there is neither (many templates have no <code>WT</code>,
+e.g. the TMDD models), the simulation stops with an error: use a
+population with weights, or multiply the dose by the weight yourself.
+For a weight with another name, use <code>wt_name</code>.</p>
 <p><code>mvp_times(end, every)</code> gives the sampling times, as the
 app’s “Max Sampling Time” and “Sampling Frequency” options (with time 0
 added):</p>
@@ -289,6 +295,10 @@ metrics over a time window (here the last dosing interval) come from
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/mvp_exposures.html">mvp_exposures</a></span><span class="op">(</span><span class="va">sim</span>, <span class="st">"CP"</span>, start <span class="op">=</span> <span class="fl">144</span>, end <span class="op">=</span> <span class="fl">168</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   USUBJID ID    Cmin  Cmax Cavg   Clast   AUC  Tmax Tmin .varname</span></span>
 <span><span class="co">#&gt; 1    m1-1  1 0.03918 5.577 1.38 0.03918 33.13 145.5  144       CP</span></span></code></pre></div>
+<p>The metrics use the sampled times only. A sample at the time of a
+dose is the value before that dose, as in a NONMEM dataset that lists
+the sample first. If simulated values are missing (<code>NA</code>), AUC
+and Cavg are too small, and a warning says so.</p>
 <p><code>mvp_bundle(sim, "scenario.zip")</code> writes the app’s
 reproducible bundle: the model code and a standalone mrgsolve script
 with every setting. Nothing is written unless you give a path.</p>
@@ -338,7 +348,9 @@ significant digits to keep large simulations small.</p>
 </h3>
 <p>The app’s “Covariate Distributions” are <code><a href="../reference/mvp_covariate.html">mvp_covariate()</a></code>:
 give each extra covariate a name (as in the model) and a distribution.
-They are added to the database covariates:</p>
+They are added to the database covariates. Names that mrgsolve reads as
+dosing or time, such as <code>TIME</code>, <code>AMT</code> or
+<code>ADDL</code>, are not allowed:</p>
 <div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pop2</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/mvp_population.html">mvp_population</a></span><span class="op">(</span><span class="fl">200</span>, db <span class="op">=</span> <span class="st">"NHANES"</span>, age <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">18</span>, <span class="fl">65</span><span class="op">)</span>, seed <span class="op">=</span> <span class="fl">42</span>,</span>
 <span>  covariates <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
@@ -375,10 +387,11 @@ shows this (see “Datasets” below).</p>
 <h3 id="observed-data-and-targets">Observed data and targets<a class="anchor" aria-label="anchor" href="#observed-data-and-targets"></a>
 </h3>
 <p><code>observed</code> overlays a NONMEM-style dataset (columns
-<code>ID</code>, <code>TIME</code> and <code>DV</code>) on the plot, and
-<code>target</code> draws a dashed line. <code><a href="../reference/mvp_target.html">mvp_target()</a></code> is
-the app’s “Threshold Calculations”: the percentage of subjects above a
-target at given times, or for an exposure metric in a time window:</p>
+<code>ID</code>, <code>TIME</code> and <code>DV</code>; <code>.</code>
+is a missing value) on the plot, and <code>target</code> draws a dashed
+line. <code><a href="../reference/mvp_target.html">mvp_target()</a></code> is the app’s “Threshold Calculations”:
+the percentage of subjects above a target at given times, or for an
+exposure metric in a time window:</p>
 <div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">obs</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/mvp_data.html">mvp_data</a></span><span class="op">(</span><span class="st">"my_observed_data.csv"</span><span class="op">)</span>      <span class="co"># columns ID, TIME, DV (see "Datasets" below)</span></span>
 <span><span class="fu"><a href="../reference/mvp_plot.html">mvp_plot</a></span><span class="op">(</span><span class="va">popsim</span>, <span class="st">"CP"</span>, observed <span class="op">=</span> <span class="va">obs</span>, target <span class="op">=</span> <span class="fl">0.1</span><span class="op">)</span></span>

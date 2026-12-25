@@ -117,6 +117,9 @@ versions, shows it), give that file as <code>config_file</code>. For Claude Code
 run the printed <code>claude mcp add</code> command in a terminal. The path to
 <code>Rscript</code> can include R's version (on Windows, and with Homebrew on
 macOS): after upgrading R, run this function again.</p>
+<p>With <code>install = TRUE</code>, the settings file is first copied to a new backup
+next to it (<code>.bak</code>, then <code>.bak2</code>, ...). A file that is not valid JSON is
+left as it is, with an error.</p>
 <p>Assistants that run R code on your computer (Claude Code, Cowork, Codex)
 do not need the server: the MVPapp skill is enough (see
 <code><a href="../articles/using-ai.html">vignette("using-ai")</a></code>).</p>

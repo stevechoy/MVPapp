@@ -44,7 +44,7 @@ mvp_target(
 - metric:
 
   Instead of `at`: an exposure metric (`"Cmin"`, `"Cmax"`, `"Cavg"`,
-  `"AUC"`, `"Clast"`) computed in `[start, end]`.
+  `"AUC"`, `"Clast"`, `"Tmax"`, `"Tmin"`) computed in `[start, end]`.
 
 - start, end:
 

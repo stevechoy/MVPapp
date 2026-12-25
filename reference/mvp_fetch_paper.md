@@ -24,9 +24,9 @@ mvp_fetch_paper(source, dir = NULL)
 - source:
 
   A DOI (`"10.1002/psp4.70023"` or a `doi.org` link), a PubMed Central
-  id (`"PMC1234567"`), a PubMed id, a link to the article page, or a
-  link to a file (`.ctl`, `.mod`, `.txt`, `.cpp`, `.pdf`, `.docx`,
-  `.zip`).
+  id (`"PMC1234567"`), a PubMed id, a link to the article page (also on
+  bioRxiv, medRxiv or Europe PMC), or a link to a file (`.ctl`, `.mod`,
+  `.txt`, `.cpp`, `.pdf`, `.docx`, `.zip`).
 
 - dir:
 
