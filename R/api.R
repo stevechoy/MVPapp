@@ -476,7 +476,9 @@ mvp_times <- function(end = 24, every = 1, times = NULL, add_zero = TRUE) {
 #'   session is left unchanged.
 #' @param covariates Extra covariates drawn from distributions, as the app's
 #'   "Covariate Distributions" tab: a named list of [mvp_covariate()], e.g.
-#'   `list(CRCL = mvp_covariate("normal", mean = 110, sd = 20))`.
+#'   `list(CRCL = mvp_covariate("normal", mean = 110, sd = 20))`. Names that
+#'   mrgsolve reads as dosing or time (`TIME`, `AMT`, `RATE`, `CMT`, `EVID`,
+#'   `II`, `ADDL`, `SS`, `TINF`) are not allowed.
 #' @param data,data_columns Covariates sampled from a dataset's subjects, as
 #'   the app's "Use dataset covariate distributions": a data frame with an `ID`
 #'   column (one value per subject is used) and the columns to take. Sampled

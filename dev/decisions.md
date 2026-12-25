@@ -51,8 +51,8 @@ IDs refer to the pre-CRAN adversarial reviews (H, M, L, P numbers) and to GitHub
   (bot checks).
 - **Weight-based doses need a weight** (2026-12-21): the population's covariate, else the model's
   parameter; without either, the simulation is refused. It must never run with unscaled doses.
-- **Datasets are read as on the Data Input page** everywhere: `TIME` and `DV` as numbers, upper-case names, `ID`/`TIME`/`CMT`
-  created, BLQ rows removed by default, change-from-baseline columns added. MCP filters are text,
+- **Datasets are read as on the Data Input page** everywhere: upper-case names, `ID`/`TIME`/`CMT`
+  created, `TIME` and `DV` as numbers, BLQ rows removed by default, change-from-baseline columns added. MCP filters are text,
   parsed and never evaluated.
 - **Open in app:** the app uses one seed for sampling and variability, so its random effects
   differ from the R run, and a note says so. Covariates sampled from a dataset are not passed on.
@@ -75,6 +75,11 @@ IDs refer to the pre-CRAN adversarial reviews (H, M, L, P numbers) and to GitHub
 - **Time-weighted averages (M16):** Cavg and Mean % CFB over a window are AUC / Δt.
 - **Window bounds are not interpolated (L35):** only sampled rows inside the window count; a
   bound without a sample gives a warning.
+- **Missing simulated values** are not interpolated: AUC and Cavg leave out the intervals next to
+  them, and a warning says that they are too small (#104).
+- **Each bundle compiles its model in its own build folder** (#108), named after the model's
+  checksum. All bundles call their model `model.cpp`; in a shared folder, `make` can take another
+  bundle's compiled model for current, which gives the right doses with the wrong equations.
 - **#44 rounding:** population runs keep mrgsolve `digits = 5` (bundles reproduce that).
 - **OMEGA and SIGMA are read from the compiled model**, not on parameter changes; Reset reads
   them again.

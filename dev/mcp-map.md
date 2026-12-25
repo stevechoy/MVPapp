@@ -61,8 +61,8 @@ in normal R sessions, it just calls `fun` here. `fun` must be self-contained.
 1. **Find what the server needs.** It finds `Rscript` and the R libraries, which go in as
    `R_LIBS` so the server finds MVPapp without `.Rprofile`.
 2. **Print the settings.** It prints Claude Desktop's settings and the Claude Code command.
-3. **`install = TRUE`.** It merges the server into Claude Desktop's settings file and keeps a
-   `.bak` copy.
+3. **`install = TRUE`.** It merges the server into Claude Desktop's settings file and keeps the
+   previous one as `.bak`, `.bak2`, ... A file that is not valid JSON is left alone, with an error.
 4. **`test = TRUE`.** It starts the server as Claude Desktop would, with processx, then sends
    `initialize`, `tools/list` and a `tools/call` that compiles a model, and reports OK or what
    went wrong.

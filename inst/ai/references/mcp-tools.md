@@ -12,6 +12,11 @@ accepts: do not pass an option they lack. Say that it needs MVPapp 1.1.1 or late
 GitHub), then do what the installed version allows. For example, change SIGMA by loading the
 model's code with the changed `$SIGMA` block.
 
+MVPapp 1.1.0 also gives wrong results without a message in two cases: mg/kg doses are **not**
+multiplied by the weight if the model has no `WT` parameter, and observed data with `.` in `DV`
+are drawn at the wrong heights. With 1.1.0, add `WT` to the model's `$PARAM` for mg/kg doses, and
+replace `.` in `DV` with empty cells.
+
 ## Tools
 
 | Tool | Does | Key arguments |

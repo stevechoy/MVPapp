@@ -2,6 +2,12 @@
 
 Use these when the `mvp_*` MCP tools are not connected but you can run R code.
 
+**On the user's own computer, check `packageVersion("MVPapp")`.** 1.1.0 gives wrong results without
+a message in two cases: mg/kg doses are **not** multiplied by the weight if the model has no `WT`
+parameter, and observed data with `.` in `DV` are drawn at the wrong heights. Suggest updating
+(`pak::pak("stevechoy/MVPapp")` until 1.1.1 is on CRAN); otherwise add `WT` to the model's
+`$PARAM` for mg/kg doses, and replace `.` in `DV` with empty cells.
+
 ## Installing MVPapp in a code sandbox
 
 If you are in a sandbox (code execution in an AI chat app) and MVPapp newer than 1.1.0 is not

@@ -38,7 +38,9 @@ session is left unchanged.}
 
 \item{covariates}{Extra covariates drawn from distributions, as the app's
 "Covariate Distributions" tab: a named list of \code{\link[=mvp_covariate]{mvp_covariate()}}, e.g.
-\code{list(CRCL = mvp_covariate("normal", mean = 110, sd = 20))}.}
+\code{list(CRCL = mvp_covariate("normal", mean = 110, sd = 20))}. Names that
+mrgsolve reads as dosing or time (\code{TIME}, \code{AMT}, \code{RATE}, \code{CMT}, \code{EVID},
+\code{II}, \code{ADDL}, \code{SS}, \code{TINF}) are not allowed.}
 
 \item{data, data_columns}{Covariates sampled from a dataset's subjects, as
 the app's "Use dataset covariate distributions": a data frame with an \code{ID}
